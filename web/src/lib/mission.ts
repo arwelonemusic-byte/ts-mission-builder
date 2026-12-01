@@ -922,6 +922,18 @@ const LS_KEY = "ts-mission-builder-v1";
 
 type LegacyMission = Mission & { enemyGroupSet?: string; squadMode?: unknown; loadouts?: unknown };
 
+export function sanitizeMission(raw: Mission): Mission {
+  try {
+    const clone = structuredClone(raw) as LegacyMission;
+    if (!clone || typeof clone !== "object" || clone.version !== 1) {
+      return newMission();
+    }
+    return migrate(clone).mission;
+  } catch {
+    return newMission();
+  }
+}
+
 export function loadMission(): Mission {
   if (typeof window === "undefined") return newMission();
   try {

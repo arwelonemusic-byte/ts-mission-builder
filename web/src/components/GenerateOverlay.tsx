@@ -17,10 +17,14 @@ export type GenState = { phase: "run" | "done"; stage: number } | null;
  * export runs from the Download click. Esc/Done dismiss when done. */
 export default function GenerateOverlay({
   gen,
+  stale,
+  onRefresh,
   onClose,
   onDownload,
 }: {
   gen: GenState;
+  stale?: boolean;
+  onRefresh?: () => void;
   onClose: () => void;
   onDownload: () => void;
 }) {
@@ -91,6 +95,20 @@ export default function GenerateOverlay({
                 )
               )}
             </div>
+            {stale && onRefresh && (
+              <div className="rounded-[8px] bg-[rgba(244,219,80,0.1)] border border-[rgba(244,219,80,0.35)] px-3 py-2.5 flex items-center justify-between gap-2.5">
+                <span className="text-[12px] leading-4 text-[#f4db50]">
+                  {t("Mission was updated by a collaborator since you clicked Generate.")}
+                </span>
+                <button
+                  type="button"
+                  onClick={onRefresh}
+                  className="shrink-0 h-[30px] px-2.5 rounded-[6px] bg-[#f4db50] text-[#202427] hover:bg-[#f9e278] text-[11px] font-medium transition-colors"
+                >
+                  {t("Update snapshot")}
+                </button>
+              </div>
+            )}
             <div className="flex gap-2">
               <button
                 type="button"

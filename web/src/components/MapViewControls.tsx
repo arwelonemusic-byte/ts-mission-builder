@@ -33,6 +33,8 @@ type Props = {
   /** Map layer visibility (markers / AI zones / props / objectives) */
   layers?: MapLayers;
   onLayersChange?: (v: MapLayers) => void;
+  /** Shift left of the docked Build Together voice panel on desktop */
+  rightOffset?: boolean;
 };
 
 const BTN =
@@ -82,6 +84,7 @@ export default function MapViewControls({
   onToggleElev,
   layers,
   onLayersChange,
+  rightOffset,
 }: Props) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -109,7 +112,12 @@ export default function MapViewControls({
   const setVis = (next: MapLayers) => onLayersChange?.(next);
 
   return (
-    <div ref={rootRef} className="max-md:hidden absolute top-4 right-4 z-[1000]">
+    <div
+      ref={rootRef}
+      className={`max-md:hidden absolute top-4 z-[1000] transition-[right] duration-150 ${
+        rightOffset ? "right-[312px]" : "right-4"
+      }`}
+    >
       <div className="flex flex-col gap-px rounded-[8px] overflow-hidden shadow-[0px_16px_32px_0px_rgba(0,0,0,0.4)]">
         {layers && onLayersChange && (
           <button

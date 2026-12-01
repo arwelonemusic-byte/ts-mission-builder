@@ -36,6 +36,7 @@ function ChevronDown({ open }: { open?: boolean }) {
 export default function MissionPanel({
   mission,
   update,
+  onTerrain,
   onMods,
   onReset,
   onSaveFile,
@@ -43,6 +44,7 @@ export default function MissionPanel({
 }: {
   mission: Mission;
   update: (patch: Partial<Mission>) => void;
+  onTerrain: (terrainKey: string) => void;
   onMods: (mods: string[]) => void;
   onReset: () => void;
   onSaveFile: () => void;
@@ -344,20 +346,7 @@ export default function MissionPanel({
             // Re-picking the current map must NOT wipe placements (the old
             // <select> only fired on an actual change)
             if (key === mission.terrain) return;
-            // Every map-positioned thing goes — coordinates from one world
-            // land in the sea / on the wrong hill of another. Non-spatial
-            // settings (factions, loadouts, briefing, arsenal…) survive.
-            update({
-              terrain: key,
-              spawn: { ...mission.spawn, placed: false },
-              zones: [],
-              markers: [],
-              sectors: [],
-              lines: [],
-              objectives: [],
-              props: [],
-              aiArty: { ...mission.aiArty, stopTrigger: null },
-            });
+            onTerrain(key);
           }}
           onClose={() => setTerrainModalOpen(false)}
         />

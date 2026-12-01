@@ -34,6 +34,7 @@ import {
 } from "@/lib/overlayHtml";
 import { ELEMENT_LABELS, ORIGIN_COLORS } from "@/lib/zoneModules";
 import { coordsText, elevText, scaleLabel, tr, zoneName, type Lang } from "@/lib/i18n";
+import { buildPointerHtml, type BuildPointer } from "@/lib/buildRoom";
 import MapViewControls from "@/components/MapViewControls";
 
 // Coordinate mapping (same convention as ts-ops-planner): lat = world Z
@@ -145,6 +146,14 @@ export type MapProps = {
    * map never sees them — so these only drive the HUD sheet. */
   layers?: MapLayers;
   onLayersChange?: (v: MapLayers) => void;
+  /** Shift right-side HUD controls left when the Build Together voice panel is docked */
+  voicePanelOpen?: boolean;
+  /** Live Ctrl-held collaborator pointers */
+  pointers?: BuildPointer[];
+  /** Local Ctrl pointer held (crosshair cursor) */
+  ctrlPointerActive?: boolean;
+  /** World coordinates under cursor for Ctrl pointer broadcasting */
+  onMapHover?: (pt: { x: number; z: number } | null) => void;
 };
 
 export default function MissionMap(props: MapProps) {
@@ -174,6 +183,8 @@ export default function MissionMap(props: MapProps) {
   const lineRestyleRef = useRef<(() => void)[]>([]);
   const draftRestyleRef = useRef<(() => void) | null>(null);
   const draftLayerRef = useRef<L.LayerGroup | null>(null);
+  const pointerLayerRef = useRef<L.LayerGroup | null>(null);
+  const pointerMarkersRef = useRef<Map<string, { sig: string; marker: L.Marker }>>(new Map());
 
   // (Re)create the map when the terrain changes
   useEffect(() => {
@@ -258,9 +269,11 @@ export default function MissionMap(props: MapProps) {
     // Line draft lives in its own group so each clicked vertex doesn't
     // rebuild the whole overlay (and stays above it).
     const draftLayer = L.layerGroup().addTo(map);
+    const pointerLayer = L.layerGroup().addTo(map);
     mapRef.current = map;
     overlayRef.current = overlay;
     draftLayerRef.current = draftLayer;
+    pointerLayerRef.current = pointerLayer;
     worldRef.current = [w, h];
 
     // Leaflet only tracks WINDOW resizes; the mobile layout resizes the
@@ -299,13 +312,19 @@ export default function MissionMap(props: MapProps) {
       })
       .catch(() => {});
     map.on("mousemove", (e: L.LeafletMouseEvent) => {
+      const clampedX = Math.min(w, Math.max(0, e.latlng.lng));
+      const clampedZ = Math.min(h, Math.max(0, e.latlng.lat));
+      propsRef.current.onMapHover?.({ x: clampedX, z: clampedZ });
       const el = coordsRef.current;
       if (!el) return;
-      const cx = Math.round(Math.min(w, Math.max(0, e.latlng.lng)));
-      const cz = Math.round(Math.min(h, Math.max(0, e.latlng.lat)));
+      const cx = Math.round(clampedX);
+      const cz = Math.round(clampedZ);
       el.textContent = coordsText(propsRef.current.lang, cx, cz);
       const ev = elevRef.current;
       if (ev) ev.textContent = elevText(propsRef.current.lang, samplerRef.current?.sample(e.latlng.lng, e.latlng.lat));
+    });
+    map.on("mouseout", () => {
+      propsRef.current.onMapHover?.(null);
     });
 
     // --- imperative API for the page (pings, drag-drop conversion, fit) ---
@@ -364,6 +383,8 @@ export default function MissionMap(props: MapProps) {
       mapRef.current = null;
       overlayRef.current = null;
       draftLayerRef.current = null;
+      pointerLayerRef.current = null;
+      pointerMarkersRef.current.clear();
       updateScaleRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1092,12 +1113,49 @@ export default function MissionMap(props: MapProps) {
     props.fresh,
   ]);
 
+  // Live Ctrl-pointer overlays in a dedicated layer so ~20Hz pointer updates
+  // never clear/rebuild the mission overlays.
+  useEffect(() => {
+    const layer = pointerLayerRef.current;
+    if (!layer) return;
+    const active = props.pointers ?? [];
+    const seen = new Set<string>();
+    const existing = pointerMarkersRef.current;
+    for (const p of active) {
+      seen.add(p.id);
+      const sig = `${p.name ?? ""}|${p.color ?? ""}`;
+      const cur = existing.get(p.id);
+      if (cur && cur.sig === sig) {
+        cur.marker.setLatLng([p.worldZ, p.worldX]);
+      } else {
+        if (cur) layer.removeLayer(cur.marker);
+        const marker = L.marker([p.worldZ, p.worldX], {
+          interactive: false,
+          zIndexOffset: 2000,
+          icon: L.divIcon({
+            className: "",
+            iconSize: [0, 0],
+            iconAnchor: [0, 0],
+            html: buildPointerHtml(p),
+          }),
+        }).addTo(layer);
+        existing.set(p.id, { sig, marker });
+      }
+    }
+    for (const [id, entry] of existing.entries()) {
+      if (!seen.has(id)) {
+        layer.removeLayer(entry.marker);
+        existing.delete(id);
+      }
+    }
+  }, [props.pointers, props.terrainKey]);
+
   return (
     <div className="absolute inset-0">
       <div
         ref={divRef}
         className="mission-map absolute inset-0"
-        style={{ cursor: props.placeMode || props.sectorDraw ? "crosshair" : "grab" }}
+        style={{ cursor: props.placeMode || props.sectorDraw || props.ctrlPointerActive ? "crosshair" : "grab" }}
       />
 
       {/* placement edge glow */}
@@ -1129,11 +1187,16 @@ export default function MissionMap(props: MapProps) {
         onToggleSat={props.onToggleSat}
         elevLayer={props.elevLayer}
         onToggleElev={props.onToggleElev}
+        rightOffset={props.voicePanelOpen}
       />
 
       {/* elevation legend (POC): per-terrain ramp, ticks in this map's metres */}
       {props.elevLayer && elevRange && (
-        <div className="max-md:hidden absolute right-4 bottom-[96px] z-[1000] pointer-events-none flex items-stretch gap-[8px] bg-[rgba(32,36,39,0.9)] rounded-[8px] px-[10px] py-[8px] shadow-[0px_4px_12px_0px_rgba(0,0,0,0.4)]">
+        <div
+          className={`max-md:hidden absolute bottom-[96px] z-[1000] pointer-events-none flex items-stretch gap-[8px] bg-[rgba(32,36,39,0.9)] rounded-[8px] px-[10px] py-[8px] shadow-[0px_4px_12px_0px_rgba(0,0,0,0.4)] transition-[right] duration-150 ${
+            props.voicePanelOpen ? "right-[312px]" : "right-4"
+          }`}
+        >
           <div className="w-[10px] h-[120px] rounded-[3px]" style={{ background: RAMP_CSS }} />
           <div className="flex flex-col justify-between font-mono text-[10px] leading-none font-medium text-white/75">
             <span>{Math.round(elevRange[1])} m</span>
@@ -1144,7 +1207,11 @@ export default function MissionMap(props: MapProps) {
       )}
 
       {/* scale bar + coordinate readout (desktop only) */}
-      <div className="max-md:hidden absolute right-4 bottom-4 z-[1000] pointer-events-none flex flex-col items-end gap-[6px]">
+      <div
+        className={`max-md:hidden absolute bottom-4 z-[1000] pointer-events-none flex flex-col items-end gap-[6px] transition-[right] duration-150 ${
+          props.voicePanelOpen ? "right-[312px]" : "right-4"
+        }`}
+      >
         <div className="flex flex-col items-start gap-[3px] bg-[rgba(32,36,39,0.9)] rounded-[8px] px-[10px] py-[6px] shadow-[0px_4px_12px_0px_rgba(0,0,0,0.4)]">
           <div
             ref={scaleBarRef}

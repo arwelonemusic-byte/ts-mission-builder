@@ -66,6 +66,7 @@ import {
 import { ORIGIN_COLORS } from "@/lib/zoneModules";
 import { elementSpawnOutsideZone, isPatrolElement, pointOutsideZone } from "@/lib/mission";
 import { coordsText, elevText } from "@/lib/i18n";
+import { buildPointerHtml } from "@/lib/buildRoom";
 import MapViewControls from "@/components/MapViewControls";
 import type { MapProps } from "@/components/MissionMap";
 
@@ -160,6 +161,9 @@ type World = {
   terrain: THREE.Mesh | null;
   /** All overlay content (WebGL + CSS2D). Cleared+rebuilt by syncOverlays. */
   overlay: THREE.Group;
+  /** Dedicated group + node cache for live Ctrl-held collaborator pointers. */
+  pointerGroup: THREE.Group;
+  pointerNodes: Map<string, { sig: string; node: CSS2DObject }>;
   /** Spawn element fill meshes — raycast targets for per-element drags.
    * Each carries its element key in userData.spawnKey. */
   spawnPick: THREE.Mesh[];
@@ -634,6 +638,8 @@ export default function MissionMap3D(props: Map3DProps) {
 
     const overlay = new THREE.Group();
     scene.add(overlay);
+    const pointerGroup = new THREE.Group();
+    scene.add(pointerGroup);
 
     const world: World = {
       scene,
@@ -643,6 +649,8 @@ export default function MissionMap3D(props: Map3DProps) {
       grid: flatGrid(w, h),
       terrain: null,
       overlay,
+      pointerGroup,
+      pointerNodes: new Map(),
       spawnPick: [],
       spawnSetters: new Map(),
       linePicks: [],
@@ -1722,15 +1730,21 @@ export default function MissionMap3D(props: Map3DProps) {
       if (hoverRaf) return;
       hoverRaf = requestAnimationFrame(() => {
         hoverRaf = 0;
-        const el = coordsRef.current;
-        if (!el || disposed) return;
+        if (disposed) return;
         const hit = pickTerrain(world, e.clientX, e.clientY);
         if (hit) {
-          el.textContent = coordsText(propsRef.current.lang, Math.round(hit.x), Math.round(hit.z));
+          propsRef.current.onMapHover?.({ x: hit.x, z: hit.z });
+          const el = coordsRef.current;
+          if (el) el.textContent = coordsText(propsRef.current.lang, Math.round(hit.x), Math.round(hit.z));
           const ev = elevRef.current;
           if (ev) ev.textContent = elevText(propsRef.current.lang, samplerRef.current?.sample(hit.x, hit.z));
+        } else {
+          propsRef.current.onMapHover?.(null);
         }
       });
+    };
+    const onHoverLeave = () => {
+      propsRef.current.onMapHover?.(null);
     };
 
     dom.addEventListener("mousedown", onMouseDown);
@@ -1738,6 +1752,7 @@ export default function MissionMap3D(props: Map3DProps) {
     window.addEventListener("mouseup", onMouseUp);
     dom.addEventListener("contextmenu", onContextMenu);
     dom.addEventListener("mousemove", onHover);
+    dom.addEventListener("mouseleave", onHoverLeave);
     // Wheel on the mount container so it also fires over CSS2D overlays.
     mount.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKeyDown);
@@ -1802,6 +1817,7 @@ export default function MissionMap3D(props: Map3DProps) {
       window.removeEventListener("mouseup", onMouseUp);
       dom.removeEventListener("contextmenu", onContextMenu);
       dom.removeEventListener("mousemove", onHover);
+      dom.removeEventListener("mouseleave", onHoverLeave);
       mount.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
@@ -1812,6 +1828,11 @@ export default function MissionMap3D(props: Map3DProps) {
       ro.disconnect();
       clearOverlays(world);
       scene.remove(overlay);
+      for (const entry of world.pointerNodes.values()) {
+        entry.node.element.remove();
+      }
+      world.pointerNodes.clear();
+      scene.remove(pointerGroup);
       disposeTerrain();
       terrainMat.dispose();
       texture?.dispose();
@@ -1875,11 +1896,56 @@ export default function MissionMap3D(props: Map3DProps) {
     props.fresh,
   ]);
 
-  // Cursor tracks the armed placement mode (2D parity).
+  // Live Ctrl-pointer overlays in a dedicated group so pointer updates never
+  // rebuild the mission overlay meshes.
   useEffect(() => {
     const world = worldRef.current;
-    if (world) world.webgl.domElement.style.cursor = props.placeMode ? "crosshair" : "grab";
-  }, [props.placeMode]);
+    if (!world) return;
+    const active = props.pointers ?? [];
+    const seen = new Set<string>();
+    for (const p of active) {
+      seen.add(p.id);
+      const sig = `${p.name ?? ""}|${p.color ?? ""}`;
+      let entry = world.pointerNodes.get(p.id);
+      if (!entry || entry.sig !== sig) {
+        if (entry) {
+          world.pointerGroup.remove(entry.node);
+          entry.node.element.remove();
+        }
+        const el = document.createElement("div");
+        el.style.width = "0px";
+        el.style.height = "0px";
+        el.style.pointerEvents = "none";
+        el.innerHTML = buildPointerHtml(p);
+        const node = new CSS2DObject(el);
+        entry = { sig, node };
+        world.pointerNodes.set(p.id, entry);
+        world.pointerGroup.add(node);
+      }
+      entry.node.position.set(
+        p.worldX,
+        meshY(world.grid, p.worldX, p.worldZ) + ICON_LIFT,
+        -p.worldZ
+      );
+    }
+    for (const [id, entry] of world.pointerNodes.entries()) {
+      if (!seen.has(id)) {
+        world.pointerGroup.remove(entry.node);
+        entry.node.element.remove();
+        world.pointerNodes.delete(id);
+      }
+    }
+    world.render();
+  }, [props.pointers, props.terrainKey]);
+
+  // Cursor tracks the armed placement mode or Ctrl-pointer (2D parity).
+  useEffect(() => {
+    const world = worldRef.current;
+    if (world) {
+      world.webgl.domElement.style.cursor =
+        props.placeMode || props.ctrlPointerActive ? "crosshair" : "grab";
+    }
+  }, [props.placeMode, props.ctrlPointerActive]);
 
   // Fly to a requested focus point, honoring the fit-radius semantics.
   useEffect(() => {
@@ -1927,10 +1993,15 @@ export default function MissionMap3D(props: Map3DProps) {
         onLayersChange={props.onLayersChange}
         satLayer={props.satLayer}
         onToggleSat={props.onToggleSat}
+        rightOffset={props.voicePanelOpen}
       />
 
       {/* coordinate readout (no scale bar — perspective has no single scale) */}
-      <div className="max-md:hidden absolute right-4 bottom-4 z-[1000] pointer-events-none">
+      <div
+        className={`max-md:hidden absolute bottom-4 z-[1000] pointer-events-none transition-[right] duration-150 ${
+          props.voicePanelOpen ? "right-[312px]" : "right-4"
+        }`}
+      >
         <div className="flex flex-col items-end gap-[4px] bg-[rgba(32,36,39,0.9)] rounded-[8px] px-[10px] py-[6px] shadow-[0px_4px_12px_0px_rgba(0,0,0,0.4)]">
           <span ref={coordsRef} className="font-mono text-[11px] leading-none font-medium text-white/75">
             {coordsText(props.lang, "—", "—")}

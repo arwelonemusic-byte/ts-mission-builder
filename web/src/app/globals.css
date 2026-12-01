@@ -206,6 +206,67 @@ body {
   }
 }
 
+@layer base {
+  @keyframes build-pointer-pulse {
+    0% {
+      transform: translate(-50%, -50%) scale(0.75);
+      opacity: 0.9;
+    }
+    70% {
+      transform: translate(-50%, -50%) scale(1.9);
+      opacity: 0;
+    }
+    100% {
+      transform: translate(-50%, -50%) scale(1.9);
+      opacity: 0;
+    }
+  }
+  .ts-build-pointer {
+    position: relative;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .ts-build-pointer-ring {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid #f4db50;
+    box-shadow: 0 0 10px rgba(244, 219, 80, 0.7);
+    animation: build-pointer-pulse 1.2s ease-out infinite;
+  }
+  .ts-build-pointer-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, -50%);
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #f4db50;
+    border: 2px solid #14181a;
+    box-shadow: 0 0 8px rgba(244, 219, 80, 0.95);
+  }
+  .ts-build-pointer-label {
+    position: absolute;
+    left: 10px;
+    top: -11px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(20, 24, 26, 0.92);
+    color: #ffffff;
+    font-size: 11px;
+    line-height: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  }
+}
+
 /* Design v2 animation keyframes (from Mission Builder v2 design mock) */
 @keyframes mbFadeSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes mbPing { 0% { transform: scale(0.12); opacity: 0.9; } 75% { opacity: 0.3; } 100% { transform: scale(1); opacity: 0; } }

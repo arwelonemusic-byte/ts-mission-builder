@@ -19,6 +19,7 @@ import {
   loadMission,
   materializeSpawnAt,
   missionFileName,
+  missionIds,
   newMission,
   objectiveRadius,
   parseMissionJson,
@@ -42,7 +43,25 @@ import {
   missionHasIncompletePatrol,
   newZoneElement,
   retargetZoneElements,
+  sanitizeMission,
 } from "@/lib/mission";
+import {
+  applyBuildPacket,
+  createBuildRoom,
+  diffMission,
+  fetchBuildMe,
+  joinBuildRoom,
+  participantColor,
+  type BuildFieldPatch,
+  type BuildPointer,
+  type BuildReplaceReason,
+  type BuildSession,
+  type BuildSyncPacket,
+  type BuildSyncSender,
+  type BuildViewer,
+} from "@/lib/buildRoom";
+import { BuildVoicePanel } from "@/components/BuildVoicePanel";
+import { BuildJoinModal } from "@/components/BuildJoinModal";
 import { rangeLabel, totalEnemyRange } from "@/lib/enemyEstimate";
 import { exportMission } from "@/lib/export";
 import {
@@ -191,7 +210,44 @@ export default function Editor() {
   const [status, setStatus] = useState<Status>(null);
   const [focus, setFocus] = useState<{ x: number; z: number; radius: number; seq: number } | null>(null);
   const [gen, setGen] = useState<GenState>(null);
+  const [genStale, setGenStale] = useState(false);
+  const genSnapshotRef = useRef<Mission | null>(null);
   const [ghost, setGhost] = useState<Ghost>(null);
+
+  // ----- Build Together (live collaborative voice + mission sync) -----
+  const [buildAvailable, setBuildAvailable] = useState(false);
+  const [buildViewer, setBuildViewer] = useState<BuildViewer | null>(null);
+  const [buildSession, setBuildSession] = useState<BuildSession | null>(null);
+  const [buildBusy, setBuildBusy] = useState(false);
+  const [buildJoinModal, setBuildJoinModal] = useState<
+    { code?: string; requireAuthToCreate?: boolean } | null
+  >(null);
+  const [buildPointers, setBuildPointers] = useState<Record<string, BuildPointer>>({});
+  const [ctrlPointerActive, setCtrlPointerActive] = useState(false);
+
+  const missionRef = useRef<Mission | null>(null);
+  missionRef.current = mission;
+  const lastBroadcastMissionRef = useRef<Mission | null>(null);
+  const remoteApplyingRef = useRef(false);
+  const pendingReplaceReasonRef = useRef<BuildReplaceReason | null>(null);
+  const pendingPatchRef = useRef<BuildFieldPatch | null>(null);
+  const pendingPatchTimerRef = useRef<number | null>(null);
+  const suppressLocalStorageRef = useRef(false);
+  const savedPersonalMissionRef = useRef<Mission | null>(null);
+  const buildSessionRef = useRef<BuildSession | null>(null);
+  buildSessionRef.current = buildSession;
+  const buildViewerRef = useRef<BuildViewer | null>(null);
+  buildViewerRef.current = buildViewer;
+  const buildSenderRef = useRef<BuildSyncSender | null>(null);
+  const buildRoomHasStateRef = useRef(false);
+  const buildRosterRef = useRef<{ identity: string; isHost: boolean }[]>([]);
+  const buildSyncRevRef = useRef(0);
+  const buildLateJoinTimerRef = useRef<number | null>(null);
+  const ctrlHeldRef = useRef(false);
+  const lastMapPointRef = useRef<{ x: number; z: number } | null>(null);
+  const lastPointerSentAtRef = useRef(0);
+  const pointerTimerRef = useRef<number | null>(null);
+  const pendingPointerRef = useRef<{ worldX: number; worldZ: number } | null>(null);
   // Freshly placed map elements ("spawn" / zone id / marker id) — drives the
   // drop/stamp entrance animations; flags expire after 650ms (design v2).
   const [fresh, setFresh] = useState<Record<string, boolean>>({});
@@ -288,15 +344,379 @@ export default function Editor() {
 
   const setMarkerDraft = (patch: Partial<MarkerDraft>) => setMarkerDraftState((d) => ({ ...d, ...patch }));
   const t = (s: string) => tr(lang, s);
+  const tRef = useRef(t);
+  tRef.current = t;
   const setLang = (l: Lang) => {
     setLangState(l);
     saveLang(l);
   };
-  const say = (msg: string, kind: "warn" | "info" = "info") =>
-    setStatus((s) => ({ msg, kind, n: (s?.n ?? 0) + 1 }));
+  const say = useCallback(
+    (msg: string, kind: "warn" | "info" = "info") =>
+      setStatus((s) => ({ msg, kind, n: (s?.n ?? 0) + 1 })),
+    [],
+  );
 
   const focusOn = (x: number, z: number, radius: number) =>
     setFocus((f) => ({ x, z, radius, seq: (f?.seq ?? 0) + 1 }));
+
+  const clearMapSelections = useCallback(() => {
+    setSelectedZoneId(null);
+    setSelectedMarkerId(null);
+    setSelectedSectorId(null);
+    setSelectedLineId(null);
+    lineDraftRef.current = [];
+    setLineDraftState([]);
+    setSelectedOrigin(null);
+    setSelectedObjectiveId(null);
+    setSelectedPropId(null);
+    setStopTriggerSelected(false);
+    setSelectedSpawnEl(null);
+    setSelectedElement(null);
+    setOriginTarget(null);
+    setElementTarget(null);
+    setSectorDraw(null);
+    setPendingObjectiveType(null);
+    setPendingPropRef(null);
+    setPendingVehicleType(null);
+    setDeliveryTarget(null);
+    setPlaceMode(null);
+  }, []);
+
+  const buildRoomUrl = useCallback((code: string) => {
+    const url = new URL(window.location.href);
+    url.pathname = `/build/${code}`;
+    url.searchParams.delete("buildroom");
+    return url.toString();
+  }, []);
+
+  const setBuildRoomPath = useCallback((session: BuildSession | null) => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("buildroom");
+    if (session) {
+      const targetPath = `/build/${session.code}`;
+      if (url.pathname !== targetPath) {
+        url.pathname = targetPath;
+        window.history.replaceState(null, "", url.toString());
+      }
+    } else if (/^\/build\/[A-Za-z0-9]{4,12}\/?$/i.test(url.pathname)) {
+      url.pathname = "/";
+      window.history.replaceState(null, "", url.toString());
+    }
+  }, []);
+
+  const copyBuildLink = useCallback(
+    (sessionOverride?: BuildSession) => {
+      const s = sessionOverride ?? buildSessionRef.current;
+      if (!s) return;
+      const link = buildRoomUrl(s.code);
+      navigator.clipboard?.writeText(link).catch(() => {});
+      say(tRef.current("Build room link copied to clipboard"));
+    },
+    [buildRoomUrl, say],
+  );
+
+  const flushPendingPatch = useCallback(() => {
+    if (pendingPatchTimerRef.current !== null) {
+      window.clearTimeout(pendingPatchTimerRef.current);
+      pendingPatchTimerRef.current = null;
+    }
+    const patch = pendingPatchRef.current;
+    pendingPatchRef.current = null;
+    if (
+      !patch ||
+      !buildSessionRef.current ||
+      !buildRoomHasStateRef.current ||
+      !buildSenderRef.current
+    ) {
+      return;
+    }
+    buildSyncRevRef.current += 1;
+    buildSenderRef.current.sendPacket(
+      { type: "field-patch", rev: buildSyncRevRef.current, patch },
+      true,
+    );
+  }, []);
+
+  const handleBuildLeave = useCallback(
+    (reasonMessage?: string) => {
+      const leaving = buildSessionRef.current;
+      if (pendingPatchTimerRef.current !== null) {
+        window.clearTimeout(pendingPatchTimerRef.current);
+        pendingPatchTimerRef.current = null;
+      }
+      pendingPatchRef.current = null;
+      pendingReplaceReasonRef.current = null;
+      if (buildLateJoinTimerRef.current !== null) {
+        window.clearTimeout(buildLateJoinTimerRef.current);
+        buildLateJoinTimerRef.current = null;
+      }
+      if (pointerTimerRef.current !== null) {
+        window.clearTimeout(pointerTimerRef.current);
+        pointerTimerRef.current = null;
+      }
+      pendingPointerRef.current = null;
+
+      if (leaving && !leaving.isCreator && savedPersonalMissionRef.current) {
+        const backup = savedPersonalMissionRef.current;
+        savedPersonalMissionRef.current = null;
+        suppressLocalStorageRef.current = false;
+        remoteApplyingRef.current = true;
+        setMission(backup);
+        clearMapSelections();
+      } else {
+        suppressLocalStorageRef.current = false;
+        savedPersonalMissionRef.current = null;
+      }
+
+      buildSenderRef.current = null;
+      buildRoomHasStateRef.current = false;
+      buildRosterRef.current = [];
+      buildSyncRevRef.current = 0;
+      ctrlHeldRef.current = false;
+      setCtrlPointerActive(false);
+      setBuildPointers({});
+      setBuildSession(null);
+      setBuildRoomPath(null);
+      if (reasonMessage) {
+        say(reasonMessage, "warn");
+      }
+    },
+    [clearMapSelections, say, setBuildRoomPath],
+  );
+
+  const handleStartBuildRoom = async () => {
+    if (buildSession) {
+      copyBuildLink(buildSession);
+      return;
+    }
+    if (!buildViewer) {
+      setBuildJoinModal({ requireAuthToCreate: true });
+      return;
+    }
+    if (buildBusy) return;
+    setBuildBusy(true);
+    try {
+      const res = await createBuildRoom();
+      if (!res.session) {
+        say(t("Failed to start build room"), "warn");
+        return;
+      }
+      const session: BuildSession = { ...res.session, isCreator: true };
+      suppressLocalStorageRef.current = false;
+      savedPersonalMissionRef.current = null;
+      buildSyncRevRef.current = 1;
+      buildRoomHasStateRef.current = true;
+      lastBroadcastMissionRef.current = missionRef.current;
+      setBuildPointers({});
+      setBuildSession(session);
+      setBuildRoomPath(session);
+      copyBuildLink(session);
+    } catch {
+      say(t("Failed to start build room"), "warn");
+    } finally {
+      setBuildBusy(false);
+    }
+  };
+
+  const handleBuildJoined = useCallback(
+    (session: BuildSession) => {
+      setBuildJoinModal(null);
+      setBuildPointers({});
+      if (!session.isCreator) {
+        if (missionRef.current) {
+          savedPersonalMissionRef.current = missionRef.current;
+        }
+        suppressLocalStorageRef.current = true;
+        buildRoomHasStateRef.current = false;
+        buildSyncRevRef.current = 0;
+        clearMapSelections();
+      } else {
+        suppressLocalStorageRef.current = false;
+        savedPersonalMissionRef.current = null;
+        buildRoomHasStateRef.current = true;
+        buildSyncRevRef.current = Math.max(1, buildSyncRevRef.current);
+      }
+      setBuildSession(session);
+      setBuildRoomPath(session);
+    },
+    [clearMapSelections, setBuildRoomPath],
+  );
+
+  const isSnapshotResponder = useCallback((requesterId: string): boolean => {
+    const selfId = buildSessionRef.current?.identity;
+    if (!selfId) return false;
+    const candidates = buildRosterRef.current.filter(
+      (p) => p.identity !== requesterId,
+    );
+    if (candidates.length === 0) return false;
+    const hosts = candidates
+      .filter((p) => p.isHost)
+      .sort((a, b) => a.identity.localeCompare(b.identity));
+    const pool =
+      hosts.length > 0
+        ? hosts
+        : [...candidates].sort((a, b) => a.identity.localeCompare(b.identity));
+    return pool[0]?.identity === selfId;
+  }, []);
+
+  const handleReceiveBuildPacket = useCallback(
+    (packet: BuildSyncPacket, senderIdentity: string, senderName: string) => {
+      const session = buildSessionRef.current;
+      if (!session) return;
+
+      if (packet.type === "build-request") {
+        if (
+          buildRoomHasStateRef.current &&
+          missionRef.current &&
+          isSnapshotResponder(senderIdentity)
+        ) {
+          flushPendingPatch();
+          buildSenderRef.current?.sendPacket(
+            {
+              type: "build-snapshot",
+              rev: buildSyncRevRef.current,
+              mission: missionRef.current,
+            },
+            true,
+            [senderIdentity],
+          );
+        }
+        return;
+      }
+
+      if (senderIdentity === session.identity) return;
+
+      if (packet.type === "build-pointer") {
+        const ptr = packet.pointer;
+        setBuildPointers((prev) => {
+          if (!ptr) {
+            if (!(senderIdentity in prev)) return prev;
+            const next = { ...prev };
+            delete next[senderIdentity];
+            return next;
+          }
+          return {
+            ...prev,
+            [senderIdentity]: {
+              id: senderIdentity,
+              name: senderName,
+              color: participantColor(senderIdentity),
+              worldX: ptr.worldX,
+              worldZ: ptr.worldZ,
+            },
+          };
+        });
+        return;
+      }
+
+      if (packet.type === "build-notice") {
+        if (packet.kind === "generated") {
+          say(
+            tRef
+              .current("{user} generated the mission")
+              .replace("{user}", senderName),
+          );
+        }
+        return;
+      }
+
+      if (packet.type === "build-snapshot") {
+        if (
+          !buildRoomHasStateRef.current ||
+          packet.rev > buildSyncRevRef.current
+        ) {
+          buildSyncRevRef.current = Math.max(buildSyncRevRef.current, packet.rev);
+          buildRoomHasStateRef.current = true;
+          if (buildLateJoinTimerRef.current !== null) {
+            window.clearTimeout(buildLateJoinTimerRef.current);
+            buildLateJoinTimerRef.current = null;
+          }
+          remoteApplyingRef.current = true;
+          setMission(sanitizeMission(packet.mission));
+          clearMapSelections();
+          if (genRef.current) setGenStale(true);
+        }
+        return;
+      }
+
+      if (packet.type === "build-replace") {
+        if (pendingPatchTimerRef.current !== null) {
+          window.clearTimeout(pendingPatchTimerRef.current);
+          pendingPatchTimerRef.current = null;
+        }
+        pendingPatchRef.current = null;
+        buildSyncRevRef.current = Math.max(buildSyncRevRef.current + 1, packet.rev);
+        buildRoomHasStateRef.current = true;
+        remoteApplyingRef.current = true;
+        setMission(sanitizeMission(packet.mission));
+        clearMapSelections();
+        if (genRef.current) setGenStale(true);
+        const reasonMsg: Record<BuildReplaceReason, string> = {
+          terrain: "{user} changed the terrain",
+          load: "{user} loaded a mission",
+          reset: "{user} reset the mission",
+          factions: "{user} changed factions",
+          mods: "{user} changed mods",
+        };
+        say(tRef.current(reasonMsg[packet.reason]).replace("{user}", senderName));
+        return;
+      }
+
+      // entity-upsert / entity-delete / field-patch
+      if (packet.type === "entity-upsert" || packet.type === "entity-delete" || packet.type === "field-patch") {
+        buildSyncRevRef.current = Math.max(buildSyncRevRef.current + 1, packet.rev);
+        buildRoomHasStateRef.current = true;
+        remoteApplyingRef.current = true;
+        setMission((cur) => (cur ? applyBuildPacket(cur, packet).mission : cur));
+        if (packet.type === "entity-delete") {
+          const col = packet.collection;
+          const delId = packet.id;
+          if (col === "zones") {
+            setSelectedZoneId((c) => (c === delId ? null : c));
+            setSelectedOrigin((c) => (c?.zoneId === delId ? null : c));
+            setSelectedElement((c) => (c?.zoneId === delId ? null : c));
+            setOriginTarget((c) => (c?.zoneId === delId ? null : c));
+            setElementTarget((c) => (c?.zoneId === delId ? null : c));
+          } else if (col === "objectives") {
+            setSelectedObjectiveId((c) => (c === delId ? null : c));
+            setDeliveryTarget((c) => (c === delId ? null : c));
+          } else if (col === "props") {
+            setSelectedPropId((c) => (c === delId ? null : c));
+          } else if (col === "markers") {
+            setSelectedMarkerId((c) => (c === delId ? null : c));
+          } else if (col === "sectors") {
+            setSelectedSectorId((c) => (c === delId ? null : c));
+          } else if (col === "lines") {
+            setSelectedLineId((c) => (c === delId ? null : c));
+          } else if (col === "spawnPoints") {
+            setSelectedSpawnEl((c) => (c === `sp:${delId}` ? null : c));
+          } else if (col === "crates") {
+            setSelectedSpawnEl((c) => (c === `crate:${delId}` ? null : c));
+          } else if (col === "vehicles") {
+            setSelectedSpawnEl((c) => (c === `veh:${delId}` ? null : c));
+          }
+        }
+        if (genRef.current) setGenStale(true);
+      }
+    },
+    [clearMapSelections, flushPendingPatch, isSnapshotResponder, say],
+  );
+
+  const handleRemoteParticipantLeft = useCallback((identity: string) => {
+    setBuildPointers((prev) => {
+      if (!(identity in prev)) return prev;
+      const next = { ...prev };
+      delete next[identity];
+      return next;
+    });
+  }, []);
+
+  const handleParticipantsRosterChange = useCallback(
+    (roster: { identity: string; isHost: boolean }[]) => {
+      buildRosterRef.current = roster;
+    },
+    [],
+  );
 
   const markFresh = (id: string) => {
     setFresh((f) => ({ ...f, [id]: true }));
@@ -314,10 +734,323 @@ export default function Editor() {
   useEffect(() => {
     setMission(loadMission());
     setLangState(loadLang());
-  }, []);
+
+    let cancelled = false;
+    fetchBuildMe().then((me) => {
+      if (cancelled) return;
+      setBuildAvailable(me.configured);
+      setBuildViewer(me.viewer);
+
+      if (!me.configured) return;
+      const pathMatch = window.location.pathname.match(
+        /^\/build\/([A-Za-z0-9]{4,12})\/?$/i,
+      );
+      const mockParam = new URLSearchParams(window.location.search)
+        .get("buildroom")
+        ?.trim()
+        .toUpperCase();
+
+      if (mockParam === "MOCK" && process.env.NODE_ENV !== "production") {
+        const isGuest =
+          new URLSearchParams(window.location.search).get("role") === "guest";
+        if (isGuest) {
+          joinBuildRoom("MOCK01", "Guest").then((res) => {
+            if (!cancelled && res.session) handleBuildJoined(res.session);
+          });
+        } else {
+          createBuildRoom().then((res) => {
+            if (!cancelled && res.session) {
+              handleBuildJoined({ ...res.session, isCreator: true });
+            }
+          });
+        }
+        return;
+      }
+
+      if (pathMatch) {
+        setBuildJoinModal({ code: pathMatch[1].toUpperCase() });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [handleBuildJoined]);
+
+  // Persist locally (unless suppressed for a non-creator joiner) and emit
+  // granular sync diffs to Build Together peers.
   useEffect(() => {
-    if (mission) saveMission(mission);
-  }, [mission]);
+    if (!mission) return;
+    if (!suppressLocalStorageRef.current) {
+      saveMission(mission);
+    }
+    if (
+      !buildSessionRef.current ||
+      !buildRoomHasStateRef.current ||
+      !buildSenderRef.current
+    ) {
+      lastBroadcastMissionRef.current = mission;
+      remoteApplyingRef.current = false;
+      pendingReplaceReasonRef.current = null;
+      return;
+    }
+    if (remoteApplyingRef.current) {
+      remoteApplyingRef.current = false;
+      lastBroadcastMissionRef.current = mission;
+      pendingReplaceReasonRef.current = null;
+      return;
+    }
+    const prev = lastBroadcastMissionRef.current;
+    lastBroadcastMissionRef.current = mission;
+    const explicitReason = pendingReplaceReasonRef.current;
+    pendingReplaceReasonRef.current = null;
+    if (!prev || prev === mission) return;
+
+    const ops = diffMission(prev, mission, explicitReason ?? undefined);
+    if (ops.length === 0) return;
+
+    for (const op of ops) {
+      if (op.type === "build-replace") {
+        if (pendingPatchTimerRef.current !== null) {
+          window.clearTimeout(pendingPatchTimerRef.current);
+          pendingPatchTimerRef.current = null;
+        }
+        pendingPatchRef.current = null;
+        buildSyncRevRef.current += 1;
+        buildSenderRef.current.sendPacket(
+          {
+            type: "build-replace",
+            rev: buildSyncRevRef.current,
+            mission: op.mission,
+            reason: op.reason,
+          },
+          true,
+        );
+      } else if (op.type === "entity-upsert") {
+        flushPendingPatch();
+        buildSyncRevRef.current += 1;
+        buildSenderRef.current.sendPacket(
+          {
+            type: "entity-upsert",
+            rev: buildSyncRevRef.current,
+            collection: op.collection,
+            item: op.item,
+          },
+          true,
+        );
+      } else if (op.type === "entity-delete") {
+        flushPendingPatch();
+        buildSyncRevRef.current += 1;
+        buildSenderRef.current.sendPacket(
+          {
+            type: "entity-delete",
+            rev: buildSyncRevRef.current,
+            collection: op.collection,
+            id: op.id,
+          },
+          true,
+        );
+      } else if (op.type === "field-patch") {
+        if (!op.debouncable) {
+          flushPendingPatch();
+          buildSyncRevRef.current += 1;
+          buildSenderRef.current.sendPacket(
+            {
+              type: "field-patch",
+              rev: buildSyncRevRef.current,
+              patch: op.patch,
+            },
+            true,
+          );
+        } else {
+          const cur = pendingPatchRef.current ?? {};
+          pendingPatchRef.current = {
+            ...cur,
+            ...op.patch,
+            ...(cur.briefing || op.patch.briefing
+              ? { briefing: { ...cur.briefing, ...op.patch.briefing } }
+              : {}),
+          };
+          if (pendingPatchTimerRef.current !== null) {
+            window.clearTimeout(pendingPatchTimerRef.current);
+          }
+          pendingPatchTimerRef.current = window.setTimeout(() => {
+            pendingPatchTimerRef.current = null;
+            flushPendingPatch();
+          }, 250);
+        }
+      }
+    }
+  }, [mission, flushPendingPatch]);
+
+  // Flush any debounced text/slider patch immediately on input blur while in a room.
+  useEffect(() => {
+    if (!buildSession) return;
+    const onFocusOut = () => flushPendingPatch();
+    window.addEventListener("focusout", onFocusOut);
+    return () => window.removeEventListener("focusout", onFocusOut);
+  }, [buildSession, flushPendingPatch]);
+
+  // Track Ctrl key for live map pointer while in a Build Together room.
+  useEffect(() => {
+    if (!buildSession) {
+      ctrlHeldRef.current = false;
+      setCtrlPointerActive(false);
+      setBuildPointers({});
+      return;
+    }
+    const pushPointer = (pt: { worldX: number; worldZ: number }) => {
+      const selfId = buildSessionRef.current?.identity;
+      if (!selfId) return;
+      const selfName =
+        buildViewerRef.current?.displayName ??
+        (buildSessionRef.current?.isCreator
+          ? "Host"
+          : selfId.startsWith("guest:")
+            ? selfId.slice(6) || tRef.current("you")
+            : tRef.current("you"));
+      setBuildPointers((prev) => ({
+        ...prev,
+        [selfId]: {
+          id: selfId,
+          name: selfName,
+          color: participantColor(selfId),
+          worldX: pt.worldX,
+          worldZ: pt.worldZ,
+        },
+      }));
+      buildSenderRef.current?.sendPacket(
+        { type: "build-pointer", pointer: pt },
+        false,
+      );
+    };
+    const clearPointer = () => {
+      if (!ctrlHeldRef.current) return;
+      ctrlHeldRef.current = false;
+      setCtrlPointerActive(false);
+      if (pointerTimerRef.current !== null) {
+        window.clearTimeout(pointerTimerRef.current);
+        pointerTimerRef.current = null;
+      }
+      pendingPointerRef.current = null;
+      const selfId = buildSessionRef.current?.identity;
+      if (selfId) {
+        setBuildPointers((prev) => {
+          if (!(selfId in prev)) return prev;
+          const next = { ...prev };
+          delete next[selfId];
+          return next;
+        });
+      }
+      buildSenderRef.current?.sendPacket(
+        { type: "build-pointer", pointer: null },
+        true,
+      );
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      if (e.key === "Control" && !ctrlHeldRef.current) {
+        ctrlHeldRef.current = true;
+        setCtrlPointerActive(true);
+        const pt = lastMapPointRef.current;
+        if (pt) {
+          pushPointer({ worldX: pt.x, worldZ: pt.z });
+        }
+      } else if (e.key !== "Control" && ctrlHeldRef.current) {
+        clearPointer();
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === "Control") clearPointer();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", clearPointer);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", clearPointer);
+    };
+  }, [buildSession]);
+
+  const onMapHover = useCallback(
+    (pt: { x: number; z: number } | null) => {
+      lastMapPointRef.current = pt;
+      if (!ctrlHeldRef.current || !buildSessionRef.current) return;
+      const selfId = buildSessionRef.current.identity;
+      if (!pt) {
+        pendingPointerRef.current = null;
+        if (pointerTimerRef.current !== null) {
+          window.clearTimeout(pointerTimerRef.current);
+          pointerTimerRef.current = null;
+        }
+        setBuildPointers((prev) => {
+          if (!(selfId in prev)) return prev;
+          const next = { ...prev };
+          delete next[selfId];
+          return next;
+        });
+        buildSenderRef.current?.sendPacket(
+          { type: "build-pointer", pointer: null },
+          true,
+        );
+        return;
+      }
+      const nextPt = { worldX: +pt.x.toFixed(1), worldZ: +pt.z.toFixed(1) };
+      const selfName =
+        buildViewerRef.current?.displayName ??
+        (buildSessionRef.current.isCreator
+          ? "Host"
+          : selfId.startsWith("guest:")
+            ? selfId.slice(6) || tRef.current("you")
+            : tRef.current("you"));
+      setBuildPointers((prev) => ({
+        ...prev,
+        [selfId]: {
+          id: selfId,
+          name: selfName,
+          color: participantColor(selfId),
+          worldX: nextPt.worldX,
+          worldZ: nextPt.worldZ,
+        },
+      }));
+      const now = performance.now();
+      if (now - lastPointerSentAtRef.current >= 45) {
+        lastPointerSentAtRef.current = now;
+        pendingPointerRef.current = null;
+        buildSenderRef.current?.sendPacket(
+          { type: "build-pointer", pointer: nextPt },
+          false,
+        );
+      } else {
+        pendingPointerRef.current = nextPt;
+        if (pointerTimerRef.current === null) {
+          pointerTimerRef.current = window.setTimeout(() => {
+            pointerTimerRef.current = null;
+            const queued = pendingPointerRef.current;
+            pendingPointerRef.current = null;
+            if (queued && ctrlHeldRef.current) {
+              lastPointerSentAtRef.current = performance.now();
+              buildSenderRef.current?.sendPacket(
+                { type: "build-pointer", pointer: queued },
+                false,
+              );
+            }
+          }, 45);
+        }
+      }
+    },
+    [],
+  );
 
   // The 3D toggle lives in a desktop-only HUD cluster; if the window shrinks
   // to the mobile layout while 3D is up, fall back to 2D (no touch controls).
@@ -334,11 +1067,22 @@ export default function Editor() {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
+  // Disarm targeted placement modes cleanly if a collaborator deleted their target.
+  useEffect(() => {
+    if (placeMode === "qrf-origin" && !originTarget) setPlaceMode(null);
+    if (placeMode === "zone-element" && !elementTarget) setPlaceMode(null);
+    if (placeMode === "delivery" && !deliveryTarget) setPlaceMode(null);
+  }, [placeMode, originTarget, elementTarget, deliveryTarget]);
+
   // Esc: cancel placement / dismiss the finished generate overlay
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (genRef.current?.phase === "done") setGen(null);
+      if (genRef.current?.phase === "done") {
+        genSnapshotRef.current = null;
+        setGenStale(false);
+        setGen(null);
+      }
       else if (lineDraftRef.current.length > 0) {
         lineDraftRef.current = [];
         setLineDraftState([]);
@@ -725,6 +1469,7 @@ export default function Editor() {
 
   const setPlayableFaction = (pf: string) => {
     if (!mission) return;
+    pendingReplaceReasonRef.current = "factions";
     const sub = Object.keys(FACTIONS[pf].riflemen)[0];
     const patch: Partial<Mission> = {
       playableFaction: pf,
@@ -748,6 +1493,7 @@ export default function Editor() {
 
   const setEnemyFaction = (ef: string) => {
     if (!mission) return;
+    pendingReplaceReasonRef.current = "factions";
     update(enemyPatch(ef, mission.zones));
   };
 
@@ -784,6 +1530,7 @@ export default function Editor() {
    * faction switches the players onto it (camo packs: US → US_DESERT). */
   const setMods = (mods: string[]) => {
     if (!mission) return;
+    pendingReplaceReasonRef.current = "mods";
     const allowed = (k: string) => {
       const mod = factionMeta(k).mod;
       return !mod || mods.includes(mod);
@@ -1306,34 +2053,51 @@ export default function Editor() {
   // Generate = validation + the staged progress theater ending in the MISSION
   // READY state; the real folder-pick export runs from the Download button
   // (its click provides the user activation showDirectoryPicker needs).
-  const busy = gen?.phase === "run";
-  const doGenerate = () => {
-    if (!mission || busy) return;
-    if (!mission.spawn.placed) {
+  // When in Build Together, freeze a deep-cloned snapshot at click time and
+  // sync any newly minted GUIDs so collaborators keep editing safely.
+  const validateForGenerate = (m: Mission): boolean => {
+    if (!m.spawn.placed) {
       say(t("Place a spawn point first (Spawn tab)."), "warn");
       goStep("spawn");
-      return;
+      return false;
     }
-    const issue = squadIssue(mission);
+    const issue = squadIssue(m);
     if (issue === "no-groups") {
       say(t("Add at least one squad (Players tab)."), "warn");
       goStep("players");
-      return;
+      return false;
     }
     if (issue === "missing-loadout") {
       say(t("Pick a loadout for every slot (Players tab)."), "warn");
       goStep("players");
-      return;
+      return false;
     }
-    if (mission.objectives.some((o) => o.type === "deliver" && !o.delivery)) {
+    if (m.objectives.some((o) => o.type === "deliver" && !o.delivery)) {
       say(t("Place a delivery point for every Deliver Vehicle objective (Objectives tab)."), "warn");
       goStep("objectives");
-      return;
+      return false;
     }
-    if (missionHasIncompletePatrol(mission)) {
+    if (missionHasIncompletePatrol(m)) {
       say(t("Every manually placed patrol needs at least one waypoint (Zones tab, Advanced)."), "warn");
       goStep("zones");
-      return;
+      return false;
+    }
+    return true;
+  };
+
+  const busy = gen?.phase === "run";
+  const doGenerate = () => {
+    if (!mission || busy) return;
+    if (!validateForGenerate(mission)) return;
+    const freshened = freshenGuids(mission);
+    if (freshened !== mission) setMission(freshened);
+    genSnapshotRef.current = structuredClone(freshened);
+    setGenStale(false);
+    if (buildSession && buildRoomHasStateRef.current) {
+      buildSenderRef.current?.sendPacket(
+        { type: "build-notice", kind: "generated" },
+        true,
+      );
     }
     setGen({ phase: "run", stage: 0 });
     let stage = 0;
@@ -1349,12 +2113,29 @@ export default function Editor() {
     }, 480);
   };
 
-  const doDownload = async () => {
+  const refreshGenSnapshot = () => {
     if (!mission) return;
+    if (!validateForGenerate(mission)) {
+      genSnapshotRef.current = null;
+      setGenStale(false);
+      setGen(null);
+      return;
+    }
+    const freshened = freshenGuids(mission);
+    if (freshened !== mission) setMission(freshened);
+    genSnapshotRef.current = structuredClone(freshened);
+    setGenStale(false);
+  };
+
+  const doDownload = async () => {
+    const source = genSnapshotRef.current ?? mission;
+    if (!source) return;
     // A renamed mission is a new addon — re-mint guids so two exports never
     // share resource GUIDs; setMission persists them for stable re-exports
-    const m = freshenGuids(mission);
-    if (m !== mission) setMission(m);
+    const m = freshenGuids(source);
+    if (m !== source && mission && m.guidsName === missionIds(mission).name) {
+      setMission((cur) => (cur ? { ...cur, guids: m.guids, guidsName: m.guidsName } : cur));
+    }
     try {
       const { fileCount, dirName } = await exportMission(m);
       // Fire-and-forget: archive the generated mission server-side (stats +
@@ -1364,6 +2145,8 @@ export default function Editor() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(m),
       }).catch(() => {});
+      genSnapshotRef.current = null;
+      setGenStale(false);
       setGen(null);
       say(
         t("Mission written to {dir}/ ({n} files).")
@@ -1375,6 +2158,8 @@ export default function Editor() {
       if (aborted) return; // picker cancelled — stay on the ready screen
       // t() maps known error messages (e.g. the folder-export one) to RU;
       // unknown messages pass through untranslated.
+      genSnapshotRef.current = null;
+      setGenStale(false);
       setGen(null);
       const msg = t(err instanceof Error ? err.message : String(err));
       say(t("Export failed: {error}").replace("{error}", msg), "warn");
@@ -1384,28 +2169,40 @@ export default function Editor() {
   // Everything that points INTO the old mission (ids, armed placement modes)
   // has to go when the whole mission object is swapped out.
   const clearSelections = () => {
-    setSelectedZoneId(null);
-    setSelectedMarkerId(null);
-    setSelectedSectorId(null);
-    setSelectedLineId(null);
-    setLineDraft([]);
-    setSelectedOrigin(null);
-    setSelectedObjectiveId(null);
-    setSelectedPropId(null);
-    setStopTriggerSelected(false);
-    setOriginTarget(null);
-    setSectorDraw(null);
-    setPendingObjectiveType(null);
-    setPendingPropRef(null);
-    setPendingVehicleType(null);
-    setDeliveryTarget(null);
-    setPlaceMode(null);
+    clearMapSelections();
     setStatus(null);
     setStep("mission");
   };
 
+  const onTerrain = (key: string) => {
+    if (!mission || key === mission.terrain) return;
+    if (
+      buildSession &&
+      !confirm(t("Changing terrain clears all placements for everyone in the room. Continue?"))
+    ) {
+      return;
+    }
+    pendingReplaceReasonRef.current = "terrain";
+    clearMapSelections();
+    update({
+      terrain: key,
+      spawn: { ...mission.spawn, placed: false },
+      zones: [],
+      markers: [],
+      sectors: [],
+      lines: [],
+      objectives: [],
+      props: [],
+      aiArty: { ...mission.aiArty, stopTrigger: null },
+    });
+  };
+
   const onReset = () => {
-    if (confirm(t("Reset the whole mission?"))) {
+    const prompt = buildSession
+      ? t("Reset the whole mission? This will affect everyone in the room.")
+      : t("Reset the whole mission?");
+    if (confirm(prompt)) {
+      pendingReplaceReasonRef.current = "reset";
       setMission(newMission());
       clearSelections();
     }
@@ -1424,7 +2221,11 @@ export default function Editor() {
     try {
       // Parse BEFORE asking — no point confirming a file we can't read
       const { mission: loaded, convertedSimpleSquads } = parseMissionJson(await file.text());
-      if (!confirm(t("Replace the current mission with this file?"))) return;
+      const prompt = buildSession
+        ? t("Replace the current mission with this file? This will affect everyone in the room.")
+        : t("Replace the current mission with this file?");
+      if (!confirm(prompt)) return;
+      pendingReplaceReasonRef.current = "load";
       setMission(loaded);
       clearSelections();
       say(
@@ -1480,6 +2281,8 @@ export default function Editor() {
   const sectorNoun = sectorDraw === "ao" ? t("the AO sector") : t("an objective sector");
   const hiddenLayerNames = MAP_LAYER_KEYS.filter((k) => !layers[k]).map((k) => t(MAP_LAYER_LABELS[k]));
 
+  const pointerList = Object.values(buildPointers);
+
   return (
     <LangProvider value={lang}>
     <main className="relative h-dvh w-full overflow-hidden bg-[#0d0f11] select-none">
@@ -1496,6 +2299,10 @@ export default function Editor() {
             onToggleElev: toggleElev,
             layers,
             onLayersChange: setLayers,
+            voicePanelOpen: Boolean(buildSession),
+            pointers: pointerList,
+            ctrlPointerActive,
+            onMapHover,
             playableFaction: mission.playableFaction,
             spawn: mission.spawn,
             // Hidden map layers are filtered here, at the map boundary: the
@@ -1618,6 +2425,10 @@ export default function Editor() {
         dots={{ spawn: !mission.spawn.placed, players: squadIssue(mission) !== null }}
         lang={lang}
         onLang={setLang}
+        buildRoomAvailable={buildAvailable}
+        buildRoomCode={buildSession?.code ?? null}
+        buildRoomBusy={buildBusy}
+        onBuildTogether={handleStartBuildRoom}
       />
 
       {/* hidden-layers pill: a persistent reminder at the bottom of the map
@@ -1728,6 +2539,7 @@ export default function Editor() {
               <MissionPanel
                 mission={mission}
                 update={update}
+                onTerrain={onTerrain}
                 onMods={setMods}
                 onReset={onReset}
                 onSaveFile={onSaveFile}
@@ -1910,7 +2722,64 @@ export default function Editor() {
         </div>
       )}
 
-      <GenerateOverlay gen={gen} onClose={() => setGen(null)} onDownload={doDownload} />
+      {buildSession && (
+        <BuildVoicePanel
+          session={buildSession}
+          onCopyLink={() => copyBuildLink()}
+          onLeave={handleBuildLeave}
+          onSenderReady={(sender) => {
+            buildSenderRef.current = sender;
+            if (buildLateJoinTimerRef.current !== null) {
+              window.clearTimeout(buildLateJoinTimerRef.current);
+              buildLateJoinTimerRef.current = null;
+            }
+            if (
+              sender &&
+              buildSessionRef.current &&
+              !buildSessionRef.current.isCreator &&
+              !buildRoomHasStateRef.current
+            ) {
+              buildLateJoinTimerRef.current = window.setTimeout(() => {
+                buildLateJoinTimerRef.current = null;
+                if (
+                  buildSessionRef.current &&
+                  !buildSessionRef.current.isCreator &&
+                  !buildRoomHasStateRef.current
+                ) {
+                  buildSenderRef.current?.requestSync();
+                }
+              }, 2500);
+            }
+          }}
+          onReceivePacket={handleReceiveBuildPacket}
+          onRemoteParticipantLeft={handleRemoteParticipantLeft}
+          onParticipantsRosterChange={handleParticipantsRosterChange}
+        />
+      )}
+
+      {buildJoinModal && (
+        <BuildJoinModal
+          roomCode={buildJoinModal.code}
+          requireAuthToCreate={buildJoinModal.requireAuthToCreate}
+          onJoined={handleBuildJoined}
+          onClose={() => {
+            setBuildJoinModal(null);
+            setBuildRoomPath(buildSessionRef.current);
+          }}
+        />
+      )}
+
+      <GenerateOverlay
+        gen={gen}
+        stale={genStale}
+        onRefresh={refreshGenSnapshot}
+        onClose={() => {
+          genSnapshotRef.current = null;
+          setGenStale(false);
+          setGen(null);
+        }}
+        onDownload={doDownload}
+      />
     </main>
     </LangProvider>
   );

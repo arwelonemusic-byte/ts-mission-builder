@@ -102,7 +102,7 @@ function GenerateIcon() {
 }
 
 /** Top application bar: logo + step tabs (with incomplete-step dots) + Generate,
- * language toggle + Discord link. Yellow is reserved for Generate (design v2.1). */
+ * "..." menu (language toggle + Build Together) + Discord link. Yellow is reserved for Generate (design v2.1). */
 export default function AppBar({
   step,
   onStep,
@@ -111,6 +111,10 @@ export default function AppBar({
   dots,
   lang,
   onLang,
+  buildRoomAvailable,
+  buildRoomCode,
+  buildRoomBusy,
+  onBuildTogether,
 }: {
   step: StepId;
   onStep: (s: StepId) => void;
@@ -120,6 +124,10 @@ export default function AppBar({
   dots: Partial<Record<StepId, boolean>>;
   lang: Lang;
   onLang: (lang: Lang) => void;
+  buildRoomAvailable?: boolean;
+  buildRoomCode?: string | null;
+  buildRoomBusy?: boolean;
+  onBuildTogether?: () => void;
 }) {
   const t = useT();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -187,20 +195,22 @@ export default function AppBar({
       </div>
 
       <div className="flex items-center gap-3 justify-end">
-        <div className="h-[40px] rounded-[8px] bg-[#14181a] p-[3px] flex items-center">
-          {(["en", "ru"] as const).map((l) => (
-            <button
-              key={l}
-              type="button"
-              onClick={() => onLang(l)}
-              className={`h-full px-[10px] rounded-[6px] flex items-center justify-center text-[11px] leading-none font-semibold tracking-[0.04em] transition-colors ${
-                lang === l ? "bg-[#2e3439] text-white" : "text-white/60 hover:text-white"
-              }`}
-            >
-              {l === "en" ? "ENG" : "RU"}
-            </button>
-          ))}
-        </div>
+        <button
+          type="button"
+          aria-label={t("More options")}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((o) => !o)}
+          className="relative w-[40px] h-[40px] rounded-[8px] bg-[#14181a] text-white/80 hover:text-white hover:bg-[#2e3439] flex items-center justify-center transition-colors"
+        >
+          <svg width="4" height="16" viewBox="0 0 4 16" fill="currentColor" aria-hidden>
+            <circle cx="2" cy="2" r="1.5" />
+            <circle cx="2" cy="8" r="1.5" />
+            <circle cx="2" cy="14" r="1.5" />
+          </svg>
+          {buildRoomCode && (
+            <span className="absolute top-[6px] right-[6px] w-[6px] h-[6px] rounded-full bg-[#4ade80]" />
+          )}
+        </button>
         <a
           href={DISCORD_URL}
           target="_blank"
@@ -241,46 +251,83 @@ export default function AppBar({
           aria-label={t("More options")}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((o) => !o)}
-          className="w-[40px] h-[40px] rounded-[8px] bg-[#14181a] text-white/80 hover:text-white flex items-center justify-center transition-colors"
+          className="relative w-[40px] h-[40px] rounded-[8px] bg-[#14181a] text-white/80 hover:text-white flex items-center justify-center transition-colors"
         >
           <svg width="4" height="16" viewBox="0 0 4 16" fill="currentColor" aria-hidden>
             <circle cx="2" cy="2" r="1.5" />
             <circle cx="2" cy="8" r="1.5" />
             <circle cx="2" cy="14" r="1.5" />
           </svg>
+          {buildRoomCode && (
+            <span className="absolute top-[6px] right-[6px] w-[6px] h-[6px] rounded-full bg-[#4ade80]" />
+          )}
         </button>
       </div>
     </div>
 
-    {/* "…" dropdown: language toggle + Discord (siblings of the header so the
-        menu isn't trapped in its stacking context) */}
+    {/* "…" dropdown: language toggle + Build Together + (mobile) Discord
+        (sibling of the header so the menu isn't trapped in its stacking context) */}
     {menuOpen && (
       <>
-        <div className="md:hidden fixed inset-0 z-[1890]" onClick={() => setMenuOpen(false)} />
-        <div className="md:hidden absolute right-3 top-[60px] z-[1900] min-w-[220px] bg-[#202427] border border-[#2e3439] rounded-[12px] p-3 flex flex-col gap-3 shadow-[0px_16px_32px_0px_rgba(0,0,0,0.4)] animate-[mbFadeSlide_0.2s_ease]">
-          <div className="h-[40px] rounded-[8px] bg-[#14181a] p-[3px] flex items-center">
-            {(["en", "ru"] as const).map((l) => (
-              <button
-                key={l}
-                type="button"
-                onClick={() => {
-                  onLang(l);
-                  setMenuOpen(false);
-                }}
-                className={`flex-1 h-full rounded-[6px] flex items-center justify-center text-[11px] leading-none font-semibold tracking-[0.04em] transition-colors ${
-                  lang === l ? "bg-[#2e3439] text-white" : "text-white/60 hover:text-white"
-                }`}
-              >
-                {l === "en" ? "ENG" : "RU"}
-              </button>
-            ))}
+        <div className="fixed inset-0 z-[1890]" onClick={() => setMenuOpen(false)} />
+        <div className="absolute right-4 max-md:right-3 top-[62px] max-md:top-[60px] z-[1900] min-w-[230px] bg-[#202427] border border-[#2e3439] rounded-[12px] p-3 flex flex-col gap-2.5 shadow-[0px_16px_32px_0px_rgba(0,0,0,0.4)] animate-[mbFadeSlide_0.2s_ease]">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[11px] text-white/45 px-0.5">{t("Language")}</span>
+            <div className="h-[38px] rounded-[8px] bg-[#14181a] p-[3px] flex items-center">
+              {(["en", "ru"] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => {
+                    onLang(l);
+                    setMenuOpen(false);
+                  }}
+                  className={`flex-1 h-full rounded-[6px] flex items-center justify-center text-[11px] leading-none font-semibold tracking-[0.04em] transition-colors ${
+                    lang === l ? "bg-[#2e3439] text-white" : "text-white/60 hover:text-white"
+                  }`}
+                >
+                  {l === "en" ? "ENG" : "RU"}
+                </button>
+              ))}
+            </div>
           </div>
+
+          {buildRoomAvailable && onBuildTogether && (
+            <button
+              type="button"
+              disabled={buildRoomBusy}
+              onClick={() => {
+                setMenuOpen(false);
+                onBuildTogether();
+              }}
+              className={`h-[40px] px-3 rounded-[8px] text-[12px] leading-[20px] font-medium flex items-center gap-2 transition-colors disabled:opacity-50 ${
+                buildRoomCode
+                  ? "bg-[#4ade80]/15 text-[#4ade80] hover:bg-[#4ade80]/25 border border-[#4ade80]/30"
+                  : "bg-[#2e3439] hover:bg-[#3a4249] text-white"
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  buildRoomCode ? "bg-[#4ade80]" : "bg-white/40"
+                }`}
+              />
+              <span className="flex-1 text-left truncate">
+                {buildRoomCode ? t("Copy invite link") : t("Build together")}
+              </span>
+              {buildRoomCode && (
+                <span className="font-mono text-[11px] text-[#4ade80]/90 shrink-0">
+                  {buildRoomCode}
+                </span>
+              )}
+            </button>
+          )}
+
           <a
             href={DISCORD_URL}
             target="_blank"
             rel="noopener"
             onClick={() => setMenuOpen(false)}
-            className="h-[40px] px-4 rounded-[8px] bg-[#5865f2] hover:bg-[#6b77f5] text-white text-[12px] leading-[20px] font-medium flex items-center justify-center gap-[6px] transition-colors"
+            className="md:hidden h-[40px] px-4 rounded-[8px] bg-[#5865f2] hover:bg-[#6b77f5] text-white text-[12px] leading-[20px] font-medium flex items-center justify-center gap-[6px] transition-colors"
           >
             <DiscordIcon />
             Tactical Shift

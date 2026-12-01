@@ -8,7 +8,10 @@
     "start": "next start"
   },
   "dependencies": {
+    "jose": "^6.2.18",
     "leaflet": "^1.9.4",
+    "livekit-client": "^2.25.0",
+    "livekit-server-sdk": "^2.20.1",
     "mission-gen": "file:../generator",
     "next": "^16.4.0",
     "react": "^19.2.4",
