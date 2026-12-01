@@ -723,6 +723,17 @@ const RU: Record<string, string> = {
   "Mission was updated by a collaborator since you clicked Generate.":
     "После нажатия «Создать» миссия была изменена другим участником.",
   "Update snapshot": "Обновить",
+  "Input mode": "Режим микрофона",
+  "Open mic": "Свободный",
+  "Push-to-Talk": "Push-to-Talk",
+  "PTT key": "Клавиша PTT",
+  "Press a key…": "Нажмите клавишу…",
+  "Browser tab focus required": "Требуется фокус вкладки",
+  "Push-to-Talk only listens while this browser tab is active. Switching to another window or tab will stop the key from activating your mic.":
+    "Push-to-Talk работает только когда активна эта вкладка браузера. При переключении в другое окно или вкладку кнопка перестанет срабатывать.",
+  "Got it, enable": "Понятно, включить",
+  "Hold {key}": "Держите {key}",
+  "Talking…": "В эфире…",
 };
 
 /** Pure lookup — usable outside React (Leaflet HTML, event closures). */
