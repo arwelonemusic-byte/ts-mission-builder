@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getViewer } from "@/lib/auth";
+import { logVoiceEvent } from "@/lib/voiceLog";
 import {
   buildRoomName,
   createBuildToken,
@@ -144,6 +145,16 @@ export async function POST(
     isHost,
     avatarUrl,
     hardMuted,
+  });
+
+  void logVoiceEvent({
+    app: "builder",
+    kind: "build",
+    event: "join",
+    code,
+    user: name,
+    discordId: viewer?.discordId ?? null,
+    guest: !viewer,
   });
 
   const res = NextResponse.json(
