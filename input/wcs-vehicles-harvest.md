@@ -22,7 +22,7 @@ Seven "Worst Case Scenario" (WCS) vehicle mods, downloaded headless + extracted 
 | WCS_T-72 | `5E0AB16BEB16D6A4` | 8.2.1 | 90 MB | 6 | 2 | 6 | heavy (3.6×6.8 m) |
 | **all** | | | | **176** | | **138** | |
 
-## WCS_JLTV (`5C721177A220B42F`, v8.1.3, folder `JointLightTacticalVehicle_5C721177A220B42F`)
+## WCS_JLTV (`5C721177A220B42F`, v8.1.3 → 8.3.0 audited 2026-10-12, folder `JointLightTacticalVehicle_5C721177A220B42F`)
 
 ### [US] M1280 JLTV GP — unarmed
 
@@ -550,7 +550,7 @@ Renamed in 8.4.0 like the open truck (`M1083_Transport_Covered_Armed*` → `M108
 | M1083_Transport_Covered_M134_Woodland | `{99ED584E04DFCF51}Prefabs/Vehicles/Wheeled/M1083/Armed/M1083_Transport_Covered_M134_Woodland.et` | M1083_Transport_Covered_M134_Woodland |
 
 
-## WCS_Stryker (`5B02128D896F7DE8`, v8.1.0, folder `STRYKER_5B02128D896F7DE8`)
+## WCS_Stryker (`5B02128D896F7DE8`, v8.1.0 → 8.3.0 audited 2026-10-12, folder `STRYKER_5B02128D896F7DE8`)
 
 ### [US] M1126 Stryker ICV (RU: БТР М1126 \"Stryker\") — unarmed
 
@@ -778,6 +778,42 @@ T-72B Green in the mounted patrol (8 GUIDs in addon.gproj). Baseline seeded 2026
 
 ## Audit log
 
+- **2026-10-12 — WCS_Stryker 8.1.0 → 8.3.0, WCS_JLTV 8.1.3 → 8.3.0** (`/addon-audit`, both
+  re-downloaded with WCS_SpaceCore → 8.3.0; WCS_Armaments was already 8.3.0). NO-OP for the
+  Builder, baselines advanced. Catalogs unchanged (Stryker only re-ordered its Dragoon Tan
+  entry; the US multi-list entry got a new instance GUID, irrelevant); `check` = 24/24 and 36/36
+  refs OK. The update is WCS consolidating shared vehicle parts: CROWS/OGPK/RS6 turret bases,
+  CROWS ammo boxes, smoke dispensers, M134/M2/M240 CROWS guns, Javelin/AIM-92 pods and vehicle
+  ammo moved from per-mod JLTV paths into shared `Prefabs/Vehicles/Generic/VehParts/Turrets/…`
+  and `Prefabs/Weapons/…` folders inside WCS_Armaments / WCS_SpaceCore (same GUIDs; SpaceCore
+  395 → 300 files, Armaments 1232 → 1682). Stryker CROWS now mounts its own
+  `HMG_M2HB_Stryker_CROWS` / `Pod_Javelin_Stryker_CROWS`. A prefab-graph trace over all 60
+  Stryker/JLTV keys reached a weapon for every key the registry marks armed and none for the
+  unarmed ICV/APC/GP keys. The same trace over the six non-updated WCS mods (M1A1/BMP-3/BMP-1 on
+  their harvest versions) found only stale-PATH refs into the moved parts (M1A1 ERA blocks +
+  SEPv2 CROWS mount/ammo boxes, BMP-3 3D17 smoke round, BMP-1 9M14 warhead) — all six GUIDs
+  still ship in the 8.3.0 Armaments/SpaceCore resource databases, so they resolve by GUID.
+  `reference\WCS_SpaceCore` and `reference\WCS_Armaments` refreshed to 8.3.0 (old copies in
+  `reference\_prev`).
+- **2026-10-25 — WCS_JLTV 8.3.0 → 8.4.0, WCS_Stryker 8.3.0 → 8.4.0, WCS_M1A1 / WCS_BMP-3 /
+  WCS_BMP-1 8.1.1 → 8.4.0, WCS_T-72 8.2.1 → 8.4.0** (`/addon-audit` of all non-map addons; FMTV
+  and MRZR audited in a parallel session, see their own entry). NO-OP for the Builder, baselines
+  advanced. `check` clean for all six (JLTV 36, M1A1 56, BMP-3 1, BMP-1 8, Stryker 24, T-72 6
+  refs). No vehicle catalog entry changed; M1A1 only split its 45 M1A2 entries out of
+  `WCS_M1A1.conf` into a new `Configs/EntityCatalog/US/Vehicles/WCS_M1A2.conf` (same GUIDs/paths).
+  The update is a sights + ammunition rework: new MFD vehicle sights per turret fit (JLTV CROWS
+  M134/M240, RS6 AIM-92/Javelin; M1A1/M1A2 GAS/GPS/CWS/CROWS; BMP-3 1K13/PPB-2), per-round
+  AI ballistic tables, new ammo/warhead prefabs moved under `Prefabs/Weapons/Ammo/WCS/` and
+  `Warheads/<round>/` (same GUIDs), the rearm/fire-extinguisher action confs moved to
+  `Prefabs/Vehicles/Core/Configs/Actions/`. A turret-weapon trace (prefab graph from every
+  registry ref, handheld cargo weapons excluded) found a reachable weapon for every armed key
+  and none for the unarmed ones, except that the Stryker ICV/Cage keys now reach the vanilla
+  `VehiclePeriscope_DummyWeapon_Base` (a periscope dummy of the new sights, not armament).
+  Every mod-internal ref resolves against the 8.4.0 WCS resource databases or vanilla; one
+  stale parent path remains in BMP-1 (`TrackedVehicle_Base.et` → SpaceCore `Tracked_Base.et`,
+  same GUID). Deps unchanged (SpaceCore + Armaments, both 8.4.0; `reference\WCS_SpaceCore`
+  and `reference\WCS_Armaments` refreshed to 8.4.0, 8.3.0 copies in `reference\_prev`).
+  BMP-1 stays `hidden` — 8.4.0 may fix the in-game bug the user found, re-test before un-hiding.
 - **2026-10-25 — WCS_MRZR 8.1.1 → 8.4.0, WCS_FMTV 8.1.1 → 8.4.0** (`/addon-audit`, both pulled in
   as dependencies of "FIA RHS and WCS as PMC"). **MRZR: NO-OP**, `check` 9/9 OK. 23 `.et`
   changed, none added or removed, catalogs unchanged: suspension animation signals, a

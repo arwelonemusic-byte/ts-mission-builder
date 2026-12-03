@@ -1,0 +1,29 @@
+SCR_ManualCamera : "{D6DE32D1C0FCC1C7}Prefabs/Editor/Camera/ManualCameraBase.et" {
+ ID "51625C12EB8222B1"
+ m_aComponents {
+  SCR_AccelerationManualCameraComponent "{52CC693B212FF003}" {
+   m_iPriority 6
+  }
+  SCR_RotationInertiaManualCameraComponent "{52CC693B212FF000}" {
+   m_bEnabled 0
+  }
+  SCR_ZoomManualCameraComponent "{52CC693B212FF016}" {
+   m_fInertiaStrength 0.4
+   m_bTS_AccumulateZoom 1
+  }
+  SCR_MovementInertiaManualCameraComponent "{52CC693B212FF002}" {
+   m_bEnabled 0
+  }
+  TS_GlideInertiaManualCameraComponent "{E8124E1446996BAC}" {
+   m_FlagsWhitelist MOVE
+   m_iPriority 5
+   m_fGlideTime 0.8
+   m_fBrake 1
+  }
+  TS_LookSmoothingManualCameraComponent "{A5330CA58D5DF9F3}" {
+   m_FlagsWhitelist MOVE
+   m_iPriority 5
+   m_fSmoothTime 0.83
+  }
+ }
+}

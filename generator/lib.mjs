@@ -26,12 +26,16 @@ export function mintGuid() {
   return ts + rnd.slice(0, 7) + guidCounter.toString(16).toUpperCase();
 }
 
-function meta(resourceClass, guid, relPath) {
+export function meta(resourceClass, guid, relPath) {
   const platforms = ["XBOX_ONE", "XBOX_SERIES", "PS4", "PS5", "HEADLESS"];
   let s = `MetaFileClass {\n Name "{${guid}}${relPath}"\n Configurations {\n  ${resourceClass} PC {\n  }\n`;
   for (const p of platforms) s += `  ${resourceClass} ${p} : PC {\n  }\n`;
   return s + ` }\n}\n`;
 }
+
+// Players within this many metres of a minefield's centre spawn its mines
+// (Props section: minefield modules are slot-spawned with dynamic despawn).
+const MINEFIELD_DESPAWN_RANGE = 100;
 
 // Texture .meta — unlike our text resources, an imported texture's meta names
 // the per-platform TextureUnspecified.conf that drove the conversion (engine
@@ -176,7 +180,9 @@ function stableHex(seed) {
 // at Prefabs/TS_Lobby/<kit file>_Lobby.et - the toolkit plugin's naming. A
 // second kit with the same file name gets _2, _3... Storage components are
 // never overridden: the arsenal save of the proxy matches the real kit's.
-function lobbyKitPrefabs(kitRefs) {
+// Exported for the advanced-slotting skill, which converts hand-maintained
+// missions with the same files.
+export function lobbyKitPrefabs(kitRefs) {
   const out = [];
   const usedNames = new Set();
   for (const kit of kitRefs) {
@@ -1239,14 +1245,63 @@ ${farpBlock}`;
   // with NO RplComponent (slot-spawned they'd exist on the server only:
   // client-invisible collision). N = prop ordinal in both forms so
   // SlotAIPropDef<N> keeps correlating.
+  //
+  // Minefield EFFECT MODULES (not the minefield sign) get their OWN
+  // AreaMinefield<N> > LayerMinefield<N> > SlotMinefield<N> with dynamic
+  // despawn at MINEFIELD_DESPAWN_RANGE (user decision 2026-12-03, HOG Assault):
+  // a directly placed module lays its mines at mission start
+  // (SCR_EffectsModuleComponent.EOnInit, server, m_bExecuteOnInit 1) and
+  // enemy AI patrolling through the fields blew themselves up long before
+  // players arrived. Slot-spawned, the module only exists while a player is
+  // within range; the mines are hierarchy children of the module, so the
+  // slot's DeleteEntityAndChildren despawn removes them too. Trade-off: a
+  // cleared field comes back full (new random positions) after every player
+  // has left the range and returns. The module prefab carries a Runtime
+  // RplComponent, so slot spawning replicates. Flat like the direct form.
+  const isMinefieldModule = (p) => {
+    const entry = PROPS.find((e) => e.ref === p.ref);
+    return entry?.cat === "minefield" && /\/EffectsModules\/Mine\//.test(p.ref);
+  };
   const isSlotProp = (p) => PROPS.find((e) => e.ref === p.ref)?.cat === "fortification";
   const propEntries = props.map((p, i) => {
     const yaw = +((p.rotation ?? 0) % 360).toFixed(1);
     const [pitch, roll] = propTilt(p, yaw);
     return { p, i, pos: propPos(p), yaw, pitch, roll };
   });
+  const minefieldBlock = propEntries
+    .filter((e) => isMinefieldModule(e.p))
+    .map(({ p, i, pos, yaw }) => {
+      const n = i + 1;
+      const angles = yaw ? `\n     angles 0 ${yaw} 0` : "";
+      return `GenericEntity AreaMinefield${n} : "${K.AREA_PREFAB}" {
+ components {
+  SCR_ScenarioFrameworkArea "${K.CMP_SF_AREA}" {
+   m_bDynamicDespawn 1
+   m_iDynamicDespawnRange ${MINEFIELD_DESPAWN_RANGE}
+  }
+ }
+ coords ${posStr(pos)}
+ {
+  GenericEntity LayerMinefield${n} : "${K.LAYER_PREFAB}" {
+   coords 0 0 0
+   {
+    GenericEntity SlotMinefield${n} : "${K.SLOT_PREFAB}" {
+     components {
+      SCR_ScenarioFrameworkSlotBase "${K.CMP_SF_SLOT}" {
+       m_sObjectToSpawn "${p.ref}"
+      }
+     }
+     coords 0 0 0${angles}
+    }
+   }
+  }
+ }
+}
+`;
+    })
+    .join("");
   const directPropsBlock = propEntries
-    .filter((e) => !isSlotProp(e.p))
+    .filter((e) => !isSlotProp(e.p) && !isMinefieldModule(e.p))
     .map(({ p, i, pos, yaw, pitch, roll }) => {
       const angles = pitch || yaw || roll ? `\n angles ${pitch} ${yaw} ${roll}` : "";
       return `GenericEntity Prop${i + 1} : "${p.ref}" {\n coords ${posStr(pos)}${angles}\n}\n`;
@@ -1287,7 +1342,7 @@ ${slots}
 }
 `;
   }
-  const propsLayer = slotPropsBlock + directPropsBlock;
+  const propsLayer = slotPropsBlock + minefieldBlock + directPropsBlock;
   const propDefenseBlocks = props
     .map((p, i) => {
       if (!p.defense) return "";

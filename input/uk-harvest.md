@@ -31,7 +31,10 @@ authoritative, prefer the catalog path.
 
 ## Addons / faction
 
-- Workshop GUID `5AE50EC5B8D6F4AE` (British Forces). Own `.gproj` deps = base game only.
+- Workshop GUID `5AE50EC5B8D6F4AE` (British Forces). Own `.gproj` deps = base game only
+  until 1.0.67; since 1.0.69/1.0.71 also `6566A2D70498DA6B` = the official **Rally DLC**
+  (game-install content, not a Workshop mod — see the 2026-11-20 audit log entry). Missions
+  still list only `5AE50EC5B8D6F4AE`.
 - **"British Forces: Truck, Utility" (`66D74CE7E94C5D05`) is NOT a dependency and is NOT
   listed in `uk.mjs`.** Validated 2026-07-29 by full diff of both extractions: its 421
   files (the whole LR_3Series Land Rover family) are a subset of the British Forces tree
@@ -125,7 +128,13 @@ Reachable only via `m_sVariantPrefab` / campaign confs (not in the spawnable cat
 M151A2_M2HB_UK, M998_covered_long_UK, `*_Filled` cargo/engineer variants,
 3Series_LWB_Recce_CommandoOps, all `_Variant_2`/`_Variant_3` cosmetic Land Rovers,
 campaign MHQ `{D33EB133E3708326}CampaignMobileAssemblyWest_UK.et`. 18 civilian Land
-Rovers live in the CIV catalog override (colors + Randomised).
+Rovers live in the CIV catalog override (colors + Randomised); 1.0.69 added 7 more there
+(6 `3Series_LWB_Civvie_HardTop_<colour>` "Rover 109 – Hard Top" + the
+`{9BA87362B1752404}…/Civvie/3Series_LWB_Civvie_V8_Red_Rally.et` "Tepaco Mail Van",
+`#BF-Vehicle_109_Civvie_V8_Tepaco_Name`) — civilian, no Builder picker uses CIV vehicles.
+The military 1.0.69 "Truck, 109" Hard Top" `{BA74E8619F18FC45}3Series_LWB_Transport_HardTop.et`
+IS in uk.mjs (`LR3_LWB_hardtop`, spawn picker only — the transport zone list keeps
+SWB/LWB/M923 by the don't-overpopulate rule).
 
 ### Weapon tripods / deployables (`WeaponTripod_EntityCatalog_UK.conf`, complete)
 ```
@@ -187,3 +196,47 @@ CRW = "Counter Revolutionary Warfare Trooper".
   wheel/wind sound refs, one AA .xob dropped) + the mod's showcase world layer. No catalog, GUID
   or FactionManager changes; every Builder ref OK (`check uk`: 236 prefab-corroborated + 96
   catalog-only). No Builder change; baseline advanced to 1.0.67. Truck, Utility still 1.0.3.
+- **2026-11-20 — v1.0.67 → v1.0.71** (`/addon-audit uk`, pulled in by the Revamped Canadian
+  Forces download). **The "dead" dependency `6566A2D70498DA6B` is the Rally DLC, not a
+  removed Workshop mod — UK missions still load and publish.** Evidence: the GUID is
+  `RallyDLC.gproj` in `<game install>\addons\rally\` (client AND dedicated server since 1.9,
+  2026-11-05), the base game's `ArmaReforger.gproj` lists it under `AdditionalContent`; its
+  Workshop page 404s like the base game's would; the Workshop records BF 1.0.71 with
+  `dependencies: []` and Revamped Canadian Forces' resolved tree (9 deps) leaves it out; BF
+  1.0.71 itself was PUBLISHED with it as a direct gproj dep, so the Workshop's dependency
+  validation accepts it (the Bundeswehr reskin `ValidationError` case was a deleted Workshop
+  asset). Workbench (`--uk` spike, temporary junctions, started from the game folder): BF
+  mounts, then `Adding package './addons/rally/' … RallyDLC`; world loads (173 289
+  entities), 0 errors on our resources. Prod server (slotbot-msk): BF 1.0.71 on disk since
+  2026-11-09, `./addons/rally/` mounted in every session; no retained session (logs from
+  11-17 on) loaded BF and no UK mission was generated since 11-08, so there is no in-game
+  confirmation yet. Rally is a paid DLC ($7.99) but its data ships to everyone; ownership
+  only gates driving the rally cars. Why BF added it: 1.0.71 "Rovers added to Rally
+  scenarios".
+  - **Packaging accident**: the 1.0.71 pak carries the authors' `.claude/Dump/{ArmaReforger,
+    RallyDLC,core}` (57 558 files, 516 MB — dumped vanilla data). Inert: 0 of those paths in
+    the addon's `resourceDatabase.rdb` (6 815 entries), Workbench's Game module compiled 6 003
+    files (no dumped scripts). `audit.mjs` now skips dot-folders when fingerprinting.
+  - Content (diff without the dump: +155 / −28 / ~314 files, 0 regenerated GUIDs, no
+    FactionManager change; `check uk`: every ref OK, 240 prefab-corroborated + 98 catalog-only):
+    new military vehicle "Truck, 109" Hard Top" → `LR3_LWB_hardtop` (thumb from BF's
+    `UI/PreviewImages/Vehicles/3Series_LWB_Transport_HardTop.edds`, 200×150); 7 civilian
+    Rovers (not used); PLCE webbing (7 `BF_Vest_PLCE_*` variants incl. Belt Kit) + 58 Pattern
+    Belt Kit + `BF_Canteen_UK_P58_01` in the arsenal lists; the 1989 weapons list swapped
+    `Rifle_AI_L96A1/PM_SF/PMSD.et` for their `_PM6x42` scoped children (the old prefabs still
+    ship as scope-less parents; no archived mission used them); `Radio_PRC352.et` renamed
+    `Radio_PRC351.et` under the same GUID `{A3E19E754552334B}` (the 1983 list still names the
+    dead path — the harvester now canonicalizes catalog refs by GUID, and `sanitizeArsenal`
+    already remaps saved PRC-352 refs, 2 archived "Marching Fire" saves); new 1983/1989
+    `E_ArsenalBox_UK_*` crates in Systems.conf (unused — the Builder ships the toolkit crate);
+    `UK.conf` callsign role names became `#BF-Callsign_*` keys, ranks now inherit BLUFOR
+    (friendly list still `US`); BF's ru_ru table is now REAL Russian (pool items with a
+    distinct RU name 39 → 195).
+  - Arsenal pool re-harvested: 210 → 215 (+9 new, −3 retired rifles, −1 PRC-352 duplicate;
+    mortar/tripod parts now carry BF's names: "L16A2 81mm Barrel", "L1A1 .50 HMG"…;
+    `NAME_OVERRIDES` entry for the 12x42 L13A1 scope, whose parent path is stale). The 9 new
+    items need thumbnails (glyph until captured).
+  - Truck, Utility (1.0.3, unchanged) is now an OLDER copy of BF's Land Rover content (39 of
+    its 115 shared prefabs differ, 5 files BF has since moved/deleted) — still nothing unique,
+    the not-a-dependency rule stands.
+  - Baseline advanced to 1.0.71.

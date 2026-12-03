@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--prefix", "web"],
+      "port": 3000
+    },
+    {
+      "name": "ops-planner",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "D:/VSCode_dev/arma-reforger/ts-ops-planner/web", "run", "dev", "--", "-p", "3003"],
+      "port": 3003
+    }
+  ]
+}

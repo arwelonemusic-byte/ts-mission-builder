@@ -94,8 +94,8 @@
 //   --zagoria   same, on West Zagoria
 //   --seitenbuch same, on Seitenbuch (first non-square terrain, 4000x2000 m)
 
-import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import { buildMissionFiles, FACTIONS, ARSENAL_POOL, MOD_ARSENAL_POOLS, CORE_ARSENAL_ITEMS } from "./lib.mjs";
 
 const ADDONS_ROOT = String.raw`C:\Users\djdav\Documents\My Games\ArmaReforgerWorkbench\addons`;
@@ -2234,7 +2234,31 @@ const PREGAME_MISSION = {
   preGame: { autoStartSeconds: 240 },
 };
 
-const BUILT = process.argv.includes("--advanced")
+// "VRT Smooth Camera" (66B52E4F5BA970BC, 2026-09-27): client-side GM Photo-mode
+// smooth mouse-look. Default mission + the mod as an extra dependency + our
+// smooth-camera work (Photo camera override, glide/look/zoom components, an
+// Armavision "Smooth Camera" settings tab) copied from generator/spikes/smoothcam
+// — see NOTES.md there for what each part fixes.
+const SMOOTHCAM_DIR = join(import.meta.dirname, "spikes", "smoothcam");
+const SMOOTHCAM_MISSION = {
+  ...MISSION,
+  addonId: "TSWebSpikeSmoothCam",
+  dirName: "TS_WebSpikeSmoothCam",
+  addonTitle: "TS Web Spike SmoothCam Mission",
+  name: "TS_WebSpikeSmoothCam",
+  displayName: "TS Web Spike SmoothCam",
+  guids: {
+    addon: "BEA70CAD34C42558",
+    world: "0D4EEBA7C6C55307",
+    missionConf: "E2CD894AF92A05CA",
+  },
+  extraDependencies: ["66B52E4F5BA970BC"],
+  cliExtraDir: SMOOTHCAM_DIR,
+};
+
+const BUILT = process.argv.includes("--smoothcam")
+  ? SMOOTHCAM_MISSION
+  : process.argv.includes("--advanced")
   ? ADVANCED_MISSION
   : process.argv.includes("--konni")
   ? KONNI_MISSION
@@ -2363,6 +2387,18 @@ function cliSampler(terrainKey) {
 }
 
 const { files, addonDirName } = buildMissionFiles(BUILT, { sampleY: cliSampler(BUILT.terrain) });
+// Spike-only resources the generator itself never emits (--smoothcam): every
+// file under cliExtraDir, copied verbatim at its relative path (notes excluded).
+function readTree(root, dir = root) {
+  const out = {};
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const abs = join(dir, e.name);
+    if (e.isDirectory()) Object.assign(out, readTree(root, abs));
+    else if (!e.name.endsWith(".md")) out[relative(root, abs).split(sep).join("/")] = readFileSync(abs, "utf8");
+  }
+  return out;
+}
+if (BUILT.cliExtraDir) Object.assign(files, readTree(BUILT.cliExtraDir));
 const addonDir = join(ADDONS_ROOT, addonDirName);
 
 if (process.argv.includes("--clean") && existsSync(addonDir)) {
