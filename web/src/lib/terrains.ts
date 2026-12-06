@@ -160,14 +160,18 @@ export const TERRAIN_LIST: TerrainConfig[] = [
   {
     key: "serhiivka",
     label: "Serhiivka",
-    worldSize: [10000, 10000],
-    heightmapBin: "/heightmaps/serhiivka.bin",
+    // 2026-12-06: re-shipped for WCS_Serhiivka 9.0.1 (river/lake rework in the
+    // town, up to 17 m). Extent widened from 10000 to the true 10240 m terrain
+    // (11x11 topo capture); ?v=2 cache-busts the replaced heightmap/tiles.
+    worldSize: [10240, 10240],
+    heightmapBin: "/heightmaps/serhiivka.bin?v=2",
     heightmapMeta: "/heightmaps/serhiivka.json",
-    tilePattern: "/tiles/serhiivka/{z}/{x}/{y}.jpg",
+    tilePattern: "/tiles/serhiivka/{z}/{x}/{y}.jpg?v=2",
     tileMaxZoom: 6,
-    // 2026-09-20: 5000 EnfusionMapMaker frames (step 100 / column 200 / camera
-    // 1200 m, ortho-stitched against the heightmap), 4 px/m → 40000 px → max_z 8.
-    sat: { tilePattern: "/tiles/serhiivka-sat/{z}/{x}/{y}.jpg", tileMaxZoom: 8, nativeZoom: 2 },
+    // 2026-12-06: 5000 EnfusionMapMaker frames (step 100 / column 200 / camera
+    // 700 m — higher cameras broke the river shapes; ortho-stitched against the
+    // 9.0.1 heightmap), 4 px/m → 40960 px → max_z 8.
+    sat: { tilePattern: "/tiles/serhiivka-sat/{z}/{x}/{y}.jpg?v=2", tileMaxZoom: 8, nativeZoom: 2 },
     modded: true,
     workshopUrl: "https://reforger.armaplatform.com/workshop/61557578724DBE60-WCSSerhiivka",
   },
