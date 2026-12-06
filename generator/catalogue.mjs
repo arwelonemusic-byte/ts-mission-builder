@@ -219,11 +219,12 @@ export const TERRAINS = {
   },
   // Serhiivka (WCS; dep WCS_Core resolves transitively). Nav refs in custom
   // SCR_AIWorld_Serhiivka.et prefab. Parent = the FULL content world
-  // Serhiivka.ent (the addon's Serhiivka_Empty.ent is terrain-only — no
-  // buildings/roads — meant for layout work, not missions).
+  // Serhiivka.ent. 9.0.1 (2026-12-06) moved it into Worlds/Serhiivka/ (same
+  // GUID; its GM worlds re-parented the same way) and dropped the terrain-only
+  // Serhiivka_Empty.ent; managers + navmesh refs unchanged.
   serhiivka: {
     label: "Serhiivka",
-    parent: "{BC070CAEF616045B}Worlds/Serhiivka.ent",
+    parent: "{BC070CAEF616045B}Worlds/Serhiivka/Serhiivka.ent",
     // The bare world ships its own PerceptionManager (vanilla prefab) —
     // emitting ours too logs "Duplicate entity of type 'PerceptionManager'".
     parentHasPerceptionManager: true,
