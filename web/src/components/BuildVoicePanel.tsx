@@ -324,6 +324,7 @@ export function BuildVoicePanel({
   const selfMutedRef = useRef(pttSettings.enabled);
   const remoteDeafenedRef = useRef<Set<string>>(new Set());
   const syncLocalVadRef = useRef<(() => void) | null>(null);
+  const syncRemoteAudioRef = useRef<(() => void) | null>(null);
   const onLeaveRef = useRef(onLeave);
   const onSenderReadyRef = useRef(onSenderReady);
   const onReceivePacketRef = useRef(onReceivePacket);
@@ -384,34 +385,20 @@ export function BuildVoicePanel({
   const sinkSupported = useMemo(() => supportsSinkId(), []);
 
   const deafenedRef = useRef(deafened);
-  useEffect(() => {
-    deafenedRef.current = deafened;
-  }, [deafened]);
+  deafenedRef.current = deafened;
   const hardMutedRef = useRef(hardMuted);
-  useEffect(() => {
-    hardMutedRef.current = hardMuted;
-  }, [hardMuted]);
+  hardMutedRef.current = hardMuted;
   const pttSettingsRef = useRef(pttSettings);
-  useEffect(() => {
-    pttSettingsRef.current = pttSettings;
-  }, [pttSettings]);
+  pttSettingsRef.current = pttSettings;
   const pttActiveRef = useRef(pttActive);
-  useEffect(() => {
-    pttActiveRef.current = pttActive;
-  }, [pttActive]);
+  pttActiveRef.current = pttActive;
   const pttReleaseTimerRef = useRef<number | null>(null);
   const volumesRef = useRef(volumes);
-  useEffect(() => {
-    volumesRef.current = volumes;
-  }, [volumes]);
+  volumesRef.current = volumes;
   const localMutedRef = useRef(localMuted);
-  useEffect(() => {
-    localMutedRef.current = localMuted;
-  }, [localMuted]);
+  localMutedRef.current = localMuted;
   const selectedOutputRef = useRef(selectedOutput);
-  useEffect(() => {
-    selectedOutputRef.current = selectedOutput;
-  }, [selectedOutput]);
+  selectedOutputRef.current = selectedOutput;
 
   const refreshDevices = useCallback(async () => {
     if (isMock) return;
@@ -427,23 +414,9 @@ export function BuildVoicePanel({
     }
   }, [isMock, sinkSupported]);
 
-  // Apply volume, local mute, deafen mute, and sinkId whenever those change.
+  // Apply volume, local mute, deafen mute/unsubscribe, and sinkId whenever those change.
   useEffect(() => {
-    for (const entry of audioElsRef.current.values()) {
-      const vol = volumes[entry.identity] ?? 1;
-      const effectiveMuted = deafened || Boolean(localMuted[entry.identity]);
-      entry.el.volume = effectiveMuted ? 0 : vol;
-      entry.el.muted = effectiveMuted;
-      if (
-        sinkSupported &&
-        selectedOutput &&
-        typeof (entry.el as HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> }).setSinkId === "function"
-      ) {
-        (entry.el as HTMLAudioElement & { setSinkId: (id: string) => Promise<void> })
-          .setSinkId(selectedOutput)
-          .catch(() => {});
-      }
-    }
+    syncRemoteAudioRef.current?.();
   }, [volumes, localMuted, deafened, selectedOutput, sinkSupported]);
 
   // Mock mode cross-tab sync bridge via BroadcastChannel (for local side-by-side testing).
@@ -706,15 +679,19 @@ export function BuildVoicePanel({
       track: RemoteAudioTrack,
       participant: RemoteParticipant,
     ) => {
+      if (
+        deafenedRef.current ||
+        Boolean(localMutedRef.current[participant.identity])
+      ) {
+        return;
+      }
       const key = `${participant.identity}:${track.sid}`;
       if (audioElsRef.current.has(key)) return;
       const el = track.attach() as HTMLAudioElement;
       el.autoplay = true;
       const vol = volumesRef.current[participant.identity] ?? 1;
-      const effectiveMuted =
-        deafenedRef.current || Boolean(localMutedRef.current[participant.identity]);
-      el.volume = effectiveMuted ? 0 : vol;
-      el.muted = effectiveMuted;
+      el.volume = vol;
+      el.muted = vol === 0;
       if (
         selectedOutputRef.current &&
         typeof (el as HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> }).setSinkId === "function"
@@ -744,6 +721,62 @@ export function BuildVoicePanel({
         audioElsRef.current.delete(key);
       }
     };
+
+    const syncRemoteAudio = () => {
+      if (cancelled) return;
+      for (const p of room.remoteParticipants.values()) {
+        const shouldMute =
+          deafenedRef.current || Boolean(localMutedRef.current[p.identity]);
+        for (const pub of p.audioTrackPublications.values()) {
+          if (pub.kind !== Track.Kind.Audio) continue;
+          const sid = pub.trackSid ?? pub.track?.sid;
+          if (shouldMute) {
+            detachAllForTrack(sid, p.identity);
+            if (pub.isDesired) {
+              pub.setSubscribed(false);
+            }
+          } else {
+            if (!pub.isDesired) {
+              pub.setSubscribed(true);
+            }
+            if (pub.track) {
+              attachAudio(pub.track as RemoteAudioTrack, p);
+            }
+          }
+        }
+      }
+      for (const [k, entry] of audioElsRef.current.entries()) {
+        const shouldMute =
+          deafenedRef.current || Boolean(localMutedRef.current[entry.identity]);
+        if (shouldMute) {
+          entry.track.detach(entry.el);
+          entry.el.remove();
+          audioElsRef.current.delete(k);
+          continue;
+        }
+        const vol = volumesRef.current[entry.identity] ?? 1;
+        entry.el.volume = vol;
+        entry.el.muted = vol === 0;
+        if (
+          sinkSupported &&
+          selectedOutputRef.current &&
+          typeof (
+            entry.el as HTMLAudioElement & {
+              setSinkId?: (id: string) => Promise<void>;
+            }
+          ).setSinkId === "function"
+        ) {
+          (
+            entry.el as HTMLAudioElement & {
+              setSinkId: (id: string) => Promise<void>;
+            }
+          )
+            .setSinkId(selectedOutputRef.current)
+            .catch(() => {});
+        }
+      }
+    };
+    syncRemoteAudioRef.current = syncRemoteAudio;
 
     const handleLocalTrackRestarted = () => {
       syncLocalVad();
@@ -957,10 +990,31 @@ export function BuildVoicePanel({
           }
         }
       })
-      .on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
-        if (track.kind === Track.Kind.Audio) {
-          attachAudio(track as RemoteAudioTrack, participant);
+      .on(RoomEvent.TrackPublished, (pub, participant) => {
+        if (
+          pub.kind === Track.Kind.Audio &&
+          (deafenedRef.current ||
+            Boolean(localMutedRef.current[participant.identity]))
+        ) {
+          if (pub.isDesired) pub.setSubscribed(false);
         }
+      })
+      .on(RoomEvent.TrackSubscribed, (track, pub, participant) => {
+        if (track.kind === Track.Kind.Audio) {
+          if (
+            deafenedRef.current ||
+            Boolean(localMutedRef.current[participant.identity])
+          ) {
+            detachAllForTrack(pub.trackSid ?? track.sid, participant.identity);
+            if (pub.isDesired) pub.setSubscribed(false);
+          } else {
+            attachAudio(track as RemoteAudioTrack, participant);
+          }
+        }
+        syncSnapshot();
+      })
+      .on(RoomEvent.Reconnected, () => {
+        syncRemoteAudio();
         syncSnapshot();
       })
       .on(RoomEvent.TrackUnsubscribed, (track, pub, participant) => {
@@ -1054,13 +1108,7 @@ export function BuildVoicePanel({
           setCanPlaybackAudio(room.canPlaybackAudio);
         }
 
-        for (const p of room.remoteParticipants.values()) {
-          for (const pub of p.audioTrackPublications.values()) {
-            if (pub.track) {
-              attachAudio(pub.track as RemoteAudioTrack, p);
-            }
-          }
-        }
+        syncRemoteAudio();
 
         const localCanPublish =
           room.localParticipant.permissions?.canPublish !== false &&
@@ -1095,6 +1143,7 @@ export function BuildVoicePanel({
       cancelled = true;
       clearGuestTimer();
       assembler.clear();
+      syncRemoteAudioRef.current = null;
       syncLocalVadRef.current = null;
       teardownLocalVad(false);
       onSenderReadyRef.current(null);
@@ -1335,6 +1384,7 @@ export function BuildVoicePanel({
       const clearingDeafen = deafened && !nextMuted;
       if (clearingDeafen) {
         deafenedRef.current = false;
+        syncRemoteAudioRef.current?.();
         setDeafened(false);
         publishDeafenState(room, false);
       }
@@ -1380,6 +1430,7 @@ export function BuildVoicePanel({
     const room = roomRef.current;
     if (!room) return;
     deafenedRef.current = nextDeafened;
+    syncRemoteAudioRef.current?.();
     setDeafened(nextDeafened);
     publishDeafenState(room, nextDeafened);
     setParticipants((prev) =>
