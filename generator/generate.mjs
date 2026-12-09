@@ -36,6 +36,9 @@
 //               US vs USSR with Dax spawn vehicles + a mixed vanilla/Dax
 //               mounted patrol + a Dax deliver target — all three usage-derived
 //               dep paths of the first VEHICLE mod)
+//   --uh60      build the UH-60 helicopter vehicle-mod variant (TS_WebSpikeUH60:
+//               US vs USSR, three UH-60s + a vanilla UH-1H in the FARP's heli
+//               row + a UH-60 Medevac deliver target — spawn + objective dep paths)
 //   --wcs       build the WCS vehicle-mods variant (TS_WebSpikeWCS: US vs USSR
 //               using all eight WCS mods at once — JLTV/FMTV/Stryker/MRZR/T-72A
 //               spawn vehicles (light + heavy slots), a BMP-1/BMP-3/T-72B
@@ -802,6 +805,62 @@ const DAX_MISSION = {
       objectRef: "{BAF3973B1161C284}Prefabs/Vehicles/Wheeled/M998/Green/M998 02.et",
       taskTitle: "Угнать M998",
       taskDesc: "В лагере противника стоит трофейный M998 с пулемётом M2. Угоните его и доставьте на базу.",
+    },
+  ],
+  props: [],
+};
+
+// UH-60 spike (2026-12-09): the first HELICOPTER vehicle mod. Helicopters
+// never patrol (spawn picker + objectives only), so it exercises the two
+// remaining usage-derived dep paths: player spawn vehicles (gunship + carrier
+// + skyward in the 24 x 24 m heli row north of the FARP, next to a vanilla
+// UH-1H for scale) and a deliver objective whose target is the UH-60 Medevac.
+// addon.gproj must list 688D66CBCE3CFA42 exactly once (MFD Framework arrives
+// transitively).
+const UH60_MISSION = {
+  ...MISSION,
+  addonId: "TSWebSpikeUH60",
+  dirName: "TS_WebSpikeUH60",
+  addonTitle: "TS Web Spike UH-60 Mission",
+  name: "TS_WebSpikeUH60",
+  displayName: "TS Web Spike UH-60",
+  guids: {
+    addon: "6B2E7C40D1A95F36",
+    world: "6B2E7C405E8C3A17",
+    missionConf: "6B2E7C40A47D1B98",
+  },
+  spawn: {
+    pos: "1351.898 37.189 2399.095",
+    yaw: 51,
+    farp: true,
+    vehicles: [
+      { type: "UH60_Gunship_Black" },
+      { type: "UH60_Carrier_Green" },
+      { type: "UH60_Skyward" },
+      { type: "UH1H" },
+      { type: "M923A1_transport_covered" },
+    ],
+  },
+  zones: [
+    {
+      name: "Area1",
+      pos: "2795.307 74.075 1628.664",
+      radius: 200,
+      plugins: [
+        { type: "DefenseGroup" },
+        { type: "TS_ScenarioFrameworkPluginAIPatrol", attrs: { m_iBudget: 2 } },
+      ],
+    },
+  ],
+  objectives: [
+    {
+      type: "deliver",
+      pos: [2836.2, 72.96, 1620.4],
+      delivery: [1380.5, 36.3, 2378.9],
+      deliveryRadius: 40,
+      objectRef: "{D0920B4168ECE0B2}Prefabs/Vehicles/Helicopters/UH60/UH-60_Cargo_medevac.et",
+      taskTitle: "Угнать UH-60",
+      taskDesc: "В лагере противника стоит трофейный медицинский UH-60. Угоните его и доставьте на базу.",
     },
   ],
   props: [],
@@ -2332,6 +2391,8 @@ const BUILT = process.argv.includes("--smoothcam")
                   ? USDESERT_MISSION
                 : process.argv.includes("--dax")
                   ? DAX_MISSION
+                : process.argv.includes("--uh60")
+                  ? UH60_MISSION
                 : process.argv.includes("--wcs")
                   ? WCS_MISSION
                 : process.argv.includes("--arsenal")
