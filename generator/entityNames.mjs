@@ -33,6 +33,7 @@ const NUMBERED = [
   /^ai_(footpatrol|mountedpatrol|defense)_\d+_\d+$/,
   /^(a_waypoints|a_cycle|a_defend|b_slotai|c_slotai|b_vehicle)_\d+_\d+$/, /^b_patrol_\d+_\d+_\d+$/,
   /^(slot)?prop\d+$/, /^(area|layer|slotai)propdef\d+$/, /^(area|layer|slot)artystop\d+$/,
+  /^(area|layer|slot)minefield\d+$/,
   /^slotmarker\d+$/, /^slotcrate\d+$/, /^slotvehicle\d+$/, /^spawnpoint\d+$/,
   /^slotobjective\d+(vehicle)?$/, /^task_objective\d+$/,
 ];

@@ -33,6 +33,7 @@ import { WCS_MRZR } from "./mods/wcs-mrzr.mjs";
 import { WCS_T72 } from "./mods/wcs-t72.mjs";
 import { FENNEK } from "./mods/fennek.mjs";
 import { MARDER } from "./mods/marder.mjs";
+import { UH60 } from "./mods/uh60.mjs";
 
 // Props tab catalogue (placeable prefabs + footprints) lives in its own file.
 export { PROPS, PROP_CATEGORIES, DEFAULT_PROP } from "./props.mjs";
@@ -1142,7 +1143,7 @@ for (const F of Object.values(FACTIONS)) {
 // or a deliver/destroy objective ref). Vehicle keys must be globally unique
 // across all vehicle mods AND all faction `vehicles` dicts (prefix them).
 export const VEHICLE_MODS = Object.fromEntries(
-  [DAXHUMVEES, WCS_JLTV, WCS_M1A1, WCS_BMP3, WCS_BMP1, WCS_FMTV, WCS_STRYKER, WCS_MRZR, WCS_T72, FENNEK, MARDER].map((vm) => [vm.id, vm])
+  [DAXHUMVEES, WCS_JLTV, WCS_M1A1, WCS_BMP3, WCS_BMP1, WCS_FMTV, WCS_STRYKER, WCS_MRZR, WCS_T72, FENNEK, MARDER, UH60].map((vm) => [vm.id, vm])
 );
 /** Flat lookup for every modded vehicle: key -> { ref, label, mod }.
  * lib.mjs falls back here when a spawn/patrol vehicle key isn't in the

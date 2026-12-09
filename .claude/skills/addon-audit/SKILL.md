@@ -119,6 +119,12 @@ BREAKS (fix before anything else):
   (the helper pulls it transitively) and registered in Workbench (launcher → Scan for
   projects); a dep that was blocked/removed (Israelite Utility story)
   makes generated missions unjoinable → `hidden: true` until resolved.
+  **Before calling a 404 dep "removed", check it is not game content**: GUIDs of
+  `<game install>/addons/*/*.gproj` (base game, core, and the base game's
+  `AdditionalContent` DLCs — Rally `6566A2D70498DA6B` since 1.9) have no Workshop page and
+  never appear in Workshop dependency trees, yet ship with every client and dedicated
+  server. British Forces 1.0.71 depends on Rally (2026-11-20, WB-validated — not a break).
+  The tool already filters them out of `gprojDeps` and `junction`.
 - Scripts: a mod that starts overriding vanilla classes the toolkit also mods (`modded
   class` collisions), or changes catalog-driven behavior — skim added/changed `.c` files.
 
@@ -246,6 +252,10 @@ them only if the evidence CHANGES:
 
 ## Gotchas
 
+- Paks can carry junk dot-folders (British Forces 1.0.71: the authors' `.claude/Dump/`,
+  57k dumped vanilla files, 516 MB). They are not engine resources (absent from the rdb,
+  never compiled); `walk()` skips every dot-folder so fingerprints/diffs ignore them. If a
+  diff suddenly shows tens of thousands of added files, look for such a folder first.
 - Extractions have NO `.meta` files and prefab root `ID` lines are not resource GUIDs —
   inside the extraction, GUID truth is inline `{GUID}path` refs only, ranked prefab > layer
   > catalog conf. **The final word is the `resourceDatabase.rdb` shipped next to the mod's

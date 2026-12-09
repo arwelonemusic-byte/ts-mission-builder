@@ -152,12 +152,34 @@ function readTitle(dir) {
   } catch { return null; }
 }
 
+// Addons that ship INSIDE the game install (client + dedicated server): base
+// game, core, and the base game's `AdditionalContent` DLCs — the Rally DLC
+// `6566A2D70498DA6B` since 1.9 (British Forces 1.0.71 depends on it). They have
+// no Workshop page (404) and the Workshop leaves them out of dependency trees,
+// so they are never "missing" deps and never need a junction (Workbench
+// registers `<game install>/addons` itself when started from the game folder).
+const GAME_INSTALL_ADDONS = "C:/Program Files (x86)/Steam/steamapps/common/Arma Reforger/addons";
+const GAME_INSTALL_GUIDS = (() => {
+  const set = new Set(["58D0FB3206B6F859", "5614BBCCBB55ED1C", "6566A2D70498DA6B"]);
+  try {
+    for (const d of readdirSync(GAME_INSTALL_ADDONS, { withFileTypes: true })) {
+      if (!d.isDirectory()) continue;
+      for (const f of readdirSync(join(GAME_INSTALL_ADDONS, d.name))) {
+        if (!f.endsWith(".gproj")) continue;
+        const m = readFileSync(join(GAME_INSTALL_ADDONS, d.name, f), "latin1").match(/GUID\s+"([0-9A-F]{16})"/);
+        if (m) set.add(m[1]);
+      }
+    }
+  } catch { /* game not installed at the default path — the seeded set stands */ }
+  return set;
+})();
+
 function readGprojDeps(dir) {
   try {
     const txt = readFileSync(join(dir, "addon.gproj"), "latin1");
     const m = txt.match(/Dependencies\s*\{([^}]*)\}/);
     if (!m) return [];
-    return [...m[1].matchAll(/"([0-9A-F]{16})"/g)].map((x) => x[1]).filter((g) => g !== "58D0FB3206B6F859");
+    return [...m[1].matchAll(/"([0-9A-F]{16})"/g)].map((x) => x[1]).filter((g) => !GAME_INSTALL_GUIDS.has(g));
   } catch { return []; }
 }
 
@@ -211,7 +233,10 @@ function walk(root) {
     const d = stack.pop();
     for (const ent of readdirSync(d, { withFileTypes: true })) {
       const p = join(d, ent.name);
-      if (ent.isDirectory()) stack.push(p);
+      // Dot-folders are never engine resources: British Forces 1.0.71 packed
+      // its authors' `.claude/Dump/` (57k vanilla/Rally/core copies, 516 MB),
+      // none of it in the addon's resourceDatabase.rdb or script modules.
+      if (ent.isDirectory()) { if (!ent.name.startsWith(".")) stack.push(p); }
       else if (ent.isFile()) out.push(p);
     }
   }
@@ -823,7 +848,25 @@ function cmdJunction(target, args) {
   }
   const guids = depClosure(expandGuids(target).map((x) => x.guid));
   const ledger = readLedger();
+  // A project already in the Workbench addons dir under ANOTHER folder name (the
+  // toolkit's "TS Mission Toolkit", "TS Props and Toys", local mod sources)
+  // must not get a second copy junctioned from the game folder: two projects
+  // with one GUID in the same addons dir.
+  const localByGuid = new Map();
+  if (!remove && existsSync(WB_ADDONS)) {
+    for (const n of readdirSync(WB_ADDONS)) {
+      try {
+        const m = readFileSync(join(WB_ADDONS, n, "addon.gproj"), "latin1").match(/GUID\s+"([0-9A-F]{16})"/);
+        if (m) localByGuid.set(m[1], n);
+      } catch { /* not a project folder */ }
+    }
+  }
   for (const g of guids) {
+    const local = localByGuid.get(g);
+    if (!remove && local && local !== (addonDir(g) ? basename(addonDir(g)) : null)) {
+      console.log(`${g}: already in the Workbench addons dir as "${local}" — untouched`);
+      continue;
+    }
     const src = addonDir(g);
     if (!src) { console.log(`${g}: not in the game addons dir — download it first`); continue; }
     const name = basename(src);

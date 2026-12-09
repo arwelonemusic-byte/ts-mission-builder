@@ -36,6 +36,9 @@
 //               US vs USSR with Dax spawn vehicles + a mixed vanilla/Dax
 //               mounted patrol + a Dax deliver target — all three usage-derived
 //               dep paths of the first VEHICLE mod)
+//   --uh60      build the UH-60 helicopter vehicle-mod variant (TS_WebSpikeUH60:
+//               US vs USSR, three UH-60s + a vanilla UH-1H in the FARP's heli
+//               row + a UH-60 Medevac deliver target — spawn + objective dep paths)
 //   --wcs       build the WCS vehicle-mods variant (TS_WebSpikeWCS: US vs USSR
 //               using all eight WCS mods at once — JLTV/FMTV/Stryker/MRZR/T-72A
 //               spawn vehicles (light + heavy slots), a BMP-1/BMP-3/T-72B
@@ -94,8 +97,8 @@
 //   --zagoria   same, on West Zagoria
 //   --seitenbuch same, on Seitenbuch (first non-square terrain, 4000x2000 m)
 
-import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import { buildMissionFiles, FACTIONS, ARSENAL_POOL, MOD_ARSENAL_POOLS, CORE_ARSENAL_ITEMS } from "./lib.mjs";
 
 const ADDONS_ROOT = String.raw`C:\Users\djdav\Documents\My Games\ArmaReforgerWorkbench\addons`;
@@ -802,6 +805,62 @@ const DAX_MISSION = {
       objectRef: "{BAF3973B1161C284}Prefabs/Vehicles/Wheeled/M998/Green/M998 02.et",
       taskTitle: "Угнать M998",
       taskDesc: "В лагере противника стоит трофейный M998 с пулемётом M2. Угоните его и доставьте на базу.",
+    },
+  ],
+  props: [],
+};
+
+// UH-60 spike (2026-12-09): the first HELICOPTER vehicle mod. Helicopters
+// never patrol (spawn picker + objectives only), so it exercises the two
+// remaining usage-derived dep paths: player spawn vehicles (gunship + carrier
+// + skyward in the 24 x 24 m heli row north of the FARP, next to a vanilla
+// UH-1H for scale) and a deliver objective whose target is the UH-60 Medevac.
+// addon.gproj must list 688D66CBCE3CFA42 exactly once (MFD Framework arrives
+// transitively).
+const UH60_MISSION = {
+  ...MISSION,
+  addonId: "TSWebSpikeUH60",
+  dirName: "TS_WebSpikeUH60",
+  addonTitle: "TS Web Spike UH-60 Mission",
+  name: "TS_WebSpikeUH60",
+  displayName: "TS Web Spike UH-60",
+  guids: {
+    addon: "6B2E7C40D1A95F36",
+    world: "6B2E7C405E8C3A17",
+    missionConf: "6B2E7C40A47D1B98",
+  },
+  spawn: {
+    pos: "1351.898 37.189 2399.095",
+    yaw: 51,
+    farp: true,
+    vehicles: [
+      { type: "UH60_Gunship_Black" },
+      { type: "UH60_Carrier_Green" },
+      { type: "UH60_Skyward" },
+      { type: "UH1H" },
+      { type: "M923A1_transport_covered" },
+    ],
+  },
+  zones: [
+    {
+      name: "Area1",
+      pos: "2795.307 74.075 1628.664",
+      radius: 200,
+      plugins: [
+        { type: "DefenseGroup" },
+        { type: "TS_ScenarioFrameworkPluginAIPatrol", attrs: { m_iBudget: 2 } },
+      ],
+    },
+  ],
+  objectives: [
+    {
+      type: "deliver",
+      pos: [2836.2, 72.96, 1620.4],
+      delivery: [1380.5, 36.3, 2378.9],
+      deliveryRadius: 40,
+      objectRef: "{D0920B4168ECE0B2}Prefabs/Vehicles/Helicopters/UH60/UH-60_Cargo_medevac.et",
+      taskTitle: "Угнать UH-60",
+      taskDesc: "В лагере противника стоит трофейный медицинский UH-60. Угоните его и доставьте на базу.",
     },
   ],
   props: [],
@@ -2234,7 +2293,31 @@ const PREGAME_MISSION = {
   preGame: { autoStartSeconds: 240 },
 };
 
-const BUILT = process.argv.includes("--advanced")
+// "VRT Smooth Camera" (66B52E4F5BA970BC, 2026-09-27): client-side GM Photo-mode
+// smooth mouse-look. Default mission + the mod as an extra dependency + our
+// smooth-camera work (Photo camera override, glide/look/zoom components, an
+// Armavision "Smooth Camera" settings tab) copied from generator/spikes/smoothcam
+// — see NOTES.md there for what each part fixes.
+const SMOOTHCAM_DIR = join(import.meta.dirname, "spikes", "smoothcam");
+const SMOOTHCAM_MISSION = {
+  ...MISSION,
+  addonId: "TSWebSpikeSmoothCam",
+  dirName: "TS_WebSpikeSmoothCam",
+  addonTitle: "TS Web Spike SmoothCam Mission",
+  name: "TS_WebSpikeSmoothCam",
+  displayName: "TS Web Spike SmoothCam",
+  guids: {
+    addon: "BEA70CAD34C42558",
+    world: "0D4EEBA7C6C55307",
+    missionConf: "E2CD894AF92A05CA",
+  },
+  extraDependencies: ["66B52E4F5BA970BC"],
+  cliExtraDir: SMOOTHCAM_DIR,
+};
+
+const BUILT = process.argv.includes("--smoothcam")
+  ? SMOOTHCAM_MISSION
+  : process.argv.includes("--advanced")
   ? ADVANCED_MISSION
   : process.argv.includes("--konni")
   ? KONNI_MISSION
@@ -2308,6 +2391,8 @@ const BUILT = process.argv.includes("--advanced")
                   ? USDESERT_MISSION
                 : process.argv.includes("--dax")
                   ? DAX_MISSION
+                : process.argv.includes("--uh60")
+                  ? UH60_MISSION
                 : process.argv.includes("--wcs")
                   ? WCS_MISSION
                 : process.argv.includes("--arsenal")
@@ -2363,6 +2448,18 @@ function cliSampler(terrainKey) {
 }
 
 const { files, addonDirName } = buildMissionFiles(BUILT, { sampleY: cliSampler(BUILT.terrain) });
+// Spike-only resources the generator itself never emits (--smoothcam): every
+// file under cliExtraDir, copied verbatim at its relative path (notes excluded).
+function readTree(root, dir = root) {
+  const out = {};
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const abs = join(dir, e.name);
+    if (e.isDirectory()) Object.assign(out, readTree(root, abs));
+    else if (!e.name.endsWith(".md")) out[relative(root, abs).split(sep).join("/")] = readFileSync(abs, "utf8");
+  }
+  return out;
+}
+if (BUILT.cliExtraDir) Object.assign(files, readTree(BUILT.cliExtraDir));
 const addonDir = join(ADDONS_ROOT, addonDirName);
 
 if (process.argv.includes("--clean") && existsSync(addonDir)) {

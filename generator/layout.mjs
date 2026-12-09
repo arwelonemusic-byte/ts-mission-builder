@@ -8,7 +8,8 @@
 // (UH-1H ~15 m, Mi-8 ~21 m rotor diameter).
 
 export function vehicleSizeClass(key) {
-  if (/^(UH1H|Mi8MT)/.test(key)) return "heli";
+  // UH-60 mod (2026-12-09): 16.4 m rotor / 19.8 m fuselage fits the 24 x 24 m heli slot.
+  if (/^(UH1H|Mi8MT|UH60_)/.test(key)) return "heli";
   // WCS vehicle mods (2026-09-10): Abrams/BMP/Stryker/FMTV hulls are 6.7-8.5 m long -> heavy slot; JLTV/MRZR stay light.
   // Bundeswehr Dingo 2 (2026-09-15): 2.9 x 6.2 m hull overflows the 4 x 6 m light slot.
   // Marder Bundeswehr (2026-09-16): 3.9 x 7.1 m IFV hull -> heavy; the Fennek (2.8 x 5.7 m) stays light.

@@ -65,6 +65,10 @@ const NAME_OVERRIDES = {
   // when applied" / "Останавливает кровотечение при наложении")
   "{E67E7932C86FBB96}Prefabs/Items/Medicine/FieldDressing_UK_01.et": { name: "Bandage", nameRu: "Бинт" },
   "{06858A926A75DE90}Prefabs/Items/Medicine/FieldDressing_UK_Taped_01.et": { name: "Bandage", nameRu: "Бинт" },
+  // BF's 12x42 scope parents a stale path (Optic_SB_PM_12x42_base.et, file is
+  // now Optic_SB_PM_L13A1_12x42_base.et, and no ref carries that GUID with the
+  // new path) — names = its base's #BF-Item_Optic_SBPM_12x42_Name (BF 1.0.71)
+  "{A50B0D66391CFC47}Prefabs/Weapons/Attachments/Optics/Optic_SB_PM/Optic_SB_PM_L13A1_12x42.et": { name: "12x42mm L13A1 SF Telescope", nameRu: "Прицел 12×42 мм L13A1 (спецназ)" },
   // RHS AK-74 RHS-magazine variants inherit a generic "Weapon" key
   "{6408F2C84AE5DBD0}Prefabs/Weapons/Rifles/AK74/Rifle_AK74_RHSMag.et": { name: "AK-74 (RHS Mag)", nameRu: "АК-74 (магазины RHS)" },
   "{6733EB7DB00E7067}Prefabs/Weapons/Rifles/AK74/Rifle_AK74N_RHSMag.et": { name: "AK-74N (RHS Mag)", nameRu: "АК-74Н (магазины RHS)" },
@@ -362,8 +366,31 @@ function findByBasename(refRoot, basename) {
   return basenameIndexes.get(refRoot).get(basename) ?? [];
 }
 
+// GUID -> current path, from every {GUID}path ref in the root whose path
+// exists there. Catches renames where the basename changed too (RHS
+// 0.16.5237 renamed Vest_6sh117_pouches_base -> RHS_Vest_6sh117_pouches_base
+// but its children still carry the old parent path; the engine resolves by GUID).
+const guidIndexes = new Map();
+function findByGuid(refRoot, guid) {
+  if (!guidIndexes.has(refRoot)) {
+    const idx = new Map();
+    for (const dir of ["Prefabs", "Configs"]) {
+      if (!existsSync(join(refRoot, dir))) continue;
+      for (const rel of readdirSync(join(refRoot, dir), { recursive: true })) {
+        const p = String(rel);
+        if (!p.endsWith(".et") && !p.endsWith(".conf")) continue;
+        for (const m of readFileSync(join(refRoot, dir, p), "utf8").matchAll(/\{([A-F0-9]{16})\}([^"\s]+\.et)/g)) {
+          if (!idx.has(m[1]) && existsSync(join(refRoot, m[2]))) idx.set(m[1], m[2]);
+        }
+      }
+    }
+    guidIndexes.set(refRoot, idx);
+  }
+  return guidIndexes.get(refRoot).get(guid) ?? null;
+}
+
 /** Walk a prefab's inheritance chain (across roots) for the first Name "#..." key. */
-function nameKeyForPrefab(roots, relPath, log, depth = 0) {
+function nameKeyForPrefab(roots, relPath, log, depth = 0, guid = null) {
   if (depth > 4) return null;
   let path = null;
   for (const r of roots) {
@@ -376,6 +403,16 @@ function nameKeyForPrefab(roots, relPath, log, depth = 0) {
         log.push(`${relPath}: stale path -> ${hits[0]}`);
         path = join(r, hits[0]);
         break;
+      }
+    }
+    if (!path && guid) {
+      for (const r of roots) {
+        const hit = findByGuid(r, guid);
+        if (hit) {
+          log.push(`${relPath}: stale path -> ${hit} (by GUID)`);
+          path = join(r, hit);
+          break;
+        }
       }
     }
     if (!path) {
@@ -391,8 +428,8 @@ function nameKeyForPrefab(roots, relPath, log, depth = 0) {
   // the parent chain, or the item inherits a wrong vanilla name.
   const literal = text.match(/ItemDisplayName [^\n]*\n\s*Name "([^"#][^"]*)"/);
   if (literal) return { literal: literal[1] };
-  const parent = text.match(/^\w+ : "\{[A-F0-9]+\}([^"]+\.et)"/m);
-  if (parent) return nameKeyForPrefab(roots, parent[1], log, depth + 1);
+  const parent = text.match(/^\w+ : "\{([A-F0-9]+)\}([^"]+\.et)"/m);
+  if (parent) return nameKeyForPrefab(roots, parent[2], log, depth + 1, parent[1]);
   return null;
 }
 
@@ -414,10 +451,27 @@ function harvestSource(src) {
   const stats = [];
   let disabled = 0, excludedCat = 0, excludedType = 0;
   const conflicts = [];
+  const catalogFixups = [];
   for (const [path, faction] of src.catalogs) {
     const entries = parseCatalog(path, faction);
     let kept = 0;
     for (const e of entries) {
+      // A catalog entry whose PATH no longer ships but whose GUID does is the
+      // same item to the engine (it resolves by GUID) — canonicalize it, or it
+      // becomes a second pool row with a dead path. BF 1.0.71: the 1983 list
+      // still says Radio_PRC352.et under the GUID the 1989/All lists file as
+      // Radio_PRC351.et.
+      const m = e.ref.match(/^\{([A-F0-9]{16})\}(.+)$/);
+      if (m && !src.roots.some((r) => existsSync(join(r, m[2])))) {
+        for (const r of src.roots) {
+          const hit = findByGuid(r, m[1]);
+          if (hit && hit !== m[2]) {
+            catalogFixups.push(`${path.split(/[\\/]/).pop()}: ${m[2]} -> ${hit} (by GUID)`);
+            e.ref = `{${m[1]}}${hit}`;
+            break;
+          }
+        }
+      }
       if (!e.enabled) { disabled++; continue; }
       const cat = src.normalizeCategory(e.category);
       if (cat === null) { excludedCat++; continue; }
@@ -482,9 +536,11 @@ function harvestSource(src) {
   for (const group of nameGroups.values()) {
     if (group.length < 2) continue;
     const tokenLists = group.map((i) => prefabBasename(i.ref).split("_"));
-    const common = new Set(tokenLists[0].filter((t) => tokenLists.every((l) => l.includes(t))));
+    // case-insensitive: RHS mixes "6sh117"/"6Sh117" within one vest family
+    const lower = tokenLists.map((l) => l.map((t) => t.toLowerCase()));
+    const common = new Set(lower[0].filter((t) => lower.every((l) => l.includes(t))));
     for (let i = 0; i < group.length; i++) {
-      const extra = tokenLists[i].filter((t) => !common.has(t));
+      const extra = tokenLists[i].filter((t) => !common.has(t.toLowerCase()));
       if (!extra.length) continue;
       const item = group[i];
       const ruExtra = extra.map((t) => RU_SUFFIX_TOKENS[t.toLowerCase()] ?? t);
@@ -518,6 +574,7 @@ ${lines.join("\n")}
   console.log(`pool: ${items.length} items after dedupe; ${suffixed} same-name entries got a variant suffix`);
   console.log("categories:", Object.entries(perCat).map(([c, n]) => `${c}=${n}`).join(", "));
   if (conflicts.length) console.warn("metadata conflicts:\n  " + conflicts.join("\n  "));
+  if (catalogFixups.length) console.warn("catalog refs canonicalized:\n  " + catalogFixups.join("\n  "));
   if (pathLog.length) console.warn("path fixups / unresolved:\n  " + pathLog.join("\n  "));
   if (nameFallbacks.length) console.warn(`humanized-name fallbacks (${nameFallbacks.length}):\n  ` + nameFallbacks.join("\n  "));
   console.log(`wrote ${outPath}`);

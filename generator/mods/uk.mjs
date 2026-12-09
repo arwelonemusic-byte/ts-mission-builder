@@ -173,6 +173,8 @@ export const UK = {
         LR3_SWB_covered: `{A1B40BD7EDC01F07}${P_LR}/3Series_SWB_Transport_Covered.et`,
         LR3_SWB_GPMG: `{CC4DFA3A23A5BA41}${P_LR}/3Series_SWB_GPMG.et`,
         LR3_LWB_transport: `{701ADC27F9D842DF}${P_LR}/3Series_LWB_Transport.et`,
+        // BF 1.0.69: "Truck, Utility - Hard Top" (child of the LWB transport, unarmed)
+        LR3_LWB_hardtop: `{BA74E8619F18FC45}${P_LR}/3Series_LWB_Transport_HardTop.et`,
         LR3_LWB_cargo: `{F6F447710C03EE43}${P_LR}/3Series_LWB_Cargo.et`,
         LR3_LWB_GPMG: `{A8031273F082DA77}${P_LR}/3Series_LWB_GPMG.et`,
         LR3_LWB_recce: `{53982BB1E5E3BE60}${P_LR}/3Series_LWB_Recce.et`,
@@ -193,6 +195,7 @@ export const UK = {
         LR3_SWB_covered: "Land Rover SWB (covered)",
         LR3_SWB_GPMG: "Land Rover SWB GPMG",
         LR3_LWB_transport: "Land Rover LWB",
+        LR3_LWB_hardtop: "Land Rover LWB (hard top)",
         LR3_LWB_cargo: "Land Rover LWB Cargo",
         LR3_LWB_GPMG: "Land Rover LWB GPMG",
         LR3_LWB_recce: "Land Rover Recce",

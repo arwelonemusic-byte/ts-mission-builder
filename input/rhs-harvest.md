@@ -178,3 +178,82 @@ pointing mode lookups at `data/rhs/items.json` — not done yet).
   of those classes). `Vest_AACPC_NeckProtection_Groin_АП.et` was renamed `…_AP.et` (mojibake
   filename fixed; not cataloged, not in any pool). The pool re-harvest follow-up from 0.16.5150
   is unchanged (catalogs identical to 5208), so the main-mod baseline stays STALE.
+- **2026-10-25 — pool re-harvest at 0.16.5237 (the follow-up open since 0.16.5150)**:
+  `harvest-arsenal-pool.mjs --only rhs-afrf,rhs-usaf,rhs-ion` → AFRF 791 → 814, USAF 614 → 619,
+  ION 474 → 477 items. The 31 new entries are the ones listed in the 2026-09-17 entry (MSV 23,
+  USMC 5, ION 3; LBT-1961 Coyote is in both USMC and ION → 30 unique refs). The 17 newly
+  catalogued Ratnik pouches (`Pouch_Ratnik_*_new*`, GND/Uni/Holster/Pistol/Bottle) are
+  `m_bEnabled 0` and stay out. The 17 `Vest_6Sh117*` → `RHS_Vest_6Sh117*` renames keep their
+  GUIDs; the 8 EMR children still name the OLD base path as their parent, so the harvester
+  learned a GUID fallback for stale parent paths (they had shown humanized names). The base and
+  its EMR children now read "Pouch Preset: 6Sh117 Load-Bearing Vest (SL)" etc., the 6B45 kits
+  their real names ("6Sh117 (SL Kit)"). Same-name disambiguation now compares basename tokens
+  case-insensitively, which drops redundant suffixes on ~10 RHS items (and fixes UK
+  `Optic_SB_PM_L13A1_6x42` → "6x42mm L13A1 Telescope" via the GUID fallback); vanilla and
+  Bundeswehr pools are byte-identical. Other name changes come from RHS's own string tables
+  (AK-105 B19N key, RPK-74/74N, ARC V2 and CVC Russian names). Saved missions: `sanitizeArsenal()`
+  maps a ref whose path changed under the same GUID onto the current pool ref, so the old vest
+  refs survive load instead of being dropped. Thumbnails: the 17 vest PNGs were `git mv`'d to the
+  new basenames; the 30 new refs have no thumbnail yet (glyph). Main-mod baseline advanced to
+  0.16.5237.
+- **2026-11-20 — 0.16.5237 (main) / 0.16.5236 (content packs) → 0.17.5281** (`/addon-audit rhs`;
+  installed copy from 2026-11-05; not re-downloaded; `_prev` = the 2026-10-06 extractions).
+  Verdict: **NO BREAKS** — one pool ref path refreshed, baselines advanced for all three GUIDs.
+  - Content Pack 01/02: binary-only churn (CP01 +1 `.wav`; CP02 +10 `.xob`, +4 `.emat`, +2 `.edds`,
+    +17 `.anm`), no catalog or FactionManager files → NO CHANGE.
+  - Main mod: 66 added / 3 removed / 412 changed files, 0 regenerated GUIDs, no FactionManager
+    member changes, no faction-conf (`m_aFriendlyFactionsIds`) changes, gproj deps unchanged (base
+    + CP01 + CP02). `check rhs` = OK 1306 / OK_CATALOG 669, bare OK 9 / VANILLA 4, 0 breaks. A
+    second pass with `rdb_check.py` against the 0.17 `resourceDatabase.rdb` over `rhs.mjs`, the
+    three pools and the RHS rows of `generator/roster.mjs` (327 rows) found every RHS ref OK; the
+    171 refs not in the RHS pak are exact vanilla path↔GUID pairs. (The rdb pass flags the 20
+    fortification refs in `rhs.mjs` as MOVED only because the source spells them with the
+    `${P_FORT}` template; they are fine.)
+  - **Fixed**: the USAF pool held `{6DEFD1FC33F797A1}Prefabs/Weapons/Rifles/M4A1/base_parts/RHS_Matech.et`.
+    That path is a stale entry in RHS's own `USMC_InventoryItems.conf`: the prefab has lived at
+    `Prefabs/Weapons/Attachments/Optics/matech/RHS_Matech.et` since it was added in 0.16.5208. The
+    engine resolves it by GUID, so missions worked. `check` graded it OK_CATALOG because the
+    catalog itself was the only evidence. `rdb_check.py` caught it. Re-running
+    `harvest-arsenal-pool.mjs --only rhs-afrf,rhs-usaf,rhs-ion` (with the GUID canonicalization
+    added for BF 1.0.71 the same day) rewrote that one row. AFRF and ION are byte-identical, and so
+    is every other USAF row: no new or removed arsenal items (the three InventoryItems catalogs did
+    not change) and no name changes despite the string-table edits. Saved missions with the old
+    path are remapped by `sanitizeArsenal()` (same GUID). Thumbnail key (`RHS_Matech.png`)
+    unchanged.
+  - Roster chain (`harvest-characters → label-roster → build-roster`) re-run against the new
+    extraction: `characters-harvest`, `roster-labels` and `roster.mjs` byte-identical. The 13
+    edited character prefabs (FORECON/MARSOC/MEF RTO/AFRF VV SOF) only changed kit: the MEF RTOs
+    carry a FILBE radio backpack + Vector 21 instead of the PRC-77, the SOF SL lost an init-spawned
+    Glock, pouch targets moved. No weapon slots were removed.
+  - Catalog delta (not a break, OPEN decision): `USMC_Vehicles.conf` swapped the vanilla
+    `{1FF144F8A209239D}M923A1_arsenal.et` / `{EA4819E0745DFAEA}M923A1_arsenal_MERDC.et` for RHS
+    children `{26B684B3AF7F77B1}Prefabs/Vehicles/Wheeled/M923A1/M923A1_arsenal_USAF.et` /
+    `{CC3421E8336901A1}…/M923A1_arsenal_MERDC_USAF.et`. They only set the editable faction and
+    `SCR_VehicleFactionAffiliationComponent` to `RHS_USAF`. The RHS_USAF registry still lists the
+    vanilla (US-affiliated) arsenal truck under key `M923A1_arsenal`. Swapping the ref is a one-line
+    change in `rhs.mjs` + a `THUMB_FALLBACKS` entry (`M923A1_arsenal_USAF` → `M923A1_arsenal`; the mod
+    ships no preview). Not applied, waiting on the user.
+  - 6 GUID-stable path moves (`Ammo_127x108_APIT_BZT44`, four `Ammo_762x51_*`, `Cannon_2A46M-5` →
+    `Cannon_2A46M5`), all projectile/turret internals the Builder never references. RHS now ships
+    a `+{` override of `Configs/Weapons/Ammo/AmmoList.conf` (the 1.9 custom-ammo requirement).
+    Removed: `Helmet_6B47_VKPO3.0.et` and two Pacejka tire confs, none referenced.
+  - New in 0.17, outside the Builder's scope: the client-side **hearing system**
+    (`Scripts/Game/Hearing/`: shots at 135–172 dB and blasts build an exposure dose → tinnitus +
+    muffling; all thresholds are `static const` in `RHS_HearingManager`, no server, mission or
+    settings toggle). 59 prefabs declare `RHS_HearingProtectionComponent` (Peltor/Sordin/Amp/
+    Liberator/6M2 headsets and helmets with them, cycle-level action + HUD indicator); 54 of them
+    are already in the Builder's RHS pools (AFRF 16, USAF 30, ION 8), so mission makers can hand
+    them out via the Arsenal Builder. Other additions: T-90M2/Kurganets-25 active protection
+    systems, DAGR/Orion GPS touch screens, FCS/stabilization components, vehicle ramps/doors, a
+    ballistic-range dev world, `SCR_MagazineRepackingSystem` enabled in RHS's
+    `ChimeraSystemsConfig.conf` override (magazine repacking is on whenever RHS loads), and
+    `DefaultPlayerController.et` gets the hearing + weapon-device HUD displays. New `modded class`es
+    (vehicle door actions, muzzle effects, item placement, attachment storage) do not overlap the
+    toolkit's 20.
+  - Playtest notes: the K4386 Typhoon's cargo seats now default to vanilla USSR characters. Builder
+    mounted patrols still get AFRF crews because lib.mjs always emits `m_aCrewPrefabPool` from
+    `patrolCrew`.
+  - Spikes regenerated: `--rhs`, `--afrf-mei`, `--thumbs-rhs-afrf`, `--thumbs-rhs-usaf`,
+    `--thumbs-rhs-ion`. `rdb_check.py` over every generated `.layer/.conf/.et`: 0 WRONG_GUID / MOVED
+    (1789 OK). No Workbench run: no faction GUID or registry change needed one, and Workbench
+    was busy with another session.
