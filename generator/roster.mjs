@@ -381,6 +381,7 @@ export const ENEMY_GROUPS = {
     {id: "KONNI/KON/LightTroika", label: "Light Troika", labelRu: "Легкая тройка", set: "KON", setLabel: "Konni (assault detachments)", size: 3, classes: ["medium", "sentry"], refs: ["{BAD4832000BCA1C8}Prefabs/Groups/KON/Group_KON_KON_LightTroika.et"]},
     {id: "KONNI/KON/HeavyTroika_MG", label: "MG Troika", labelRu: "Пулеметная тройка", set: "KON", setLabel: "Konni (assault detachments)", size: 3, classes: ["medium"], refs: ["{B406727974C50A8F}Prefabs/Groups/KON/Group_KON_KON_HeavyTroika_MG.et"]},
     {id: "KONNI/KON/SniperPair", label: "Sniper Pair", labelRu: "Снайперская пара", set: "KON", setLabel: "Konni (assault detachments)", size: 2, classes: ["small"], refs: ["{36FA0219F31C9AF8}Prefabs/Groups/KON/Group_KON_KON_SniperPair.et"]},
+    {id: "KONNI/KON/UAVCell", label: "UAV Cell", labelRu: "Расчет БПЛА", set: "KON", setLabel: "Konni (assault detachments)", size: 2, classes: ["advanced"], refs: ["{8904EDA7C890388D}Prefabs/Groups/KON/Group_KON_KON_UAVCell.et"]},
   ],
 };
 

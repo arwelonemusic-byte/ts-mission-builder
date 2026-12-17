@@ -74,6 +74,8 @@ declare module "mission-gen" {
           small: string[];
           medium: string[];
           large: string[];
+          /** Groups offered only in Advanced placement; zone modules never pick them */
+          advanced?: string[];
         }
       >;
     }

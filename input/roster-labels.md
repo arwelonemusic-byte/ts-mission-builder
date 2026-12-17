@@ -4,7 +4,7 @@ Generated 2026-12-17 by `node generator/tools/label-roster.mjs` from `input/char
 
 **Roles** = character prefabs collapsed per subfaction on their role STEM (basename minus the faction prefix and the `_2`/`3`/`_Variant_1` suffix); the emission script picks one variant at random. Labels come from a stem dictionary shared by all factions (so RHS "Rifleman"-named M249 gunners still read Automatic Rifleman); stems the dictionary doesn't know keep the game's own name ("game name" in the Source column). Unarmed shells, non-shipping prefabs and GUID-less prefabs are excluded (listed at the end). `Guard/` and FIA `Special Units/` prefabs fold into the parent subfaction's role of the same stem. Subfactions with no registry group set are marked — roles there are placeable, but no groups exist for them yet.
 
-**Groups** = every ref in the registry's `groupSets`, collapsed the same way (CDF RifleSquad + RifleSquad2). Columns show the proposed label, the game's own name and the unit-slot count so the label can be judged. Size classes: small/medium/large per the 1.8 count rule, plus the set's sentry/defense picks.
+**Groups** = every ref in the registry's `groupSets`, collapsed the same way (CDF RifleSquad + RifleSquad2). Columns show the proposed label, the game's own name and the unit-slot count so the label can be judged. Size classes: small/medium/large per the 1.8 count rule, plus the set's sentry/defense picks and `advanced` (offered in Advanced placement only, never in the module pools).
 
 ## Roles
 
@@ -1631,9 +1631,9 @@ Generated 2026-12-17 by `node generator/tools/label-roster.mjs` from `input/char
 | **Sapper Team** | Саперная группа | 2 | small | Sapper Team | `BWAR_Group_SapperTeam_3FT` | stem |
 | **Sentry Team** | Парный пост | 2 | small, sentry | Patrol Team | `BWAR_Group_SentryTeam_3FT` | stem |
 
-### KONNI — Konni Group (Russian PMC) (29 groups)
+### KONNI — Konni Group (Russian PMC) (30 groups)
 
-#### Konni (assault detachments) (`KON`, 11 groups)
+#### Konni (assault detachments) (`KON`, 12 groups)
 
 | Label | RU | Size | Classes | Game name | Prefab(s) | Source |
 |---|---|---|---|---|---|---|
@@ -1648,6 +1648,7 @@ Generated 2026-12-17 by `node generator/tools/label-roster.mjs` from `input/char
 | **Light Troika** | Легкая тройка | 3 | medium, sentry | Light Troika | `Group_KON_KON_LightTroika` | override |
 | **MG Troika** | Пулеметная тройка | 3 | medium | Heavy Troika (MG) | `Group_KON_KON_HeavyTroika_MG` | override |
 | **Sniper Pair** | Снайперская пара | 2 | small | Sniper Pair | `Group_KON_KON_SniperPair` | override |
+| **UAV Cell** | Расчет БПЛА | 2 | advanced | UAV Cell | `Group_KON_KON_UAVCell` | override |
 
 #### Komanda 07 (contract security) (`K07`, 3 groups)
 

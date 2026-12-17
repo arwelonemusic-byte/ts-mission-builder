@@ -34039,6 +34039,29 @@
   },
   {
    "faction": "KONNI",
+   "setKey": "KON",
+   "setLabel": "Konni (assault detachments)",
+   "stem": "UAVCell",
+   "variants": [
+    {
+     "file": "Group_KON_KON_UAVCell.et",
+     "ref": "{8904EDA7C890388D}Prefabs/Groups/KON/Group_KON_KON_UAVCell.et",
+     "classes": [
+      "advanced"
+     ],
+     "gameName": "UAV Cell",
+     "gameNameRu": null,
+     "slots": 2,
+     "missing": null
+    }
+   ],
+   "label": "UAV Cell",
+   "labelRu": "Расчет БПЛА",
+   "labelSource": "override",
+   "size": 2
+  },
+  {
+   "faction": "KONNI",
    "setKey": "K07",
    "setLabel": "Komanda 07 (contract security)",
    "stem": "Checkpoint",
