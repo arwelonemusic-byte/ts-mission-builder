@@ -12,6 +12,9 @@
 //               base mission with both Areas renamed, QRF anchor groups follow)
 //   --time      build the start time + date variant (TS_WebSpikeTime: the base
 //               mission at 04:45 on 29 Feb 1988 — SCR_TimeAndWeatherHandlerComponent)
+//   --kit-edit  build the loadout-editor variant (TS_WebSpikeKitEdit: the pre-game
+//               mission with the Rifleman kit edited — one mission-local child prefab
+//               shared by every Rifleman seat, the crate list and the lobby version)
 //   --pregame   build the pre-game lobby variant (TS_WebSpikePreGame: the slots
 //               mission + TS_PreGameComponent enabled, auto-start after 240 s —
 //               toolkit SPIKE on branch feature/pregame-lobby)
@@ -60,11 +63,13 @@
 //   --a2        build the Arma II Factions variant (TS_WebSpikeA2: CDF playable
 //               vs ChDKZ — exercises both new-faction sides + NAPA availability)
 //   --bw        build the Bundeswehr variant (TS_WebSpikeBW: BWAR "Flecktarn"
-//               playable vs USSR — Dingo + vanilla US spawn vehicles, the
-//               Bundeswehr Mod as the only mod GUID in addon.gproj)
+//               playable vs USSR — Dingo (unarmed + FLW 200 M2), Boxer GMW and
+//               vanilla US spawn vehicles, Crewman loadout, the Bundeswehr
+//               Mod as the only mod GUID in addon.gproj)
 //   --bw-enemy  build the Bundeswehr enemy-side variant (TS_WebSpikeBWEnemy:
 //               vanilla US vs BWAR "Tropentarn" — friendliness clearing, GER
-//               groups/officer hvt/crews in a vanilla HMMWV + the Dingo)
+//               groups/officer hvt/crews in a vanilla HMMWV, the GMW Dingo
+//               and the M2 Boxer)
 //   --bwv       build the Bundeswehr VEHICLE-mods variant (TS_WebSpikeBWV:
 //               BWAR playable vs USSR with Fennek (light) + CIE Marder 1A3
 //               (heavy) spawn slots, a Marder/Fennek mounted patrol (USSR
@@ -106,7 +111,7 @@
 
 import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { buildMissionFiles, FACTIONS, ARSENAL_POOL, MOD_ARSENAL_POOLS, CORE_ARSENAL_ITEMS } from "./lib.mjs";
+import { buildMissionFiles, FACTIONS, ARSENAL_POOL, MOD_ARSENAL_POOLS, CORE_ARSENAL_ITEMS, kitContainers, kitGearOptions, gearKey, baselineContents, kitEmission } from "./lib.mjs";
 
 const ADDONS_ROOT = String.raw`C:\Users\djdav\Documents\My Games\ArmaReforgerWorkbench\addons`;
 
@@ -1189,8 +1194,9 @@ const THUMBS_SFS_RF_FIA_MISSION = {
 // Bundeswehr spike: BWAR "Flecktarn" playable vs vanilla USSR. Exercises the
 // mod's entryGuid member + callsign block and BWAR's vehicle dict (spawn
 // slots: Dingo heavy + vanilla M1025 M2HB light + covered M923A1 heavy — the
-// PZG GER reskins these were until 2026-09-29 left the Workshop). No
-// friendliness clearing (BWAR↔USSR hostile).
+// PZG GER reskins these were until 2026-09-29 left the Workshop; since mod
+// 0.3.0 also the armed Dingo A3.3 M2 and the GTK Boxer GMW, plus the Crewman
+// loadout). No friendliness clearing (BWAR↔USSR hostile).
 const BW_MISSION = {
   ...MISSION,
   addonId: "TSWebSpikeBW",
@@ -1203,7 +1209,7 @@ const BW_MISSION = {
   enemyFaction: "USSR",
   enemyGroupSets: ["USSR_Army"],
   loadouts: FACTIONS.BWAR.loadoutSets.Flecktarn.filter((l) =>
-    ["Rifleman", "Grenadier", "Machine-Gunner", "AT Rifleman", "Medic", "Team Leader", "Squad Leader"].includes(l.name)
+    ["Rifleman", "Grenadier", "Machine-Gunner", "AT Rifleman", "Medic", "Team Leader", "Squad Leader", "Crewman"].includes(l.name)
   ),
   guids: {
     addon: "BE5D3C2F0D777431",
@@ -1215,7 +1221,7 @@ const BW_MISSION = {
     extra: [
       {
         title: "Support",
-        text: ["- 1x Dingo 2 A3.2B", "- 1x M1025 M2HB", "- 1x M923A1 Truck (covered)"],
+        text: ["- 1x Dingo 2 A3.2B", "- 1x Dingo 2 A3.3 M2", "- 1x GTK Boxer GMW", "- 1x M1025 M2HB", "- 1x M923A1 Truck (covered)"],
       },
     ],
   },
@@ -1223,6 +1229,8 @@ const BW_MISSION = {
     ...MISSION.spawn,
     vehicles: [
       { type: "BWAR_Dingo2A3_2B" },
+      { type: "BWAR_Dingo2A3_3_M2" },
+      { type: "BWAR_Boxer_APC_GMW" },
       { type: "M1025_armed_M2HB" },
       { type: "M923A1_transport_covered" },
     ],
@@ -1231,8 +1239,9 @@ const BW_MISSION = {
 
 // Bundeswehr enemy-side spike: vanilla US vs BWAR "Tropentarn" — the US↔BWAR
 // friendly declaration must be cleared on the BWAR member, Tropentarn groups
-// fill the zones, the pistol-only Officer is the hvt, and the mounted patrol
-// mixes an armed vanilla HMMWV with the unarmed Tropentarn Dingo (GER crews).
+// fill the zones, the Officer is the hvt, and the mounted patrol mixes an
+// armed vanilla HMMWV with the Tropentarn GMW Dingo and M2 Boxer (GER crews
+// incl. the Crewman).
 const BW_ENEMY_MISSION = {
   ...MISSION,
   addonId: "TSWebSpikeBWEnemy",
@@ -1252,7 +1261,7 @@ const BW_ENEMY_MISSION = {
       ? {
           ...z,
           plugins: [
-            { type: "TS_ScenarioFrameworkPluginMountedPatrol", attrs: { m_iBudget: 1 }, vehicles: ["M1025_armed_M2HB", "BWAR_Dingo2A3_2B_3FT"] },
+            { type: "TS_ScenarioFrameworkPluginMountedPatrol", attrs: { m_iBudget: 2 }, vehicles: ["M1025_armed_M2HB", "BWAR_Dingo2A3_3_GMW_3FT", "BWAR_Boxer_APC_M2_3FT"] },
           ],
         }
       : z
@@ -2407,6 +2416,45 @@ const PREGAME_MISSION = {
   preGame: { autoStartSeconds: 240 },
 };
 
+// --kit-edit: loadout editor (2026-12-17). The pre-game mission with the Rifleman
+// kit edited the way the web editor does it: the plan comes from the harvested
+// kit data (web/public/data/kits) through kitModel.kitEmission, lib.mjs writes
+// Prefabs/TS_Kits/Character_US_Rifleman_Edited.et and points the Rifleman seats,
+// the crate list and the lobby version at it. Edit: two smoke grenades and a
+// magazine into the empty jacket, the two parachute flares out of the trousers.
+function kitEditMission() {
+  const dir = join(import.meta.dirname, "..", "web", "public", "data", "kits");
+  const file = JSON.parse(readFileSync(join(dir, "US.json"), "utf8"));
+  const table = new Map(JSON.parse(readFileSync(join(dir, "items-vanilla.json"), "utf8")).items.map((i) => [i.r, i]));
+  for (const it of file.items) if (!table.has(it.r)) table.set(it.r, it);
+  const base = SLOTS_LOADOUT("Rifleman");
+  if (!file.kits[base]?.e) throw new Error("--kit-edit: the US kit data has no entry GUIDs — re-harvest the vanilla set first (generator/tools/loadout-harvest)");
+  const ref = (re) => file.items.find((i) => re.test(i.r)).r;
+  // stage 3: the rifleman also takes the ALICE medium pack (packed as its first owner carries it) and
+  // the rolled-sleeve jacket; the jacket's contents below are keyed by the NEW jacket's path
+  const option = (slot, re) => kitGearOptions(file, base).find((s) => s.slot === slot).options.find((o) => re.test(o.ref));
+  const swap = (o) => ({ g: o.ref, from: o.from });
+  const gear = { [gearKey("Back")]: swap(option("Back", /Backpack_ALICE_Medium/)), [gearKey("Jacket")]: swap(option("Jacket", /Jacket_US_BDU_rolled|Jacket_US_BDU_.*[Rr]oll/)) };
+  const containers = kitContainers(file, base, gear);
+  const jacket = containers.find((c) => c.wornSlot === "Jacket" && c.bag);
+  const pants = containers.find((c) => c.wornSlot === "Pants" && c.bag);
+  const edit = {
+    ...gear,
+    [jacket.path]: { c: [ref(/Smoke_ANM8HC\.et$/), ref(/Smoke_ANM8HC\.et$/), ref(/Magazine_556x45_STANAG_30rnd/)] },
+    [pants.path]: { c: baselineContents(pants).c.filter((r) => !/FlareStarParachute/.test(r)) },
+  };
+  return {
+    ...PREGAME_MISSION,
+    addonId: "TSWebSpikeKitEdit",
+    dirName: "TS_WebSpikeKitEdit",
+    addonTitle: "TS Web Spike Kit Edit Mission",
+    name: "TS_WebSpikeKitEdit",
+    displayName: "TS Web Spike Kit Edit",
+    guids: { addon: "A4C1E7730B5D29F8", world: "3F9B06D1C8E2A457", missionConf: "D07A5C92E41B38F6" },
+    kits: [{ base, ...kitEmission(file, base, edit, (r) => table.get(r)) }],
+  };
+}
+
 // "VRT Smooth Camera" (66B52E4F5BA970BC, 2026-09-27): client-side GM Photo-mode
 // smooth mouse-look. Default mission + the mod as an extra dependency + our
 // smooth-camera work (Photo camera override, glide/look/zoom components, an
@@ -2429,7 +2477,9 @@ const SMOOTHCAM_MISSION = {
   cliExtraDir: SMOOTHCAM_DIR,
 };
 
-const BUILT = process.argv.includes("--smoothcam")
+const BUILT = process.argv.includes("--kit-edit")
+  ? kitEditMission()
+  : process.argv.includes("--smoothcam")
   ? SMOOTHCAM_MISSION
   : process.argv.includes("--advanced")
   ? ADVANCED_MISSION

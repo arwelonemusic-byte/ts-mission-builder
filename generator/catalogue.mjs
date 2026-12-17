@@ -1226,6 +1226,12 @@ export const K = {
   CMP_CHAR_STAMINA: "{520EA1D2F659C824}",
   CMP_CHAR_EDITABLE: "{520EA1D2F659C85C}",
   CMP_CHAR_VON: "{520EA1D2F659C856}",
+  // Edited kits (loadout editor): mission-local child prefabs of the picked kit.
+  // The inventory manager instance comes from Character_Base, so every faction's
+  // characters share this GUID.
+  KIT_PREFAB_DIR: "Prefabs/TS_Kits",
+  CMP_CHAR_INVENTORY: "{520EA1D2DB118DE5}",
+  CMP_CHAR_LOADOUT: "{520EA1D2DB11821E}", // BaseLoadoutManagerComponent on Character_Base: worn gear, slots merge by NAME
   // Vanilla SlotPlayerTrigger.et + its fixed component/plugin instance GUIDs
   // (Stop Artillery triggers; serialization ground truth: Operation_Base_Jumping
   // AO.layer SlotPlayerTrigger1). Plugin default m_eActivationPresence PLAYER

@@ -37,7 +37,7 @@ const SFS_FIA = { SL: "SL", FTL: "FTL", AR: "Machine Gunner*", MG: "Machine Gunn
 const CDF = { SL: "SL", FTL: "SL", AR: "Automatic Rifleman", MG: "Machine Gunner", GL: "Grenadier", AT: "Anti-tank", AAT: "Asst. Anti-tank", RIFLE: "Rifleman", CREW: "Crew" };
 const CHDKZ = { SL: "SL", FTL: "SL", AR: "Automatic Rifleman", MG: "Machine Gunner", GL: "Grenadier", AT: "Anti-tank", AAT: "Rifleman*", RIFLE: "Rifleman", CREW: "Crew" };
 const NAPA = { SL: "SL", FTL: "SL", AR: "Automatic Rifleman", MG: "Machine Gunner (PKM)", GL: "Grenadier", AT: "Anti-tank", AAT: "Rifleman (AK-74)*", RIFLE: "Rifleman (AK-74)", CREW: "Crew" };
-const BWAR = { SL: "Squad Leader", FTL: "Team Leader", AR: "Machine-Gunner*", MG: "Machine-Gunner", GL: "Grenadier", AT: "AT Rifleman", AAT: "Ammunition Bearer*", RIFLE: "Rifleman", CREW: "Rifleman*" };
+const BWAR = { SL: "Squad Leader", FTL: "Team Leader", AR: "Machine-Gunner*", MG: "Machine-Gunner", GL: "Grenadier", AT: "AT Rifleman", AAT: "Ammunition Bearer*", RIFLE: "Rifleman", CREW: "Crewman" };
 
 /** faction key → subfaction key → role → loadout NAME (as in loadoutSets); "*" = nearest match */
 export const ROLE_LOADOUTS = {

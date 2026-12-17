@@ -843,49 +843,52 @@ Generated 2026-12-17 by `node generator/tools/label-roster.mjs` from `input/char
 | **Sharpshooter** | Пехотный снайпер | `Sharpshooter` | Sharpshooter | 3: `Character_NAPA_Sharpshooter`, `Character_NAPA_Sharpshooter_2`, `Character_NAPA_Sharpshooter_3` | Rifle_SVD_PSO | stem |
 | **Squad Leader** | Командир отделения | `SL` | Squad Leader | 4: `Character_NAPA_SL`, `Character_NAPA_SL_2`, `Character_NAPA_SL_3`, `Character_NAPA_SL_4` | Rifle_AKS74U_RHSMag | stem |
 
-### BWAR — Bundeswehr (32 roles, 32 prefabs)
+### BWAR — Bundeswehr (35 roles, 35 prefabs)
 
-#### Flecktarn (registry set `Flecktarn`, 16 roles)
+#### Flecktarn (registry set `Flecktarn`, 18 roles)
 
 | Label | RU | Stems | Game name(s) | Variants | Weapons (distinct kits) | Source |
 |---|---|---|---|---|---|---|
-| **Ammo Bearer** | Подносчик боеприпасов | `Ammo` | Ammunition Bearer | 1: `BWAR_Character_Ammo` | BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Anti-Tank** | Гранатометчик (РПГ) | `AT` | AT Riflemen | 1: `BWAR_Character_AT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Launcher_PzF3 | stem |
-| **Assistant Machine Gunner** | Помощник пулеметчика | `AMG` | Machine-Gunner Assistant | 1: `BWAR_Character_AMG` | BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Engineer** | Инженер | `Engineer` | Engineer | 1: `BWAR_Character_Engineer` | BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Grenadier** | Гранатометчик (ГП) | `Grenadier` | Grenadier | 1: `BWAR_Character_Grenadier` | BWAR_Rifle_G36A3_AG40_ZO4x30 | stem |
-| **Machine Gunner** | Пулеметчик | `MG` | Machine-Gunner | 1: `BWAR_Character_MG` | BWAR_MG_MG5A2_ZO4x30i | stem |
-| **Medic** | Санитар | `Medic` | Medic | 1: `BWAR_Character_Medic` | BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Platoon Leader** | Командир взвода | `PL` | Platoon Leader | 1: `BWAR_Character_PL` | BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Platoon Sergeant** | Зам. командира взвода | `Sergeant` | Sergeant | 1: `BWAR_Character_Sergeant` | BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Radio Operator** | Радист | `RTO` | Combat Signaler | 1: `BWAR_Character_RTO` | BWAR_Rifle_G36A3_ZO4x30 | stem |
+| **Ammo Bearer** | Подносчик боеприпасов | `Ammo` | Ammunition Bearer | 1: `BWAR_Character_Ammo` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
+| **Anti-Tank** | Гранатометчик (РПГ) | `AT` | AT Riflemen | 1: `BWAR_Character_AT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Launcher_PzF3 + BWAR_Handgun_P8A1 | stem |
+| **Assistant Machine Gunner** | Помощник пулеметчика | `AMG` | Machine-Gunner Assistant | 1: `BWAR_Character_AMG` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
+| **Crewman** | Член экипажа | `Crewman` | Vehicle Crewman | 1: `BWAR_Character_Crewman` | BWAR_Handgun_P8A1 + BWAR_Rifle_G36A3_ZO4x30 | stem |
+| **Engineer** | Инженер | `Engineer` | Engineer | 1: `BWAR_Character_Engineer` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
+| **Grenadier** | Гранатометчик (ГП) | `Grenadier` | Grenadier | 1: `BWAR_Character_Grenadier` | BWAR_Handgun_P8A1 + BWAR_Rifle_G36A3_AG40_ZO4x30 | stem |
+| **Machine Gunner** | Пулеметчик | `MG` | Machine-Gunner | 1: `BWAR_Character_MG` | BWAR_Handgun_P8A1 + BWAR_MG_MG5A2_ZO4x30i | stem |
+| **Medic** | Санитар | `Medic` | Medic | 1: `BWAR_Character_Medic` | BWAR_Handgun_P8A1 + BWAR_Rifle_G36A3_ZO4x30 | stem |
+| **Officer** | Офицер | `Officer` | Officer | 1: `BWAR_Character_Officer` | BWAR_Handgun_P8A1 | stem |
+| **Platoon Leader** | Командир взвода | `PL` | Platoon Leader | 1: `BWAR_Character_PL` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
+| **Platoon Sergeant** | Зам. командира взвода | `Sergeant` | Sergeant | 1: `BWAR_Character_Sergeant` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
+| **Radio Operator** | Радист | `RTO` | Combat Signaler | 1: `BWAR_Character_RTO` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
 | **Rifleman** | Стрелок | `Rifleman` | Rifleman | 1: `BWAR_Character_Rifleman` | BWAR_Handgun_P8A1 + BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Sapper** | Сапер | `Sapper` | Sapper | 1: `BWAR_Character_Sapper` | BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Scout** | Разведчик | `Scout` | Scout | 1: `BWAR_Character_Scout` | BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Sharpshooter** | Марксман | `Marksman` | Marksman | 1: `BWAR_Character_Marksman` | BWAR_DMR_G28_PMII | stem |
-| **Squad Leader** | Командир отделения | `SL` | Squad Leader | 1: `BWAR_Character_SL` | BWAR_Rifle_G36A3_AG40_ZO4x30 | stem |
-| **Team Leader** | Командир группы | `TL` | Team Leader | 1: `BWAR_Character_TL` | BWAR_Rifle_G36A3_ZO4x30 | stem |
+| **Sapper** | Сапер | `Sapper` | Sapper | 1: `BWAR_Character_Sapper` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
+| **Scout** | Разведчик | `Scout` | Scout | 1: `BWAR_Character_Scout` | BWAR_Handgun_P8A1 + BWAR_Rifle_G36A3_ZO4x30 | stem |
+| **Sharpshooter** | Марксман | `Marksman` | Marksman | 1: `BWAR_Character_Marksman` | BWAR_Handgun_P8A1 + BWAR_DMR_G28_PMII | stem |
+| **Squad Leader** | Командир отделения | `SL` | Squad Leader | 1: `BWAR_Character_SL` | BWAR_Handgun_P8A1 + BWAR_Rifle_G36A3_AG40_ZO4x30 | stem |
+| **Team Leader** | Командир группы | `TL` | Team Leader | 1: `BWAR_Character_TL` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
 
-#### Tropentarn (registry set `Tropentarn`, 16 roles)
+#### Tropentarn (registry set `Tropentarn`, 17 roles)
 
 | Label | RU | Stems | Game name(s) | Variants | Weapons (distinct kits) | Source |
 |---|---|---|---|---|---|---|
-| **Ammo Bearer** | Подносчик боеприпасов | `Ammo` | Ammunition Bearer | 1: `BWAR_Character_Ammo_3FT` | BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Anti-Tank** | Гранатометчик (РПГ) | `AT` | AT Riflemen | 1: `BWAR_Character_AT_3FT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Launcher_PzF3 | stem |
-| **Assistant Machine Gunner** | Помощник пулеметчика | `AMG` | Machine-Gunner Assistant | 1: `BWAR_Character_AMG_3FT` | BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Engineer** | Инженер | `Engineer` | Engineer | 1: `BWAR_Character_Engineer_3FT` | BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Grenadier** | Гранатометчик (ГП) | `Grenadier` | Grenadier | 1: `BWAR_Character_Grenadier_3FT` | BWAR_Rifle_G36A3_AG40_ZO4x30 | stem |
-| **Machine Gunner** | Пулеметчик | `MG` | Machine-Gunner | 1: `BWAR_Character_MG_3FT` | BWAR_MG_MG5A2_ZO4x30i | stem |
-| **Medic** | Санитар | `Medic` | Medic | 1: `BWAR_Character_Medic_3FT` | BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Platoon Leader** | Командир взвода | `PL` | Platoon Leader | 1: `BWAR_Character_PL_3FT` | BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Platoon Sergeant** | Зам. командира взвода | `Sergeant` | Sergeant | 1: `BWAR_Character_Sergeant_3FT` | BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Radio Operator** | Радист | `RTO` | Combat Signaler | 1: `BWAR_Character_RTO_3FT` | BWAR_Rifle_G36A3_ZO4x30 | stem |
+| **Ammo Bearer** | Подносчик боеприпасов | `Ammo` | Ammunition Bearer | 1: `BWAR_Character_Ammo_3FT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
+| **Anti-Tank** | Гранатометчик (РПГ) | `AT` | AT Riflemen | 1: `BWAR_Character_AT_3FT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Launcher_PzF3 + BWAR_Handgun_P8A1 | stem |
+| **Assistant Machine Gunner** | Помощник пулеметчика | `AMG` | Machine-Gunner Assistant | 1: `BWAR_Character_AMG_3FT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
+| **Engineer** | Инженер | `Engineer` | Engineer | 1: `BWAR_Character_Engineer_3FT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
+| **Grenadier** | Гранатометчик (ГП) | `Grenadier` | Grenadier | 1: `BWAR_Character_Grenadier_3FT` | BWAR_Handgun_P8A1 + BWAR_Rifle_G36A3_AG40_ZO4x30 | stem |
+| **Machine Gunner** | Пулеметчик | `MG` | Machine-Gunner | 1: `BWAR_Character_MG_3FT` | BWAR_Handgun_P8A1 + BWAR_MG_MG5A2_ZO4x30i | stem |
+| **Medic** | Санитар | `Medic` | Medic | 1: `BWAR_Character_Medic_3FT` | BWAR_Handgun_P8A1 + BWAR_Rifle_G36A3_ZO4x30 | stem |
+| **Officer** | Офицер | `Officer` | Officer | 1: `BWAR_Character_Officer_3FT` | BWAR_Handgun_P8A1 | stem |
+| **Platoon Leader** | Командир взвода | `PL` | Platoon Leader | 1: `BWAR_Character_PL_3FT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
+| **Platoon Sergeant** | Зам. командира взвода | `Sergeant` | Sergeant | 1: `BWAR_Character_Sergeant_3FT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
+| **Radio Operator** | Радист | `RTO` | Combat Signaler | 1: `BWAR_Character_RTO_3FT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
 | **Rifleman** | Стрелок | `Rifleman` | Rifleman | 1: `BWAR_Character_Rifleman_3FT` | BWAR_Handgun_P8A1 + BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Sapper** | Сапер | `Sapper` | Sapper | 1: `BWAR_Character_Sapper_3FT` | BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Scout** | Разведчик | `Scout` | Scout | 1: `BWAR_Character_Scout_3FT` | BWAR_Rifle_G36A3_ZO4x30 | stem |
-| **Sharpshooter** | Марксман | `Marksman` | Marksman | 1: `BWAR_Character_Marksman_3FT` | BWAR_DMR_G28_PMII | stem |
-| **Squad Leader** | Командир отделения | `SL` | Squad Leader | 1: `BWAR_Character_SL_3FT` | BWAR_Rifle_G36A3_AG40_ZO4x30 | stem |
-| **Team Leader** | Командир группы | `TL` | Team Leader | 1: `BWAR_Character_TL_3FT` | BWAR_Rifle_G36A3_ZO4x30 | stem |
+| **Sapper** | Сапер | `Sapper` | Sapper | 1: `BWAR_Character_Sapper_3FT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
+| **Scout** | Разведчик | `Scout` | Scout | 1: `BWAR_Character_Scout_3FT` | BWAR_Handgun_P8A1 + BWAR_Rifle_G36A3_ZO4x30 | stem |
+| **Sharpshooter** | Марксман | `Marksman` | Marksman | 1: `BWAR_Character_Marksman_3FT` | BWAR_Handgun_P8A1 + BWAR_DMR_G28_PMII | stem |
+| **Squad Leader** | Командир отделения | `SL` | Squad Leader | 1: `BWAR_Character_SL_3FT` | BWAR_Handgun_P8A1 + BWAR_Rifle_G36A3_AG40_ZO4x30 | stem |
+| **Team Leader** | Командир группы | `TL` | Team Leader | 1: `BWAR_Character_TL_3FT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
 
 ### KONNI — Konni Group (Russian PMC) (72 roles, 179 prefabs)
 
@@ -991,7 +994,7 @@ Generated 2026-12-17 by `node generator/tools/label-roster.mjs` from `input/char
 | **UAV Operator** | Оператор БПЛА | `UAVOperator` | UAV Operator A / UAV Operator B / UAV Operator C | 3: `Character_KON_KON_UAVOperator_A`, `Character_KON_KON_UAVOperator_B`, `Character_KON_KON_UAVOperator_C` | Rifle_AKS74U + DroneController<br>Rifle_AKS74UN + DroneController<br>Rifle_AKS74UN_b18_t1 + DroneController | override |
 | **Veteran** | Ветеран | `Veteran` | Contract Rifleman A / Contract Rifleman B / Contract Rifleman C | 3: `Character_KON_KON_Veteran_A`, `Character_KON_KON_Veteran_B`, `Character_KON_KON_Veteran_C` | Rifle_AK74M_npz_rail_1p87<br>Rifle_AK74M_npz_b10m_b19n_tgpa_Thermal<br>Rifle_AK74M_npz_b10m_t1 | override |
 
-### Excluded prefabs (133)
+### Excluded prefabs (132)
 
 | Faction | Prefab | Reason |
 |---|---|---|
@@ -1036,8 +1039,7 @@ Generated 2026-12-17 by `node generator/tools/label-roster.mjs` from `input/char
 | Ses_ChDKZ | `Character_ChDKZ_Unarmed_3.et` | unarmed |
 | Ses_ChDKZ | `Character_ChDKZ_Unarmed_4.et` | unarmed |
 | Ses_ChDKZ | `Character_ChDKZ_Unarmed_5.et` | unarmed |
-| BWAR | `BWAR_Character_Officer.et` | unarmed |
-| BWAR | `BWAR_Character_Officer_3FT.et` | unarmed |
+| BWAR | `BWAR_Character_Crewman_3FT.et` | no GUID source |
 | KONNI | `Character_KON_BAR_AsstGunner.et` | uncataloged role base (the catalog lists the kits) |
 | KONNI | `Character_KON_BAR_BarGasMask.et` | uncataloged role base (the catalog lists the kits) |
 | KONNI | `Character_KON_BAR_Commander.et` | uncataloged role base (the catalog lists the kits) |

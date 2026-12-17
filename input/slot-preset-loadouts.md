@@ -48,7 +48,7 @@ is flagged in the UI so the mission maker can pick another loadout.
 | CDF | SL | SL | Automatic Rifleman | Machine Gunner | Grenadier | Anti-tank | Asst. Anti-tank | Rifleman | Crew |
 | ChDKZ | SL | SL | Automatic Rifleman | Machine Gunner | Grenadier | Anti-tank | Rifleman* | Rifleman | Crew |
 | NAPA | SL | SL | Automatic Rifleman | Machine Gunner (PKM) | Grenadier | Anti-tank | Rifleman (AK-74)* | Rifleman (AK-74) | Crew |
-| Bundeswehr (both camos) | Squad Leader | Team Leader | Machine-Gunner* | Machine-Gunner | Grenadier | AT Rifleman | Ammunition Bearer* | Rifleman | Rifleman* |
+| Bundeswehr (both camos) | Squad Leader | Team Leader | Machine-Gunner* | Machine-Gunner | Grenadier | AT Rifleman | Ammunition Bearer* | Rifleman | Crewman |
 
 ## Rules behind the `*` cells (adjust here)
 
@@ -58,4 +58,4 @@ is flagged in the UI so the mission maker can pick another loadout.
 4. **Гранатометчик on factions without an RPG gunner** → Light Anti-tank (US, USMC, MARSOC); Spetsnaz / Green Berets have no launcher kit at all → Rifleman.
 5. **Помощник гранатометчика without an assistant kit** → Rifleman; Bundeswehr's Ammunition Bearer and CDF's Asst. Anti-tank are the real assistants, MAW Assistant for the UK.
 6. **Стрелок ГП / Grenadier where no UGL kit exists** (FIA, UK Regulars) → Rifleman.
-7. **Crew where the subfaction ships none** (Green Berets, Spetsnaz, KLMK, USMC Desert, MARSOC, UK SF, Bundeswehr) → Rifleman; the squad can still mount up, the kit just has no crew gear.
+7. **Crew where the subfaction ships none** (Green Berets, Spetsnaz, KLMK, USMC Desert, MARSOC, UK SF) → Rifleman (Bundeswehr got its own Crewman kit with mod 0.3.0, 2026-12-17); the squad can still mount up, the kit just has no crew gear.

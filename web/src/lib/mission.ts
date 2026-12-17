@@ -1,4 +1,6 @@
 import { ARSENAL_POOL, MODS, VEHICLE_MODS, EQUIPMENT_MODS, MOD_VEHICLES, RETIRED_VEHICLES, MOD_ARSENAL_POOLS, CORE_ARSENAL_POOL, CORE_ARSENAL_ITEMS, FACTIONS, OBJECTIVE_TYPES, PROPS, PROP_CATEGORIES, DEFAULT_PROP, mintGuid, layoutSpawnBundle, rotateLocal, defaultZoneEntityName, zoneNameError, SLOT_PRESETS, SLOT_ROLES, MAX_SLOTS, resolveRoleLoadout, DEFAULT_MISSION_TIME, clampMissionTime, type MissionTimeInput } from "mission-gen";
+import type { KitEdit } from "mission-gen";
+export type { KitEdit } from "mission-gen";
 import { defaultGroupKey, defaultRoleKey, rosterGroupExists, rosterRoleExists } from "./roster";
 import { DEFAULT_LINE_COLOR, DEFAULT_LINE_WIDTH, isLineWidth, LINE_COLORS, type LineWidth } from "./lines";
 
@@ -288,6 +290,10 @@ export type Mission = {
    * already offered to this mission — migrate() backfills each core ref into
    * the arsenal ONCE, so a deliberate removal in the Arsenal Builder sticks. */
   coreArsenalApplied: string[];
+  /** Loadout edits keyed by the kit's character prefab ref: every seat using
+   * that loadout gets the edited kit (one mission-local child prefab per kit).
+   * Sparse — only containers whose contents differ from what the game gives. */
+  kitEdits: Record<string, KitEdit>;
   /** Player squads (1–8, seat-rostered) → playable faction's m_aSquadNames + m_aPredefinedGroups */
   groups: MissionGroup[];
   /** Artillery support → TS_FireSupportManagerComponent on GameModeSF */
@@ -352,6 +358,31 @@ export const arsenalPoolByRef = new Map(
 );
 // Mod pools' categories normalize onto the vanilla set at harvest.
 const ARSENAL_CATEGORY_ORDER = [...new Set(ARSENAL_POOL.map((i) => i.category))];
+
+/** migrate(): keep only well-formed kit edits (shape check — whether the items
+ * still FIT is checked against the harvested kit data at export). */
+export function sanitizeKitEdits(raw: unknown): Record<string, KitEdit> {
+  const out: Record<string, KitEdit> = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  const refs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.length > 0).slice(0, 200) : undefined);
+  for (const [kit, edit] of Object.entries(raw as Record<string, unknown>)) {
+    if (!edit || typeof edit !== "object" || Array.isArray(edit)) continue;
+    const clean: KitEdit = {};
+    for (const [path, v] of Object.entries(edit as Record<string, unknown>)) {
+      if (!v || typeof v !== "object") continue;
+      if (path.startsWith("@")) {
+        // worn-gear swap: { g: gear prefab ("" = nothing), from?: donor kit }
+        const g = (v as { g?: unknown }).g, from = (v as { from?: unknown }).from;
+        if (typeof g === "string") clean[path] = { g, ...(typeof from === "string" && from ? { from } : {}) };
+        continue;
+      }
+      const c = refs((v as { c?: unknown }).c), s = refs((v as { s?: unknown }).s);
+      if (c || s) clean[path] = { ...(c ? { c } : {}), ...(s ? { s } : {}) };
+    }
+    if (Object.keys(clean).length) out[kit] = clean;
+  }
+  return out;
+}
 
 /** Default arsenal contents: the faction's baked set (+ subfaction extras)
  * + the core-addon items (ACE Medical epinephrine) — same order lib.mjs bakes. */
@@ -877,6 +908,7 @@ export function newMission(): Mission {
     time: defaultMissionTime(),
     arsenal: defaultArsenal("US", "US_Army"),
     coreArsenalApplied: CORE_ARSENAL_ITEMS.map((i) => i.ref),
+    kitEdits: {},
     groups: [],
     arty: defaultArty(),
     aiArty: defaultAiArty(),
@@ -1095,6 +1127,7 @@ function migrate(m: LegacyMission): { mission: Mission; convertedSimpleSquads: b
     m.coreArsenalApplied.push(ref);
     if (!m.arsenal.includes(ref)) m.arsenal = sortArsenal([...m.arsenal, ref]);
   }
+  m.kitEdits = sanitizeKitEdits(m.kitEdits);
   // Old saves lack guidsName: "" never matches a sanitized name, so the
   // next export re-mints — also cures duplicates minted before this field
   // existed (rename-without-reset reused the stored guids verbatim)

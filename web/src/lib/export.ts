@@ -1,6 +1,7 @@
 import { buildMissionFiles, FACTIONS, itemWorldCorners } from "mission-gen";
 import type { Mission, MissionProp } from "./mission";
 import { missionIds, slotLoadoutRefs } from "./mission";
+import { editedKitPlans } from "./kits";
 import { propCanDefend, propEntry, propRect } from "./props";
 import { getSampler } from "./terrainSampler";
 import { iconEnum, MARKER_FACTIONS, MILITARY_TYPES } from "./markers";
@@ -193,6 +194,10 @@ export async function toGeneratorMission(m: Mission) {
     };
   });
 
+  // Edited kits → mission-local child prefabs (lib.mjs editedKitPrefabs); throws
+  // with the kit and container named when an edit no longer fits the kit data.
+  const kits = await editedKitPlans(m);
+
   return {
     addonId: ids.addonId,
     dirName: ids.dirName,
@@ -210,6 +215,7 @@ export async function toGeneratorMission(m: Mission) {
     // lib.mjs resolves modes from ARSENAL_POOL / the baked set.
     arsenal: m.arsenal,
     groups,
+    kits,
     guids: m.guids,
     // Flag only — the generator emits the ref + .edds.meta, the binaries are
     // added in exportMission (canvas isn't available to the Node CLI).

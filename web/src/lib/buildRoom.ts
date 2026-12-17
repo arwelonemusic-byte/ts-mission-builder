@@ -120,6 +120,7 @@ export interface BuildFieldPatch {
   time?: Mission["time"];
   arsenal?: string[];
   coreArsenalApplied?: string[];
+  kitEdits?: Mission["kitEdits"];
   arty?: Mission["arty"];
   aiArty?: Mission["aiArty"];
   thumbnail?: string | null;
@@ -428,6 +429,11 @@ export function diffMission(
     hasPatch = true;
     debouncable = false;
   }
+  if (!sameJson(prev.kitEdits, next.kitEdits)) {
+    patch.kitEdits = next.kitEdits;
+    hasPatch = true;
+    debouncable = false;
+  }
   if (!sameJson(prev.arty, next.arty)) {
     patch.arty = next.arty;
     hasPatch = true;
@@ -655,6 +661,7 @@ export function applyBuildPacket(
         ...(p.coreArsenalApplied !== undefined
           ? { coreArsenalApplied: p.coreArsenalApplied }
           : {}),
+        ...(p.kitEdits !== undefined ? { kitEdits: p.kitEdits } : {}),
         ...(p.arty !== undefined ? { arty: p.arty } : {}),
         ...(p.aiArty !== undefined ? { aiArty: p.aiArty } : {}),
         ...(p.thumbnail !== undefined ? { thumbnail: p.thumbnail } : {}),

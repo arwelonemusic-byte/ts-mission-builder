@@ -86,8 +86,6 @@ const THUMB_FALLBACKS: Record<string, string> = {
   Ural4320_Ses_ChDKZ_tanker: "Ural4320_tanker.png",
   BRDM2_Ses_NAPA: "BRDM2.png",
   BTR70_Ses_NAPA: "BTR70.png",
-  // Bundeswehr (2026-09-15): the Tropentarn Dingo shares the Flecktarn preview
-  BWAR_Dingo2A3_2B_3FT: "BWAR_Dingo2A3_2B.png",
 };
 
 export const thumbFromRef = (ref: string) => {

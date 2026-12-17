@@ -14,6 +14,7 @@ import {
   SLOT_TEAM_COLORS,
   slotsFromPreset,
   type ArtySupport,
+  type KitEdit,
   type Mission,
   type MissionGroup,
   type SlotTeam,
@@ -21,6 +22,7 @@ import {
 } from "@/lib/mission";
 import { useLang, useT } from "@/lib/i18n";
 import { CheckRow, Divider, Field, GhostButton, PlusIcon, SelectInput, TextInput, Toggle, XButton } from "../ui";
+import KitViewModal from "../KitViewModal";
 
 const MAX_GROUPS = 8;
 /** Team picker = a 2×2 grid of 14 px dots (Figma 140:30): white top-left, red
@@ -126,6 +128,29 @@ function DuplicateButton({ label, onClick, disabled }: { label: string; onClick:
   );
 }
 
+/** Opens the kit view / editor for the seat's loadout (KitViewModal); the dot
+ * marks a loadout whose contents the mission maker changed. */
+function ViewKitButton({ label, onClick, disabled, edited }: { label: string; onClick: () => void; disabled?: boolean; edited?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={`relative size-[44px] shrink-0 flex items-center justify-center rounded-[4px] border border-[#2e3439] transition-colors ${
+        disabled ? "opacity-25 cursor-default" : "hover:bg-[#2e3439]"
+      }`}
+    >
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#fafafa" strokeWidth="1.4" opacity="0.8" aria-hidden>
+        <path d="M1.5 9S4.2 4 9 4s7.5 5 7.5 5-2.7 5-7.5 5S1.5 9 1.5 9Z" strokeLinejoin="round" />
+        <circle cx="9" cy="9" r="2.2" />
+      </svg>
+      {edited && <span className="absolute top-[5px] right-[5px] size-[6px] rounded-full bg-[#f4db50]" aria-hidden />}
+    </button>
+  );
+}
+
 /** Six-dot grip; the only draggable element of a seat row so text selection
  * inside the inputs is never hijacked by the browser's drag. Focused, the
  * arrow keys move the seat too (keyboard / no-DnD fallback). */
@@ -178,8 +203,10 @@ function SlotRow({
   subfaction,
   canDelete,
   dragOver,
+  kitEdited,
   onChange,
   onDelete,
+  onViewKit,
   onDragStart,
   onDragOver,
   onDragLeave,
@@ -194,8 +221,10 @@ function SlotRow({
   subfaction: string;
   canDelete: boolean;
   dragOver: boolean;
+  kitEdited: boolean;
   onChange: (s: SquadSlot) => void;
   onDelete: () => void;
+  onViewKit: (prefab: string, name: string) => void;
   onDragStart: (e: React.DragEvent) => void;
   onDragOver: (e: React.DragEvent) => void;
   onDragLeave: () => void;
@@ -249,6 +278,12 @@ function SlotRow({
               </option>
             ))}
           </SelectInput>
+          <ViewKitButton
+            label={t(kitEdited ? "View or edit kit contents (edited)" : "View or edit kit contents")}
+            disabled={missing}
+            edited={kitEdited}
+            onClick={() => onViewKit(slot.loadout, loadoutName(slot.loadout))}
+          />
         </div>
         {missing && <div className="text-[11px] text-[#f26f63]">{t("Pick a loadout")}</div>}
         {!missing && approximate && (
@@ -268,18 +303,23 @@ function SquadCard({
   faction,
   subfaction,
   canDuplicate,
+  editedKits,
   onChange,
   onDuplicate,
   onDelete,
+  onViewKit,
 }: {
   group: MissionGroup;
   roster: Roster;
   faction: string;
   subfaction: string;
   canDuplicate: boolean;
+  /** loadout refs whose contents were edited */
+  editedKits: Set<string>;
   onChange: (g: MissionGroup) => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onViewKit: (prefab: string, name: string) => void;
 }) {
   const t = useT();
   const slots = group.slots ?? [];
@@ -344,8 +384,10 @@ function SquadCard({
                 subfaction={subfaction}
                 canDelete={slots.length > 1}
                 dragOver={dragOver === i && dragFrom !== null && dragFrom !== i}
+                kitEdited={editedKits.has(slot.loadout)}
                 onChange={(s) => setSlots(slots.map((x) => (x.id === s.id ? s : x)))}
                 onDelete={() => setSlots(slots.filter((x) => x.id !== slot.id))}
+                onViewKit={onViewKit}
                 onDragStart={(e) => {
                   e.dataTransfer.setData("text/plain", String(i));
                   e.dataTransfer.effectAllowed = "move";
@@ -472,7 +514,16 @@ export default function PlayersPanel({
   const setArty = (patch: Partial<ArtySupport>) => update({ arty: { ...arty, ...patch } });
   const setGroups = (groups: MissionGroup[]) => update({ groups });
   const [picker, setPicker] = useState(false);
+  const [kit, setKit] = useState<{ prefab: string; name: string } | null>(null);
   const seats = mission.groups.reduce((n, g) => n + (g.slots?.length ?? 0), 0);
+  const editedKits = new Set(Object.keys(mission.kitEdits).filter((ref) => Object.keys(mission.kitEdits[ref]).length > 0));
+  const seatsWith = (prefab: string) => mission.groups.reduce((n, g) => n + (g.slots ?? []).filter((s) => s.loadout === prefab).length, 0);
+  const setKitEdit = (prefab: string, edit: KitEdit | undefined) => {
+    const next = { ...mission.kitEdits };
+    if (edit) next[prefab] = edit;
+    else delete next[prefab];
+    update({ kitEdits: next });
+  };
 
   const addSquad = (presetId: string | null) => {
     setPicker(false);
@@ -553,9 +604,11 @@ export default function PlayersPanel({
             faction={faction}
             subfaction={subfaction}
             canDuplicate={mission.groups.length < MAX_GROUPS}
+            editedKits={editedKits}
             onChange={(next) => setGroups(mission.groups.map((x) => (x.id === next.id ? next : x)))}
             onDuplicate={() => duplicateSquad(i)}
             onDelete={() => setGroups(mission.groups.filter((x) => x.id !== g.id))}
+            onViewKit={(prefab, name) => setKit({ prefab, name })}
           />
         ))}
         {mission.groups.length < MAX_GROUPS && (
@@ -566,6 +619,17 @@ export default function PlayersPanel({
         )}
       </div>
       {picker && <PresetPicker onPick={addSquad} onClose={() => setPicker(false)} />}
+      {kit && (
+        <KitViewModal
+          faction={faction}
+          kitRef={kit.prefab}
+          kitName={kit.name}
+          seats={seatsWith(kit.prefab)}
+          edit={mission.kitEdits[kit.prefab]}
+          onEdit={(edit) => setKitEdit(kit.prefab, edit)}
+          onClose={() => setKit(null)}
+        />
+      )}
 
       <Divider />
 

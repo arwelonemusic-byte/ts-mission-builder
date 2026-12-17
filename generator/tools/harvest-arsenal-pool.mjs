@@ -118,6 +118,12 @@ const NAME_OVERRIDES = {
   "{AC5305D78C0B4D57}Prefabs/Items/Equipment/Accessoires/BWAR_Pouches_Magazine_G36_3_3FT.et": { name: "Magazine Pouch G36 (3, 3FT)", nameRu: "Подсумок G36 (3, 3FT)" },
   "{7BA6D0617F64EFB9}Prefabs/Items/Equipment/Accessoires/BWAR_Pouches_Magazine_MP7.et": { name: "Magazine Pouch MP7", nameRu: "Подсумок MP7" },
   "{DD6F38ADCCFD3CF2}Prefabs/Items/Equipment/Accessoires/BWAR_Pouches_Magazine_MP7_3FT.et": { name: "Magazine Pouch MP7 (3FT)", nameRu: "Подсумок MP7 (3FT)" },
+  // Bundeswehr 0.3.0 (2026-12-17): the two unit patches are children of the
+  // blank NATO rank patch and inherit its name ("Rank Patch for S (OR-1)");
+  // only their mesh differs. Named after the prefab so they do not read as
+  // rank patches.
+  "{4C8F3D0189F01132}Prefabs/Items/Equipment/Patches/BWAR_Patch_3JgKp.et": { name: "Unit Patch 3JgKp", nameRu: "Нашивка подразделения 3JgKp" },
+  "{9103C90C341FC394}Prefabs/Items/Equipment/Patches/BWAR_Patch_BWMod.et": { name: "Patch BWMod", nameRu: "Нашивка BWMod" },
   // Tactical Flava Turrets (2026-12-17): bare generic names next to vanilla
   // twins ("Tripod", "6T7 Tripod" = the vanilla NSV tripod's name) and the
   // TOW kit's acronyms (string-table descriptions: LBB = "ITAS external
@@ -235,7 +241,7 @@ const SOURCES = [
     // Bundeswehr Mod (2026-09-15): one catalog, faction BWAR. The catalog also
     // lists ~20 vanilla items (US medical kit, M14/M15 mines, M112, radios…) —
     // they dedupe against the vanilla pool in the modal by ref. The mod's own
-    // "BWAR_PATCHES" category/type (43 rank + unit patches) folds into Other.
+    // "BWAR_PATCHES" category/type (rank + unit patches: 43 until 0.2.1, 46 since 0.3.0) folds into Other.
     key: "bundeswehr",
     outFile: "arsenal-pool-bundeswehr.mjs",
     constName: "ARSENAL_POOL_BUNDESWEHR",
