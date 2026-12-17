@@ -46,7 +46,6 @@ Every group is cataloged; group GUIDs = catalog = the mod's resource database. S
 
 **Excluded by curation.** These groups need equipment the mission doesn't place, only carry or heal, or are crews:
 - KON FireSupport 8 (AGL/HMG crews)
-- KON UAVCell 2
 - KON CasEvac 8 (stretcher bearers)
 - KON MedEvac 3 (medics)
 - KON HeliCrew 4
@@ -54,6 +53,8 @@ Every group is cataloged; group GUIDs = catalog = the mod's resource database. S
 - KON Command 2 (officer pair)
 - every VehicleCrew (KON, K07, BAR: 3 each)
 - the five `AmbientPatrols/*_NotSpawned` shells
+
+**Advanced placement only** (2026-12-17, user decision): KON UAVCell 2 (`{8904EDA7C890388D}`, UAV Operator A + UAV Assistant C, GUIDs checked against the 1.0.7 rdb). It is in the KON set's `advanced` list, so a zone's Advanced tab offers it while the module pools never pick it. Whether the AI flies the drones is untested (playtest gate below).
 
 ## Characters
 
@@ -100,7 +101,7 @@ Names in the mod are literal English (no string tables), so the RU labels are ou
 - Konni crews board the restyled vanilla vehicles in mounted patrols.
 - The Elite Group Officer HVT task completes.
 - The 4.6 GB WCS dependency chain is acceptable to the community.
-- (1.0.7) Inner Circle groups fight under the plugins; UAV Operator / UAV Assistant statics with drone launchers behave (rifle use at least; whether AI flies the Shadow Company drones is unknown).
+- (1.0.7) Inner Circle groups fight under the plugins; UAV Operator / UAV Assistant statics and the UAV Cell group (Advanced placement) with drone launchers behave (rifle use at least; whether AI flies the Shadow Company drones is unknown).
 
 Re-audit after Konni or WCS updates (`/addon-audit konni`): the author already rebuilt for WCS 9.0 once (1.0.2).
 

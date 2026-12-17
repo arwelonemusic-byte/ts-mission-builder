@@ -222,6 +222,7 @@ const GROUP_OVERRIDES = {
     Checkpoint: ["Checkpoint Pair", "Пост КПП"], Detail: ["Security Detail", "Охранная группа"], Team: ["Fire Team", "Огневая группа"],
     Pair: ["SF Pair", "Пара СпН"], Element: ["SF Element", "Группа СпН"], MarksmanPair: ["Marksman Pair", "Пара марксманов"],
     Spetsnaz: ["Spetsnaz Team", "Группа спецназа"], GasMaskSquad: ["Gas Mask Squad", "Отделение в противогазах"],
+    UAVCell: ["UAV Cell", "Расчет БПЛА"],
     // "<set>:<stem>" beats the bare stem: Inner Circle reuses K00's Pair/Team/Element names for different groups
     "INC:Pair": ["Marksman Pair", "Пара марксманов"], "INC:Team": ["Assault Team", "Штурмовая команда"], "INC:Element": ["Combat Element", "Боевая группа"],
   },
@@ -295,6 +296,7 @@ for (const [fk, F] of Object.entries(FACTIONS)) {
     for (const r of set.medium ?? []) add(r, "medium");
     for (const r of set.large ?? []) add(r, "large");
     add(set.sentry, "sentry"); add(set.defense?.ref, "defense");
+    for (const r of set.advanced ?? []) add(r, "advanced"); // Advanced placement only, never in the module pools
     const byStem = new Map();
     for (const [ref, classes] of refs) {
       const stem = groupStem(ref);
@@ -332,7 +334,7 @@ const md = [];
 md.push(`# Roster labels — roles and groups per enemy-capable faction`, ``,
   `Generated ${today} by \`node generator/tools/label-roster.mjs\` from \`input/characters-harvest.json\` + the registry's \`groupSets\` (regenerate, don't hand-edit; tweak the label dictionaries in the script). JSON twin: \`input/roster-labels.json\`.`, ``,
   `**Roles** = character prefabs collapsed per subfaction on their role STEM (basename minus the faction prefix and the \`_2\`/\`3\`/\`_Variant_1\` suffix); the emission script picks one variant at random. Labels come from a stem dictionary shared by all factions (so RHS "Rifleman"-named M249 gunners still read Automatic Rifleman); stems the dictionary doesn't know keep the game's own name ("game name" in the Source column). Unarmed shells, non-shipping prefabs and GUID-less prefabs are excluded (listed at the end). \`Guard/\` and FIA \`Special Units/\` prefabs fold into the parent subfaction's role of the same stem. Subfactions with no registry group set are marked — roles there are placeable, but no groups exist for them yet.`, ``,
-  `**Groups** = every ref in the registry's \`groupSets\`, collapsed the same way (CDF RifleSquad + RifleSquad2). Columns show the proposed label, the game's own name and the unit-slot count so the label can be judged. Size classes: small/medium/large per the 1.8 count rule, plus the set's sentry/defense picks.`, ``);
+  `**Groups** = every ref in the registry's \`groupSets\`, collapsed the same way (CDF RifleSquad + RifleSquad2). Columns show the proposed label, the game's own name and the unit-slot count so the label can be judged. Size classes: small/medium/large per the 1.8 count rule, plus the set's sentry/defense picks and \`advanced\` (offered in Advanced placement only, never in the module pools).`, ``);
 
 md.push(`## Roles`, ``);
 const byFac = new Map();

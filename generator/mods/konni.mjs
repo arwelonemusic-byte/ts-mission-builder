@@ -25,9 +25,10 @@
 // Size classes follow the project count rule (2 = small, 3-5 = medium,
 // 6+ = large). EXCLUDED by curation: crews and specialists that need equipment
 // the mission does not place or that only carry/heal (KON FireSupport = AGL/HMG
-// crews, UAVCell, CasEvac stretcher bearers, MedEvac medics, HeliCrew,
-// PilotPair, Command = officer pair; every VehicleCrew) and the five
-// AmbientPatrols/*_NotSpawned ambient shells.
+// crews, CasEvac stretcher bearers, MedEvac medics, HeliCrew, PilotPair,
+// Command = officer pair; every VehicleCrew) and the five
+// AmbientPatrols/*_NotSpawned ambient shells. UAVCell is offered in Advanced
+// placement only (the set's `advanced` list), never in the module pools.
 //
 // Characters: role base + concrete _A/_B/_C variants, all armed, VariantData-
 // free, chain → Character_KON_Base → vanilla Character_USSR_Base (Russian
@@ -86,6 +87,11 @@ export const KONNI = {
             `{F86AA865BFB9C042}${P_KON_G}/Group_KON_KON_MobileRPG.et`,
             `{4DD155EC49219C04}${P_KON_G}/Group_KON_KON_ReconGroup.et`,
           ],
+          // Advanced placement only (user decision 2026-12-17): zone modules
+          // never pick these. UAV Cell = UAV Operator + UAV Assistant, who carry
+          // Shadow Company drone launchers since 1.0.7 — whether the AI flies
+          // the drones is untested, so it stays out of the random pools.
+          advanced: [`{8904EDA7C890388D}${P_KON_G}/Group_KON_KON_UAVCell.et`],
         },
         K07: {
           label: "Komanda 07 (contract security)",
