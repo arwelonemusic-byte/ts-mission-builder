@@ -762,6 +762,64 @@ function cmdList(args) {
   for (const n of notes) console.log(`note: ${n}`);
 }
 
+// The Workshop page of an addon embeds its latest published version as
+// "currentVersionNumber" (public, no login). Cheap enough to poll every addon,
+// so a scheduled check can tell an update apart BEFORE running the downloader.
+async function workshopVersion(guid) {
+  try {
+    const res = await fetch(`https://reforger.armaplatform.com/workshop/${guid}`, { headers: { "User-Agent": "Mozilla/5.0 (addon-audit)" } });
+    if (res.status === 404) return { status: "GONE" };
+    if (!res.ok) return { status: "ERR", error: `HTTP ${res.status}` };
+    const html = await res.text();
+    const v = /"currentVersionNumber":"([^"]+)"/.exec(html)?.[1];
+    return v ? { status: "ok", version: v } : { status: "ERR", error: "no currentVersionNumber on the page" };
+  } catch (e) {
+    return { status: "ERR", error: String(e?.message ?? e) };
+  }
+}
+
+async function cmdRemote(target, args) {
+  const json = args.includes("--json");
+  const kinds = argValue(args, "--kind")?.split(",");
+  const entries = resolveTargets(target && !target.startsWith("--") ? target : "all").filter((e) => !kinds || kinds.includes(e.kind));
+  const rows = [];
+  const seen = new Set();
+  for (const e of entries)
+    for (const g of e.guids) {
+      if (seen.has(g)) continue;
+      seen.add(g);
+      const l = locate(g);
+      rows.push({ id: e.id, kind: e.kind, label: e.label, hidden: e.hidden ?? false, guid: g, title: l.title, diskVersion: l.meta?.version ?? null, baselineVersion: l.baseline?.version ?? null, gprojDeps: l.gprojDeps ?? [] });
+    }
+  // what generated missions actually depend on: every registry dependency and every gproj dependency of an
+  // audited addon. An audited GUID outside it is a companion checked by standing decision (BF Truck, Utility):
+  // its removal from the Workshop breaks no mission.
+  const needed = new Set([...registryEntries().flatMap((e) => (e.kind === "core" ? e.guids : [...(e.def?.dependencies ?? [])])), ...rows.flatMap((r) => r.gprojDeps)]);
+  for (const r of rows) {
+    r.dependency = needed.has(r.guid);
+    delete r.gprojDeps;
+  }
+  // a few at a time: polite to the site, still a few seconds for every addon
+  for (let i = 0; i < rows.length; i += 4)
+    await Promise.all(rows.slice(i, i + 4).map(async (r) => Object.assign(r, { remote: await workshopVersion(r.guid) })));
+  for (const r of rows) {
+    const v = r.remote.version;
+    // GONE = the page 404s: a mission listing the GUID can no longer be published (Marder, PZG reskin);
+    // UPDATE = the Workshop has a version the Builder was not audited against;
+    // DOWNLOAD = audited, but the local copy lags (the downloader brings it level, nothing to audit)
+    r.state = r.remote.status !== "ok" ? r.remote.status : v !== r.baselineVersion ? "UPDATE" : v !== r.diskVersion ? "DOWNLOAD" : "ok";
+    r.remoteVersion = v ?? null;
+  }
+  if (json) {
+    console.log(JSON.stringify(rows.map(({ remote, ...r }) => ({ ...r, error: remote.error })), null, 2));
+    return;
+  }
+  console.log(`${"id".padEnd(11)} ${"kind".padEnd(9)} ${"guid".padEnd(17)} ${"workshop".padEnd(12)} ${"disk".padEnd(12)} ${"baseline".padEnd(12)} state`);
+  for (const r of rows)
+    console.log(`${r.id.padEnd(11)} ${r.kind.padEnd(9)} ${r.guid.padEnd(17)} ${(r.remoteVersion ?? "-").padEnd(12)} ${(r.diskVersion ?? "-").padEnd(12)} ${(r.baselineVersion ?? "-").padEnd(12)} ${r.state}${r.remote.error ? `  (${r.remote.error})` : ""}${r.dependency ? "" : "  [companion, not a mission dependency]"}${r.hidden ? "  [hidden]" : ""}`);
+  console.log("\nstate: UPDATE = the Workshop version differs from the audited baseline → download + audit; DOWNLOAD = audited already, only the local copy lags; GONE = the Workshop page 404s (check it is not game content, then hide/retire it the same day); ERR = page unreadable, retry later");
+}
+
 function expandGuids(target) {
   const entries = resolveTargets(target);
   const seen = new Set();
@@ -918,12 +976,13 @@ const [cmd, target, ...rest] = process.argv.slice(2);
 const args = [target, ...rest].filter(Boolean);
 switch (cmd) {
   case "list": cmdList(args); break;
+  case "remote": await cmdRemote(target, args); break;
   case "fingerprint": cmdFingerprint(target, rest); break;
   case "rotate": cmdRotate(target); break;
   case "diff": cmdDiff(target, rest); break;
   case "check": cmdCheck(target); break;
   case "junction": cmdJunction(target, rest); break;
   default:
-    console.log("usage: audit.mjs list [--json] [--stale] | fingerprint <target> [--write] [--version V] [--title T] [--dir D] | rotate <target> | diff <target> [--prev D] [--full] | check <target> [--unused] | junction <target> [--remove]  (junction all --remove = drop every temporary junction on record)");
+    console.log("usage: audit.mjs list [--json] [--stale] | remote [<target>] [--kind faction,equipment] [--json] | fingerprint <target> [--write] [--version V] [--title T] [--dir D] | rotate <target> | diff <target> [--prev D] [--full] | check <target> [--unused] | junction <target> [--remove]  (junction all --remove = drop every temporary junction on record)");
     process.exit(cmd ? 1 : 0);
 }

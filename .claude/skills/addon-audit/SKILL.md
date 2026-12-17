@@ -1,6 +1,6 @@
 ---
 name: addon-audit
-description: Audit the Workshop addons TS Mission Builder depends on (faction mods, vehicle mods, core ACE addons, modded maps) for updates that break or extend the Builder — regenerated/moved/removed GUIDs, new groups/characters/vehicles/arsenal items, FactionManager member changes, map terrain/entity/imagery changes that need tile re-capture. Use when the user says /addon-audit, reports that a supported mod was updated (pastes a workshop URL / GUID / mod name), or asks to audit/check/re-verify all Builder-supported addons. Takes a workshop URL, GUID, registry id (rhs, uk, mei, novka, core…) or "all".
+description: Audit the Workshop addons TS Mission Builder depends on (faction mods, equipment mods, vehicle mods, core ACE addons, modded maps) for updates that break or extend the Builder, including the engine-harvested loadout data of the Loadouts tab — regenerated/moved/removed GUIDs, new groups/characters/vehicles/arsenal items, FactionManager member changes, map terrain/entity/imagery changes that need tile re-capture. Use when the user says /addon-audit, reports that a supported mod was updated (pastes a workshop URL / GUID / mod name), or asks to audit/check/re-verify all Builder-supported addons. Takes a workshop URL, GUID, registry id (rhs, uk, mei, novka, core…) or "all"; Workflow C is the unattended scheduled update check.
 ---
 
 # Addon audit
@@ -10,7 +10,9 @@ regenerated (MEI 1.3.1), prefabs moved/removed, FactionManager members re-minted
 confs left stale — or (b) EXTEND what we could offer — new group/character/vehicle prefabs,
 new arsenal items, new subfactions, new map content. This skill downloads the latest
 version, extracts it beside the previous one, diffs the two, verifies every ref the Builder
-holds, and produces a triage report + follow-up list. It never edits the registries itself.
+holds, and produces a triage report + follow-up list. Interactively (Workflows A and B) it
+never edits the registries itself; the unattended Workflow C applies the mechanical fixes it
+lists and leaves every decision to the user.
 
 **Tool**: `node .claude/skills/addon-audit/scripts/audit.mjs <cmd> …` (run from the repo
 root). It reads the registries (`MODS`, `VEHICLE_MODS`, `CORE_ADDONS`, `TERRAINS`,
@@ -23,6 +25,7 @@ script-symbol check).
 | command | does |
 |---|---|
 | `list [--json] [--stale]` | every supported addon: kind, GUID, on-disk version (game `meta`), baseline version, state (`ok` / `STALE` / `NO-BASE` / `NO-DISK` / `NO-EXTR`) |
+| `remote [<t>] [--kind faction,equipment] [--json]` | the LATEST Workshop version of every audited GUID (public page, `currentVersionNumber`, ~2 s for all) vs disk and baseline: `UPDATE` (Workshop ≠ baseline → download + audit), `DOWNLOAD` (audited, only the local copy lags), `GONE` (page 404s), `ERR`; companions that are no mission dependency are flagged. The cheap first step of Workflow C: it needs no downloader run |
 | `fingerprint <t> [--write] [--version V] [--title T] [--force]` | fingerprint the CURRENT extraction (file hashes, `{GUID}path` pairs, catalog conf contents, FactionManager members, layer entity counts + baked managers, navmesh + terrain tile hashes) → `input/addon-audit/<GUID>.json` |
 | `rotate <t>` | move `reference/<Title>` → `reference/_prev/<Title>` (replacing an older `_prev` copy) so the next extraction is CLEAN (extract-addon merges in place and never removes deleted files) |
 | `diff <t> [--full]` | baseline (or `_prev` extraction when present) vs current extraction: files, regenerated/moved GUIDs, new/removed content refs, catalog + FactionManager deltas, map signals + verdict |
@@ -93,6 +96,94 @@ the skill deletes and recreates its own copies there, nothing else.
    severity: BREAKS first, then map re-capture decisions, then new-content opportunities.
 5. Advance baselines only for addons that need no Builder change; leave the others STALE
    until their follow-up lands (the `list` state is the todo list).
+
+## Workflow C — unattended (the scheduled update check)
+
+Run by the scheduled task `builder-addon-updates` (every 2 days while the app is open) for the
+**faction and equipment mods** (`--kind faction,equipment`). Nobody is watching: do the work,
+ship what is safe, and ping the user (PushNotification, one line) only for what needs them.
+
+1. `remote --kind faction,equipment --json`. Nothing in `UPDATE` / `GONE` → stop silently
+   (no notification). `DOWNLOAD` rows alone need nothing (the game client updates them).
+2. **GONE** on a mission dependency → apply the established rule (CLAUDE.md "Lesson: a mission
+   can't be published while any dependency is gone"): first check it is not game content
+   (`<game install>/addons/*/*.gproj`), confirm with a second fetch, then `hidden: true` on the
+   def and ship it the same run; ping. A companion (`[companion, not a mission dependency]`,
+   BF Truck, Utility) is a one-line report note, nothing else.
+3. Per `UPDATE` addon, Workflow A steps 2–5 (download every GUID of its audit set in one
+   helper call, `rotate`, extract, `diff`, `check`), then the checklists below, **including
+   "Loadout data"** for mods that have kit data or an item pool.
+4. **What the run may do on its own** (no decision involved):
+   - repoint a registry ref whose prefab MOVED or was REGENERATED when the evidence is
+     prefab-side (or `rdb_check.py` grades it) — same content, new GUID/path;
+   - re-harvest the mod's arsenal pool (`harvest-arsenal-pool.mjs --only <key>`) and the
+     roster chain, when the catalogs changed;
+   - re-harvest + verify the kit data ("Loadout data" below) — shippable only at 0 differences;
+   - remove registry entries the mod deleted, the way MEI 1.3.2 was handled
+     (`sanitizeZoneElements`/`migrate` fall back to defaults; say which in the report);
+   - advance baselines, update `input/<mod>-harvest.md` and CLAUDE.md, commit, push, deploy.
+5. **What needs the user** (ping, leave it undone, ship the rest): adding NEW content (new
+   factions, subfactions, groups, roles, vehicles — the user curates), anything AMBIGUOUS, a
+   verify run with differences that a model rule does not obviously explain, a new mod
+   dependency that is not on disk / needs a Workbench "Scan for projects", a
+   `modded class` collision with the toolkit, a foreign Workbench running (`wb.mjs status`
+   exit 2 — never take it), and every failure the run cannot resolve. Item thumbnails for new
+   items always wait for the user (the capture needs the game): list them, never block on them.
+6. **Ship** (only when something changed in the repo): `npx tsc --noEmit -p web`,
+   `npm run build` in `web/` (never piped), the spikes that exercise the mod
+   (`node generator/generate.mjs --<flag>`) — all must pass; `git checkout -- web/next-env.d.ts`;
+   commit on a branch `builder/addon-update-<date>`, merge `--no-ff` into `main`, push, deploy
+   with the recipe in the deploy-selectel memory / CLAUDE.md, confirm `HTTP 200`. A dirty
+   working tree that the run did not make → do not commit over it: stop and ping.
+7. **Report**: the run's final message = the Workflow A report per addon. One notification at
+   the end: `deployed: <mods> updated` or `needs you: <one line>`; none when nothing changed.
+
+## Checklist — loadout data (Loadouts tab, since 2026-12-17)
+
+The Loadouts tab runs on ENGINE-harvested kit data (`web/public/data/kits/`, CLAUDE.md
+"Loadout kit view + engine harvest" and the sections after it). A mod update can change what
+its kits carry, its items' sizes/types, its pouches — so the data must be re-harvested and
+re-verified through Workbench, never patched by hand.
+
+Which harvest sets an update touches (`node generator/tools/loadout-harvest/harvest.mjs sets`):
+
+| updated registry id | harvest sets to redo | arsenal file rewritten |
+|---|---|---|
+| `rhs` | `rhs`, then `arma2`, `sfs`, `sfsrf`, `sfsfia` (they load RHS) | `arsenal-rhs.json` |
+| `uk` / `bundeswehr` | `uk` / `bundeswehr` | `arsenal-uk.json` / `arsenal-bundeswehr.json` |
+| `arma2`, `sfs`, `sfsrf`, `sfsfia` | the same id | — |
+| `tfturrets`, `koket` (equipment) | the same id (pool only, no kits) | `arsenal-<id>.json` |
+| `mei`, `bandits`, `konni` (enemy-only), `usdesert` (reskin of US) | none | — |
+| the base game (Reforger update) | `vanilla` FIRST (it is every arsenal's yardstick), then all | all |
+
+Order per set: (1) arsenal pool first when the mod's item catalogs changed
+(`node generator/tools/harvest-arsenal-pool.mjs --only <key>`: vanilla, uk, rhs-afrf, rhs-usaf,
+rhs-ion, bundeswehr, tf-turrets, koket) — the harvest measures the pool; (2) roster chain when
+characters/groups changed (`harvest-characters → label-roster → build-roster`); (3) the
+Workbench runs, one at a time, with `generator/tools/loadout-harvest/wb.mjs`:
+
+```
+node generator/tools/loadout-harvest/wb.mjs status          # exit 2 = someone else's Workbench → stop, ping
+node generator/tools/loadout-harvest/harvest.mjs build <set>
+node .claude/skills/addon-audit/scripts/audit.mjs junction <mod id>   # mod sets; one per mod loaded
+node generator/tools/loadout-harvest/wb.mjs mark
+wb_launch  C:\Users\djdav\Documents\My Games\ArmaReforgerWorkbench\addons\TS_LoadoutHarvest\addon.gproj
+wb_open_resource Worlds/TS_LoadoutHarvest.ent → wb_state → wb_play
+node generator/tools/loadout-harvest/wb.mjs wait            # TSLS|END, up to 20 min
+node generator/tools/loadout-harvest/harvest.mjs collect <set>
+node generator/tools/loadout-harvest/wb.mjs clean           # our Workbench, junctions, throwaway addon
+```
+
+then the same cycle with `verify-build <set>` / `verify-collect <set>`, and, for a mod with an
+arsenal file, once more as `verify-build vanilla --with <mod id>` (junction the mod too):
+other factions' kits take its items. **Ship only at 0 differences.** A difference is either a
+new engine rule (model change in `generator/kitModel.mjs` — then re-run EVERY set's verify,
+CLAUDE.md says so) or a data problem; neither is for an unattended run → ping with the
+`verify-collect` output. `collect` prints the counts and cross-checks (text slot vs engine slot,
+kit-worn vs standalone make-up); a jump in "not editable" kits means the entry-GUID match
+failed — usually the extraction is older than the installed mod (re-extract, `recollect`).
+Never pipe `build`/`verify-build` into `Select-Object -First` in PowerShell. Steam must be
+running for Workbench; without it `wb_launch` times out (ping, don't retry in a loop).
 
 ## Checklist — faction addons (RHS, UK, MEI, Bandits, SFS packs, Arma II, US Desert)
 
