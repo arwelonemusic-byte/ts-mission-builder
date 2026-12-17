@@ -157,6 +157,13 @@
    "kits": 0,
    "items": 433,
    "editable": 0
+  },
+  "koket": {
+   "harvested": "2026-12-17",
+   "factions": [],
+   "kits": 0,
+   "items": 428,
+   "editable": 0
   }
  },
  "arsenals": {
@@ -193,6 +200,15 @@
    "items": 18,
    "weapons": 0,
    "gear": 11,
+   "equipment": 0,
+   "overrides": 0
+  },
+  "koket": {
+   "file": "arsenal-koket.json",
+   "harvested": "2026-12-17",
+   "items": 13,
+   "weapons": 1,
+   "gear": 1,
    "equipment": 0,
    "overrides": 0
   }

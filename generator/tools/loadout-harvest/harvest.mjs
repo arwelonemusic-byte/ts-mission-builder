@@ -49,7 +49,7 @@ const MEASURE_BASE = "{26A9756790131354}Prefabs/Characters/Factions/BLUFOR/US_Ar
 const MEASURE_PACK = "{06B68C58B72EAAC6}Prefabs/Items/Equipment/Backpacks/Backpack_ALICE_Medium.et";
 const MEASURE_TARGET = "Back/Backpack_ALICE_Medium.et";
 const MEASURE_BLANK = ["5D7CAAFB9235E902", "5D7CAAFB9235E903", "7A13C0A0F1A85003", "7A13C0A0F1A85004", "54A49B42D138207E", "5538C040738A83D1", "5538C040737C0BE0"];
-const DUMPS = { vanilla: [], rhs: RHS_DUMPS, uk: ["British Forces"], bundeswehr: ["Bundeswehr Mod"], arma2: [...RHS_DUMPS, "Arma II Factions"], sfs: [...RHS_DUMPS, "SFS US Loadout"], sfsrf: [...RHS_DUMPS, "SFS RF Loadout"], sfsfia: [...RHS_DUMPS, "SFS FIA Loadout"], tfturrets: ["Tactical Flava - Core", "Tactical Flava - Turrets"] };
+const DUMPS = { vanilla: [], rhs: RHS_DUMPS, uk: ["British Forces"], bundeswehr: ["Bundeswehr Mod"], arma2: [...RHS_DUMPS, "Arma II Factions"], sfs: [...RHS_DUMPS, "SFS US Loadout"], sfsrf: [...RHS_DUMPS, "SFS RF Loadout"], sfsfia: [...RHS_DUMPS, "SFS FIA Loadout"], tfturrets: ["Tactical Flava - Core", "Tactical Flava - Turrets"], koket: ["Koket Camera"] };
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);

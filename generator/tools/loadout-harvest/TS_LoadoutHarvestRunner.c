@@ -438,6 +438,28 @@ class TS_LoadoutHarvestRunner : GenericEntity
 		if (!source)
 			return;
 
+		// MultiSlots (a SlotTemplate repeated NumSlots times) pre-fill a storage the same way, under the
+		// template's name: the Koket camera bag fills its cargo this way. Logged like an initial slot.
+		BaseContainerList multi = source.GetObjectArray("MultiSlots");
+		if (multi)
+		{
+			for (int m = 0; m < multi.Count(); m++)
+			{
+				BaseContainer config = multi.Get(m);
+				if (!config)
+					continue;
+
+				BaseContainer template = config.GetObject("SlotTemplate");
+				if (!template)
+					continue;
+
+				ResourceName templatePrefill;
+				template.Get("Prefab", templatePrefill);
+
+				Print("TSLS|F|" + tag + "|" + path + "|" + k + "|" + template.GetName() + "|1|" + templatePrefill + "|" + JoinTypes(template, "AllowedItemTypes") + "|" + JoinTypes(template, "m_aCompatibleItemTypes"));
+			}
+		}
+
 		BaseContainerList slots = source.GetObjectArray("InitialStorageSlots");
 		if (!slots)
 			return;

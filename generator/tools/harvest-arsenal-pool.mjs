@@ -1,6 +1,6 @@
 // Harvest arsenal item pools (Arsenal Builder browse lists) from unpacked game
 // and mod data. Run manually after a re-extraction:
-//   node generator/tools/harvest-arsenal-pool.mjs [--only vanilla,uk,rhs-afrf,rhs-usaf,rhs-ion,bundeswehr,tf-turrets]
+//   node generator/tools/harvest-arsenal-pool.mjs [--only vanilla,uk,rhs-afrf,rhs-usaf,rhs-ion,bundeswehr,tf-turrets,koket]
 //
 // Per source: EntityCatalog .confs decide WHAT exists (catalog-driven rule —
 // never folder-scan); display names resolve through the prefab .et inheritance
@@ -17,6 +17,7 @@ const RHS = "D:/VSCode_dev/arma-reforger/reference/RHS Status Quo";
 const BW = "D:/VSCode_dev/arma-reforger/reference/Bundeswehr Mod";
 const TF_CORE = "D:/VSCode_dev/arma-reforger/reference/Tactical Flava - Core";
 const TF_TURRETS = "D:/VSCode_dev/arma-reforger/reference/Tactical Flava - Turrets";
+const KOKET = "D:/VSCode_dev/arma-reforger/reference/Koket Camera";
 // TF Core-owned items that belong to the Turrets pool (their prefabs ship in
 // Core, the turrets that use them in the Turrets module).
 const TF_CORE_TURRET_ITEMS = new Set([
@@ -289,6 +290,23 @@ const SOURCES = [
       return cat === "Others" ? "Other" : cat;
     },
   },
+  {
+    // Koket Camera (2026-12-17, the TS film camera): one "KOKET Camera"
+    // multi-list appended to each of the four vanilla faction item catalogs
+    // (delta overrides of the vanilla paths/GUIDs), the same 13 items in each.
+    // Names are literal (the mod ships no string tables, so no RU). The camera
+    // is a Handgun_Base child (sidearm slot); the bag is a backpack.
+    key: "koket",
+    outFile: "arsenal-pool-koket.mjs",
+    constName: "ARSENAL_POOL_KOKET",
+    header: "Koket Camera item pool (equipment mod id \"koket\").",
+    roots: [KOKET, REF],
+    stringTables: [join(REF, "Language", "localization")],
+    catalogs: ["US", "USSR", "FIA", "CIV"].map((f) => [join(KOKET, "Configs", "EntityCatalog", f, `InventoryItems_EntityCatalog_${f}.conf`), f]),
+    normalizeCategory(cat, ref) {
+      return /\/Backpacks\//.test(ref) ? "Backpacks and Vests" : "Equipment";
+    },
+  },
 ];
 
 // --- String tables -----------------------------------------------------------
@@ -536,7 +554,7 @@ function harvestSource(src) {
       }
       if (src.include && !src.include(e.ref)) continue; // other modules' items (TF catalogs list the whole bundle)
       if (!e.enabled) { disabled++; continue; }
-      const cat = src.normalizeCategory(e.category);
+      const cat = src.normalizeCategory(e.category, e.ref);
       if (cat === null) { excludedCat++; continue; }
       if (EXCLUDED_TYPES.has(e.type)) { excludedType++; continue; }
       if (EXCLUDED_REFS.has(e.ref)) { excludedType++; continue; }

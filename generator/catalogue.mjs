@@ -36,6 +36,7 @@ import { MARDER } from "./mods/marder.mjs";
 import { UH60 } from "./mods/uh60.mjs";
 import { TF_TIGR } from "./mods/tf-tigr.mjs";
 import { TF_TURRETS } from "./mods/tf-turrets.mjs";
+import { KOKET } from "./mods/koket.mjs";
 
 // Props tab catalogue (placeable prefabs + footprints) lives in its own file.
 export { PROPS, PROP_CATEGORIES, DEFAULT_PROP } from "./props.mjs";
@@ -52,6 +53,7 @@ import { ARSENAL_POOL_RHS_USAF } from "./arsenal-pool-rhs-usaf.mjs";
 import { ARSENAL_POOL_RHS_ION } from "./arsenal-pool-rhs-ion.mjs";
 import { ARSENAL_POOL_BUNDESWEHR } from "./arsenal-pool-bundeswehr.mjs";
 import { ARSENAL_POOL_TF_TURRETS } from "./arsenal-pool-tf-turrets.mjs";
+import { ARSENAL_POOL_KOKET } from "./arsenal-pool-koket.mjs";
 /** Per-mod arsenal pools keyed by MODS or EQUIPMENT_MODS id — merged into the
  * browse list when the mod is enabled; lib.mjs unions a mod's deps when its
  * items are used.
@@ -63,6 +65,7 @@ export const MOD_ARSENAL_POOLS = {
   rhs: [...ARSENAL_POOL_RHS_AFRF, ...ARSENAL_POOL_RHS_USAF, ...ARSENAL_POOL_RHS_ION],
   bundeswehr: ARSENAL_POOL_BUNDESWEHR,
   tfturrets: ARSENAL_POOL_TF_TURRETS,
+  koket: ARSENAL_POOL_KOKET,
 };
 
 /** Equipment mods (2026-12-17, first = Tactical Flava Turrets): addons that
@@ -72,7 +75,7 @@ export const MOD_ARSENAL_POOLS = {
  * ids next to faction and vehicle mod ids (unique across all three), and
  * lib.mjs adds their `dependencies` only when the mission's arsenal holds one
  * of their pool items. */
-export const EQUIPMENT_MODS = Object.fromEntries([TF_TURRETS].map((em) => [em.id, em]));
+export const EQUIPMENT_MODS = Object.fromEntries([TF_TURRETS, KOKET].map((em) => [em.id, em]));
 
 /** Core addons: MANDATORY dependencies of EVERY generated mission, alongside
  * the toolkit — not usage-derived, not gated by a UI checkbox (user decision
