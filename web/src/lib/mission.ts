@@ -1,4 +1,4 @@
-import { ARSENAL_POOL, MODS, VEHICLE_MODS, EQUIPMENT_MODS, MOD_VEHICLES, RETIRED_VEHICLES, MOD_ARSENAL_POOLS, CORE_ARSENAL_POOL, CORE_ARSENAL_ITEMS, FACTIONS, OBJECTIVE_TYPES, PROPS, PROP_CATEGORIES, DEFAULT_PROP, mintGuid, layoutSpawnBundle, rotateLocal, defaultZoneEntityName, zoneNameError, SLOT_PRESETS, SLOT_ROLES, MAX_SLOTS, resolveRoleLoadout, DEFAULT_MISSION_TIME, clampMissionTime, type MissionTimeInput } from "mission-gen";
+import { ARSENAL_POOL, MODS, VEHICLE_MODS, EQUIPMENT_MODS, MOD_VEHICLES, RETIRED_VEHICLES, MOD_ARSENAL_POOLS, CORE_ARSENAL_POOL, CORE_ARSENAL_ITEMS, FACTIONS, OBJECTIVE_TYPES, PROPS, PROP_CATEGORIES, DEFAULT_PROP, mintGuid, layoutSpawnBundle, rotateLocal, WEAPON_SLOTS, defaultZoneEntityName, zoneNameError, SLOT_PRESETS, SLOT_ROLES, MAX_SLOTS, resolveRoleLoadout, DEFAULT_MISSION_TIME, clampMissionTime, type MissionTimeInput } from "mission-gen";
 import type { KitEdit } from "mission-gen";
 export type { KitEdit } from "mission-gen";
 import { defaultGroupKey, defaultRoleKey, rosterGroupExists, rosterRoleExists } from "./roster";
@@ -370,6 +370,14 @@ export const defaultPreGame = (): PreGameLobby => ({ enabled: true, autoStartMin
 
 /** migrate(): keep only well-formed kit edits (shape check — whether the items
  * still FIT is checked against the harvested kit data at export). */
+/** The frag-grenade and smoke/throwable slots are not part of the loadout editor (user decision 2026-12-17):
+ * the Loadouts tab does not show them and a stored swap on one is dropped, so no kit carries a change the
+ * tab cannot show or undo. The kit model and the generator can still swap them. */
+export function isFixedWeaponSlot(slot: string): boolean {
+  const kind = WEAPON_SLOTS[slot]?.kind;
+  return kind === "grenade" || kind === "throwable";
+}
+
 export function sanitizeKitEdits(raw: unknown): Record<string, KitEdit> {
   const out: Record<string, KitEdit> = {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
@@ -379,8 +387,9 @@ export function sanitizeKitEdits(raw: unknown): Record<string, KitEdit> {
     const clean: KitEdit = {};
     for (const [path, v] of Object.entries(edit as Record<string, unknown>)) {
       if (!v || typeof v !== "object") continue;
-      if (path.startsWith("@") || path.startsWith("#")) {
-        // worn-gear ("@slot") or weapon ("#slot") swap: { g: prefab ("" = nothing), from?: donor kit }
+      if (path.startsWith("#") && isFixedWeaponSlot(path.slice(1))) continue;
+      if (path.startsWith("@") || path.startsWith("#") || path.startsWith("%")) {
+        // worn-gear ("@slot"), weapon ("#slot") or equipment-slot ("%slot") swap: { g: prefab ("" = nothing), from?: donor kit }
         const g = (v as { g?: unknown }).g, from = (v as { from?: unknown }).from;
         if (typeof g === "string") clean[path] = { g, ...(typeof from === "string" && from ? { from } : {}) };
         continue;

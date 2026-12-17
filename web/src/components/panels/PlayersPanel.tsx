@@ -14,9 +14,7 @@ import {
   SLOT_TEAM_COLORS,
   slotsFromPreset,
   type ArtySupport,
-  PRE_GAME_AUTO_START_MAX,
-  type KitEdit,
-  type PreGameLobby,
+  PRE_GAME_AUTO_START_MAX,  type PreGameLobby,
   type Mission,
   type MissionGroup,
   type SlotTeam,
@@ -24,7 +22,6 @@ import {
 } from "@/lib/mission";
 import { useLang, useT } from "@/lib/i18n";
 import { CheckRow, Divider, Field, GhostButton, Hint, IntInput, PlusIcon, SelectInput, TextInput, Toggle, XButton } from "../ui";
-import KitViewModal from "../KitViewModal";
 
 const MAX_GROUPS = 8;
 /** Team picker = a 2×2 grid of 14 px dots (Figma 140:30): white top-left, red
@@ -130,8 +127,8 @@ function DuplicateButton({ label, onClick, disabled }: { label: string; onClick:
   );
 }
 
-/** Opens the kit view / editor for the seat's loadout (KitViewModal); the dot
- * marks a loadout whose contents the mission maker changed. */
+/** Opens the seat's loadout on the Loadouts tab; the dot marks a loadout whose
+ * contents the mission maker changed. */
 function ViewKitButton({ label, onClick, disabled, edited }: { label: string; onClick: () => void; disabled?: boolean; edited?: boolean }) {
   return (
     <button
@@ -281,7 +278,7 @@ function SlotRow({
             ))}
           </SelectInput>
           <ViewKitButton
-            label={t(kitEdited ? "View or edit kit contents (edited)" : "View or edit kit contents")}
+            label={t(kitEdited ? "Edit loadout (edited)" : "Edit loadout")}
             disabled={missing}
             edited={kitEdited}
             onClick={() => onViewKit(slot.loadout, loadoutName(slot.loadout))}
@@ -500,12 +497,15 @@ export default function PlayersPanel({
   update,
   factionKeys,
   onPlayableFaction,
+  onEditLoadout,
 }: {
   mission: Mission;
   update: (patch: Partial<Mission>) => void;
   /** Vanilla + enabled-mod factions (filtered in page.tsx) */
   factionKeys: string[];
   onPlayableFaction: (faction: string) => void;
+  /** open this loadout on the Loadouts tab */
+  onEditLoadout: (prefab: string) => void;
 }) {
   const t = useT();
   const playable = FACTIONS[mission.playableFaction];
@@ -518,16 +518,8 @@ export default function PlayersPanel({
   const setLobby = (patch: Partial<PreGameLobby>) => update({ preGame: { ...lobby, ...patch } });
   const setGroups = (groups: MissionGroup[]) => update({ groups });
   const [picker, setPicker] = useState(false);
-  const [kit, setKit] = useState<{ prefab: string; name: string } | null>(null);
   const seats = mission.groups.reduce((n, g) => n + (g.slots?.length ?? 0), 0);
   const editedKits = new Set(Object.keys(mission.kitEdits).filter((ref) => Object.keys(mission.kitEdits[ref]).length > 0));
-  const seatsWith = (prefab: string) => mission.groups.reduce((n, g) => n + (g.slots ?? []).filter((s) => s.loadout === prefab).length, 0);
-  const setKitEdit = (prefab: string, edit: KitEdit | undefined) => {
-    const next = { ...mission.kitEdits };
-    if (edit) next[prefab] = edit;
-    else delete next[prefab];
-    update({ kitEdits: next });
-  };
 
   const addSquad = (presetId: string | null) => {
     setPicker(false);
@@ -612,7 +604,7 @@ export default function PlayersPanel({
             onChange={(next) => setGroups(mission.groups.map((x) => (x.id === next.id ? next : x)))}
             onDuplicate={() => duplicateSquad(i)}
             onDelete={() => setGroups(mission.groups.filter((x) => x.id !== g.id))}
-            onViewKit={(prefab, name) => setKit({ prefab, name })}
+            onViewKit={(prefab) => onEditLoadout(prefab)}
           />
         ))}
         {mission.groups.length < MAX_GROUPS && (
@@ -623,17 +615,6 @@ export default function PlayersPanel({
         )}
       </div>
       {picker && <PresetPicker onPick={addSquad} onClose={() => setPicker(false)} />}
-      {kit && (
-        <KitViewModal
-          faction={faction}
-          kitRef={kit.prefab}
-          kitName={kit.name}
-          seats={seatsWith(kit.prefab)}
-          edit={mission.kitEdits[kit.prefab]}
-          onEdit={(edit) => setKitEdit(kit.prefab, edit)}
-          onClose={() => setKit(null)}
-        />
-      )}
 
       <Divider />
 

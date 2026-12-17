@@ -259,14 +259,41 @@ declare module "mission-gen" {
     /** the set's arsenal weapons by weapon slot type (primary / secondary / grenade / throwable), each as the
      * engine reports it spawned on its own: what a weapon slot can take besides the weapons kits carry */
     weapons?: Record<string, KitSlotNode[]>;
+    /** the set's arsenal gear by worn slot (Hat, Jacket, Vest, Back …), each as the engine reports it
+     * spawned on its own: what a worn slot can take besides the gear kits wear */
+    gear?: Record<string, KitSlotNode[]>;
+    /** the set's pool items for the character's own equipment slots (BinocularSlot, WristwatchSlot) */
+    equipment?: Record<string, KitSlotNode[]>;
+    /** ids of the other mods whose arsenals withArsenals() merged into this file */
+    arsenals?: string[];
   };
+  /** One mod's arsenal for kits of OTHER sets (data/kits/arsenal-<mod>.json): pool = indices into items of the
+   * mod's own measured items; overrides = indices of base-game items the mod changes once it is loaded; the
+   * sections hold the mod's own pieces and the base-game pieces it builds differently. */
+  export type KitArsenalFile = {
+    version: 1;
+    set: string;
+    harvested: string;
+    classes: string[];
+    items: KitItemRecord[];
+    pool: number[];
+    overrides: number[];
+    weapons?: Record<string, KitSlotNode[]>;
+    gear?: Record<string, KitSlotNode[]>;
+    equipment?: Record<string, KitSlotNode[]>;
+  };
+  export function withArsenals(file: KitDataFile, arsenals: KitArsenalFile[]): KitDataFile;
+  export function withArsenalItems(records: KitItemRecord[], arsenals: KitArsenalFile[]): KitItemRecord[];
+  /** The edit without what the kit data cannot resolve (items of a mod that is switched off). */
+  export function pruneKitEdit(file: KitDataFile, kitRef: string, edit: KitEdit | undefined, lookup: KitLookup): KitEdit | undefined;
   /** c = loose cargo refs, s = refs held by fixed slots; an absent key keeps the game's contents.
    * Under a key "@<worn slot>" the entry is a gear swap instead: g = the gear prefab ("" = nothing),
    * from = the kit whose packing the gear arrives with. Under "#<weapon slot>" it is a weapon swap of the
-   * same shape: g = the weapon prefab ("" = nothing), from = a kit that holds it in that slot. */
+   * same shape: g = the weapon prefab ("" = nothing), from = a kit that holds it in that slot; under
+   * "%<equipment slot>" what the character's own binocular / watch slot holds. */
   export type KitContainerEdit = { c?: string[]; s?: string[]; g?: string; from?: string };
   export type KitEdit = Record<string, KitContainerEdit>;
-  export type KitContainerSlot = { name: string; types: string[] | null; prefilled: boolean; item: string | null; mode: "64" | "default" | null; group: number };
+  export type KitContainerSlot = { name: string; types: string[] | null; prefilled: boolean; item: string | null; mode: "64" | "default" | null; group: number; /** the slot storage's [volume, x, y, z, weight] limits when it enforces them (a mod's class) */ cap?: number[] | null; /** base-game slot storage: the longest side an item may have, cm */ longest?: number | null };
   export type KitContainerInfo = {
     path: string;
     wornSlot: string;
@@ -281,11 +308,16 @@ declare module "mission-gen" {
   export type KitLookup = (ref: string) => KitItemRecord | undefined;
   /** extraWeight = kg hanging on this gear besides its cargo (its pouches and what they hold) */
   export type KitContainerCheck = { container: KitContainerInfo; contents: KitContents; extraWeight: number; usedVolume: number; usedWeight: number; issues: KitIssue[]; assignment: number[] };
-  export type KitPlan = { base?: string; blank: string[]; entries: { target: string; purpose?: number; items: string[] }[]; gear?: { slot: string; prefab: string }[]; weapons?: { slot: string; prefab: string }[] };
+  export type KitPlan = { base?: string; blank: string[]; entries: { target: string; purpose?: number; items: string[] }[]; gear?: { slot: string; prefab: string }[]; weapons?: { slot: string; prefab: string }[]; equipment?: { slot: string; prefab: string }[] };
   export type KitGearSlot = { slot: string; ref: string; base: string; swapped: boolean };
   export type KitGearOption = { ref: string; from?: string; kits: number };
   export const gearKey: (slot: string) => string;
   export const weaponKey: (slot: string) => string;
+  export const equipmentKey: (slot: string) => string;
+  /** The character's own equipment slots by name (the kit prefab fills them through the slot's Prefab). */
+  export const EQUIPMENT_SLOTS: Record<string, { kind: "binoculars" | "watch" }>;
+  export function kitEquipment(file: KitDataFile, kitRef: string, edit: KitEdit | undefined): KitGearSlot[] | null;
+  export function kitEquipmentOptions(file: KitDataFile, kitRef: string): { slot: string; base: string; options: KitGearOption[] }[] | null;
   /** The character's weapon slots by attach-slot name (as the kit data names them). */
   export const WEAPON_SLOTS: Record<string, { kind: "primary" | "primary2" | "sidearm" | "grenade" | "throwable"; type: string; cls: string; guid: string }>;
   export function kitWeapons(file: KitDataFile, kitRef: string, edit: KitEdit | undefined): KitGearSlot[] | null;

@@ -150,6 +150,51 @@
    "kits": 13,
    "items": 415,
    "editable": 13
+  },
+  "tfturrets": {
+   "harvested": "2026-12-17",
+   "factions": [],
+   "kits": 0,
+   "items": 433,
+   "editable": 0
+  }
+ },
+ "arsenals": {
+  "rhs": {
+   "file": "arsenal-rhs.json",
+   "harvested": "2026-12-17",
+   "items": 1523,
+   "weapons": 329,
+   "gear": 685,
+   "equipment": 11,
+   "overrides": 44
+  },
+  "uk": {
+   "file": "arsenal-uk.json",
+   "harvested": "2026-12-17",
+   "items": 203,
+   "weapons": 53,
+   "gear": 75,
+   "equipment": 2,
+   "overrides": 0
+  },
+  "bundeswehr": {
+   "file": "arsenal-bundeswehr.json",
+   "harvested": "2026-12-17",
+   "items": 215,
+   "weapons": 32,
+   "gear": 65,
+   "equipment": 0,
+   "overrides": 0
+  },
+  "tfturrets": {
+   "file": "arsenal-tfturrets.json",
+   "harvested": "2026-12-17",
+   "items": 18,
+   "weapons": 0,
+   "gear": 11,
+   "equipment": 0,
+   "overrides": 0
   }
  }
 }

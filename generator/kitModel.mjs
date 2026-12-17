@@ -24,11 +24,14 @@
 // keeps what the game gives it.
 //
 // Worn gear (stage 3): { ["@" + wornSlot]: { g: gearRef | "", from?: kitRef } }
-// puts another kit's gear into that slot ("" = nothing). The replacement is
-// always a piece some kit of the SAME data file wears in the SAME slot, and its
-// whole subtree (pouches, slots, pre-fills, shipped contents) is taken from that
-// donor kit as the engine reported it — so every rule above keeps working on
-// engine-observed data, and the donor's packing is the swapped gear's baseline.
+// puts another piece of gear into that slot ("" = nothing). The replacement is
+// a piece some kit of the SAME data file wears in the SAME slot — its whole
+// subtree (pouches, slots, pre-fills, shipped contents) is taken from that
+// donor kit as the engine reported it, so the donor's packing is the swapped
+// gear's baseline — or one of the set's arsenal pieces for that slot
+// (file.gear, each measured by the engine on its own: it arrives with what its
+// own prefab puts in it and nothing else). Either way every rule above keeps
+// working on engine-observed data.
 // Container edits are keyed by path, so the ones written for the old gear simply
 // stop applying (and apply again when the gear is swapped back).
 //
@@ -49,7 +52,10 @@ const KNOWN_SLOTS = /^(SCR|RHS)_EquipmentStorageComponent$/; // classes the engi
 const PARTS = /NodeStorageComponent$/;
 const WORN = /^SCR_CharacterInventoryStorageComponent$/;
 const WEAPONS = /^EquipedWeaponStorageComponent$/;
+const EQUIPMENT = /^SCR_EquipmentStorageComponent$/; // on the character itself: binoculars, watch
 const fileOf = (ref) => String(ref).split("/").pop();
+// what the engine identifies a resource by: its GUID (the path is only a label, and mods spell it differently)
+const resourceId = (ref) => (/^\{[0-9A-Fa-f]{16}\}/.test(ref) ? ref.slice(0, 18).toUpperCase() : ref);
 // The engine does not book one fixed volume per item: an item sized by its dimensions (SizeSetupStrategy
 // Size) is booked at either its raw declared/default volume or the product of its dimensions when a
 // character spawns — the same patch took 1 cm3 in one jacket and 100 cm3 in another. So the model counts
@@ -72,12 +78,23 @@ export const WEAPON_SLOTS = {
   "416B67397BB4F7EE": { kind: "grenade", type: "grenade", cls: "CharacterGrenadeSlotComponent", guid: "520EA1D2F659CE6E" },
   throwable: { kind: "throwable", type: "throwable", cls: "CharacterGrenadeSlotComponent", guid: "5A6CDA0CCF43068E" },
 };
+export const equipmentKey = (slot) => "%" + slot;
+// The character's own equipment slots: the kit prefab fills them through the slot's own Prefab (so they
+// are no inventory entries and survive the blanking), and an edited kit overrides that Prefab by slot
+// name. Both sit in the SCR_EquipmentStorageComponent {56B49DA9722B635D} nested in Character_Base's
+// SCR_CharacterInventoryStorageComponent {520EA1D2DB118DAC}; every harvested kit has exactly these two
+// (British kits add an always-empty RadioSlot, which is left alone).
+export const EQUIPMENT_SLOTS = { BinocularSlot: { kind: "binoculars" }, WristwatchSlot: { kind: "watch" } };
+export const EQUIPMENT_STORAGE = { parentCls: "SCR_CharacterInventoryStorageComponent", parentGuid: "520EA1D2DB118DAC", cls: "SCR_EquipmentStorageComponent", guid: "56B49DA9722B635D", slotCls: "SCR_EquipmentStorageSlot" };
 // Slot families an edit can swap. group(slot) = the pool a slot draws from (null = not swappable): a worn
-// slot only takes what kits wear in that very slot, a weapon slot anything of its slot type. extra = pieces
-// no kit holds (arsenal weapons); empty = "nothing" is offered even when no kit leaves the slot empty.
+// slot takes gear made for that very slot, a weapon slot anything of its slot type. extra = pieces no kit
+// holds (the set's arsenal weapons and gear); empty = "nothing" is offered even when no kit leaves the
+// slot empty (true for both since 2026-12-17: the editor does not decide that a soldier needs trousers).
 const FAMILIES = {
-  "@": { re: WORN, group: (slot) => slot, extra: () => [], empty: false },
+  "@": { re: WORN, group: (slot) => slot, extra: (file, group) => file.gear?.[group] ?? [], empty: true },
   "#": { re: WEAPONS, group: (slot) => WEAPON_SLOTS[slot]?.type ?? null, extra: (file, group) => file.weapons?.[group] ?? [], empty: true },
+  // an equipment slot takes what kits hold in the slot of that name, or a pool item of a type the slot allows
+  "%": { re: EQUIPMENT, group: (slot) => (EQUIPMENT_SLOTS[slot] ? slot : null), extra: (file, group) => file.equipment?.[group] ?? [], empty: true },
 };
 const familyOf = (key) => FAMILIES[key[0]] ?? null;
 const heldSlots = (file, root, re) => (root.s ?? []).filter((st) => re.test(file.classes[st.c] ?? "")).flatMap((st) => st.n);
@@ -107,6 +124,83 @@ function catalogOf(file, prefix) {
 
 /** The kit's tree with the edit's gear and weapon swaps applied (the tree itself when there are none).
  * A swap that cannot be resolved against the data (unknown slot, a piece the data does not know) is ignored. */
+/** A faction's kit data with the arsenals of other mods added: the mods ticked on the Mission tab whose items
+ * the kit's own harvest run never saw. An arsenal file (written by the harvest tool, one per mod with an item
+ * pool) carries the mod's own weapons, worn gear and equipment-slot items as the engine measured them alone,
+ * plus what the mod CHANGES in the base game once it is loaded: `overrides` = item records that differ (RHS
+ * re-types 43 vanilla magazines, pistols and 40 mm rounds) and, in the sections, vanilla pieces whose make-up
+ * differs (8 vanilla rifles get other parts under RHS). A ticked mod counts as loaded: its overrides replace
+ * the kit set's records, also on the weapons the kits already hold. Returns the file itself when there is
+ * nothing to add, else a new object (cache it: the option tables are memoised per file object). */
+export function withArsenals(file, arsenals) {
+  if (!file || !arsenals?.length) return file;
+  const out = { ...file, classes: [...file.classes], items: [...file.items], arsenals: arsenals.map((a) => a.set) };
+  // items are matched by GUID: a mod that overrides a base-game prefab can spell its path differently (RHS has
+  // the vanilla RPG-7 with sight as "…_pgo7.et"), and the engine goes by the GUID. The file's own spelling stays.
+  const itemAt = new Map(out.items.map((it, i) => [resourceId(it.r), i]));
+  const changedWeapons = new Map(); // ref of a base-game weapon the mod builds differently → its node
+  for (const a of arsenals) {
+    const overrides = new Set(a.overrides ?? []); const own = new Set(a.pool ?? []);
+    const cls = a.classes.map((c) => { let i = out.classes.indexOf(c); if (i < 0) { i = out.classes.length; out.classes.push(c); } return i; });
+    const itm = a.items.map((it, n) => { let i = itemAt.get(resourceId(it.r)); if (i === undefined) { i = out.items.length; out.items.push(it); itemAt.set(resourceId(it.r), i); } else if (overrides.has(n)) out.items[i] = { ...it, r: out.items[i].r }; return i; });
+    const remap = (node) => { const next = { ...node }; if (node.i !== undefined) next.i = itm[node.i]; if (node.s) next.s = node.s.map((st) => ({ ...st, c: cls[st.c], n: st.n.map(remap) })); return next; };
+    for (const name of ["weapons", "gear", "equipment"]) {
+      if (!a[name]) continue;
+      out[name] = { ...(out[name] ?? {}) };
+      for (const [group, nodes] of Object.entries(a[name])) {
+        const list = [...(out[name][group] ?? [])]; const at = new Map(list.map((x, i) => [resourceId(out.items[x.i].r), i]));
+        for (const node of nodes) {
+          const ref = resourceId(a.items[node.i].r); const next = remap(node);
+          if (at.has(ref)) list[at.get(ref)] = next; else { at.set(ref, list.length); list.push(next); }
+          if (name === "weapons" && !own.has(node.i)) changedWeapons.set(ref, next);
+        }
+        out[name][group] = list;
+      }
+    }
+  }
+  if (changedWeapons.size) {
+    out.kits = Object.fromEntries(Object.entries(file.kits).map(([ref, root]) => {
+      let touched = false;
+      const s = (root.s ?? []).map((st) => {
+        if (!WEAPONS.test(out.classes[st.c] ?? "")) return st;
+        const n = st.n.map((x) => { const o = x.i !== undefined ? changedWeapons.get(resourceId(out.items[x.i].r)) : null; if (!o) return x; touched = true; const next = { ...x, i: o.i }; if (o.s) next.s = o.s; else delete next.s; return next; });
+        return { ...st, n };
+      });
+      return [ref, touched ? { ...root, s } : root];
+    }));
+  }
+  return out;
+}
+/** The flat list of measured items the editor adds from, for a kit set plus the arsenals of other enabled
+ * mods: each mod's own items appended, and the records a mod changes replaced (see withArsenals). */
+export function withArsenalItems(records, arsenals) {
+  if (!arsenals?.length) return records;
+  const out = [...records]; const at = new Map(out.map((it, i) => [resourceId(it.r), i]));
+  for (const a of arsenals) {
+    for (const n of a.overrides ?? []) { const it = a.items[n]; const i = at.get(resourceId(it.r)); if (i !== undefined) out[i] = { ...it, r: out[i].r }; }
+    for (const n of a.pool ?? []) { const it = a.items[n]; if (!at.has(resourceId(it.r))) { at.set(resourceId(it.r), out.length); out.push(it); } }
+  }
+  return out;
+}
+/** An edit without what the kit data cannot resolve: items no table knows and swaps to a piece no slot
+ * offers. That is what is left of an edit when the mod its items came from is switched off (or dropped an
+ * item in an update). Returns the edit itself when nothing had to go. */
+export function pruneKitEdit(file, kitRef, edit, lookup) {
+  if (!edit || !file?.kits?.[kitRef]) return edit;
+  let out = edit; const drop = (key) => { if (out === edit) out = { ...edit }; delete out[key]; };
+  for (const [key, v] of Object.entries(edit)) {
+    const family = familyOf(key);
+    if (family) {
+      const group = family.group(key.slice(1));
+      if (!v || typeof v.g !== "string" || group === null || !catalogOf(file, key[0]).get(group)?.has(v.g)) drop(key);
+      continue;
+    }
+    if (!v) continue;
+    const c = v.c?.filter((r) => lookup(r)), s = v.s?.filter((r) => lookup(r));
+    if ((c && c.length !== v.c.length) || (s && s.length !== v.s.length)) { if (out === edit) out = { ...edit }; out[key] = { ...(c ? { c } : {}), ...(s ? { s } : {}) }; }
+  }
+  return out;
+}
 export function resolveKit(file, kitRef, edit) {
   const root = file?.kits?.[kitRef];
   if (!root) return null;
@@ -147,6 +241,8 @@ function slotsAfter(file, kitRef, edit, prefix) {
 export const kitGear = (file, kitRef, edit) => slotsAfter(file, kitRef, edit, "@");
 /** Weapon slots of the kit after the edit, same shape. */
 export const kitWeapons = (file, kitRef, edit) => slotsAfter(file, kitRef, edit, "#");
+/** The character's own equipment slots (binoculars, watch) after the edit, same shape. */
+export const kitEquipment = (file, kitRef, edit) => slotsAfter(file, kitRef, edit, "%");
 
 function slotOptions(file, kitRef, prefix) {
   const root = file?.kits?.[kitRef];
@@ -157,12 +253,29 @@ function slotOptions(file, kitRef, prefix) {
     .map((x) => ({ slot: x.k ?? "", base: heldRef(file, x), options: [...(catalog.get(family.group(x.k ?? ""))?.values() ?? [])].map(({ ref, from, kits }) => ({ ref, ...(from ? { from } : {}), kits })) }));
 }
 /** What each worn slot can be swapped to: every distinct piece some kit of this file wears in that slot
- * (from = the first kit wearing it, whose packing the piece arrives with), plus "" when a kit leaves the
- * slot empty. → [{ slot, base, options: [{ ref, from, kits }] }], options in first-seen order. */
+ * (from = the first kit wearing it, whose packing the piece arrives with; kits = how many wear it), then
+ * the set's arsenal pieces for that slot (kits 0, no from: the piece as it is on its own), plus "" when a
+ * kit leaves the slot empty. → [{ slot, base, options: [{ ref, from, kits }] }]. */
 export const kitGearOptions = (file, kitRef) => slotOptions(file, kitRef, "@");
 /** What each weapon slot can be swapped to: every weapon of the slot's type — those kits of this file hold
  * (kits = how many), then the set's arsenal weapons (kits 0, no from) — plus "". Same shape. */
 export const kitWeaponOptions = (file, kitRef) => slotOptions(file, kitRef, "#");
+/** What each of the character's equipment slots can hold: what kits of this file hold there, then the set's
+ * pool items of a type the slot allows, plus "". Same shape. */
+export const kitEquipmentOptions = (file, kitRef) => slotOptions(file, kitRef, "%");
+
+const slotNameIndex = new WeakMap();
+/** slot name → the item types slots of that name accept anywhere in the file (kits, arsenal gear). */
+function slotNameTypes(file) {
+  let index = slotNameIndex.get(file);
+  if (index) return index;
+  index = new Map();
+  const visit = (node) => { for (const st of node.s ?? []) for (const x of st.n) { if (x.k && x.f?.length) { if (!index.has(x.k)) index.set(x.k, new Set()); for (const t of x.f) index.get(x.k).add(t); } if (x.i !== undefined) visit(x); } };
+  for (const root of Object.values(file.kits ?? {})) visit(root);
+  for (const list of [...Object.values(file.gear ?? {}), ...Object.values(file.weapons ?? {})]) for (const node of list) visit(node);
+  slotNameIndex.set(file, index);
+  return index;
+}
 
 /** Editable containers of a kit in tree order, or null for an unknown kit.
  * path = the TargetStorage slot path the engine addresses the container by.
@@ -190,7 +303,22 @@ export function kitContainers(file, kitRef, edit) {
     let diverted = null;
     for (const st of storages) {
       const c = cls(st);
-      if (CARGO.test(c) || SLOTS.test(c) || PARTS.test(c) || !(st.p & 1)) continue;
+      if (CARGO.test(c) || PARTS.test(c) || !(st.p & 1)) continue;
+      if (SLOTS.test(c)) {
+        // The same competition from an ordinary equipment-slot storage that answers plain deposits and sits
+        // next to a bag (the three tanker suits' flashlight slot, purpose 1): a flashlight added to the
+        // suit's pocket ended up in that slot. The slot's types are closed to the cargo like above. One of
+        // the three reports no type filter, yet 29 additions of other types went into its pocket in the
+        // engine runs, so an unfiltered slot takes the types its NAME has elsewhere in the data
+        // (FlashlightSlot → FLASHLIGHT); only a name nothing explains closes the cargo altogether.
+        if (!bagSt) continue;
+        for (const x of st.n) {
+          if (x.pf) continue;
+          const types = x.f?.length ? x.f : [...(slotNameTypes(file).get(x.k ?? "") ?? [])];
+          (diverted ??= []).push(...(types.length ? types : ["*"]));
+        }
+        continue;
+      }
       diverted ??= [];
       for (const x of st.n) { if (x.f?.length) diverted.push(...x.f); else diverted.push("*"); }
     }
@@ -222,6 +350,17 @@ export function kitContainers(file, kitRef, edit) {
           name: x.k ?? "",
           types: x.f ? (x.f.length || known ? x.f : null) : x.k ? null : [], // null = filter unknown
           group,
+          // A mod's slot storage holds an item only within its own volume and size limits: RHS radio pouches
+          // (600 cm³, 10 cm) refused the British manpack radios (5-10 l, type RADIO like the handhelds) in
+          // 182 of 182 cross-mod cases. Inside one mod the type filter had always excluded such items (RHS
+          // re-types its own manpack radios), so the limit never showed. Every item the kits ship in RHS and
+          // Bundeswehr slot storages is within the limits. The base game's class is looser: its volume is
+          // just the product of its dimensions and is not enforced (a 100 cm³ bayonet ships in a 73 cm³
+          // scabbard, a 150 cm³ flashlight in a slot of volume 1), but its LONGEST side is: a Ratnik radio
+          // pouch of that class (9.9 cm) refused the same British radios (15 and 25 cm) in 3 of 3 cases,
+          // while the 10 cm bayonet sits in the 1.7 × 3 × 13.8 cm scabbard.
+          cap: /^SCR_/.test(cls(st)) ? null : st.cap,
+          longest: /^SCR_/.test(cls(st)) ? Math.max(...st.cap.slice(1, 4)) : null,
           prefilled: !!x.pf,
           item: x.i !== undefined ? file.items[x.i].r : null,
           mode: shadowed && x.i === undefined ? null : mode,
@@ -257,7 +396,7 @@ export function effectiveContents(container, edit) {
 export function isNoopKitEdit(file, kitRef, edit) {
   const gear = kitGear(file, kitRef, edit);
   if (!gear) return true;
-  return gear.every((g) => !g.swapped) && kitWeapons(file, kitRef, edit).every((w) => !w.swapped) && isNoopEdit(kitContainers(file, kitRef, edit), edit);
+  return gear.every((g) => !g.swapped) && kitWeapons(file, kitRef, edit).every((w) => !w.swapped) && kitEquipment(file, kitRef, edit).every((x) => !x.swapped) && isNoopEdit(kitContainers(file, kitRef, edit), edit);
 }
 
 /** True when the edit changes no container's contents (so it can be dropped from the mission). */
@@ -288,6 +427,11 @@ export function slotAccepts(container, slot, item, ref) {
   if (slot.prefilled || !slot.mode) return false;
   if (slot.types === null) return baselineContents(container).s.includes(ref); // unknown filter: only what the game put there
   if (slot.types.length && !slot.types.includes(item.t || "NONE")) return false;
+  if ((slot.cap || slot.longest) && !baselineContents(container).s.includes(ref)) {
+    if (slot.cap && slot.cap[0] > 1 && volumeOf(item) > slot.cap[0] + 1e-3) return false;
+    if (slot.cap && !dimsFit(item, slot.cap.slice(1, 4))) return false;
+    if (slot.longest > 0 && Math.max(0, ...(item.d ?? []), ...(item.cd ?? [])) > slot.longest + 1e-3) return false;
+  }
   // slot storage next to a cargo storage smaller than the item rejects it (capacity 0 = no such check)
   if (container.nestCap !== null && container.nestCap > 0 && Math.max(0, item.v) > container.nestCap + 1e-3) return false;
   return true;
@@ -415,7 +559,9 @@ export function kitEmission(file, kitRef, edit, lookup) {
   const gear = kitGear(file, kitRef, edit).filter((g) => g.swapped).map((g) => ({ slot: g.slot, prefab: g.ref }));
   // weapons = the weapon slots the edit changes, by slot name (the generator knows each slot's component)
   const weapons = kitWeapons(file, kitRef, edit).filter((w) => w.swapped).map((w) => ({ slot: w.slot, prefab: w.ref }));
-  return { blank: [...(file.kits[kitRef].e ?? [])], entries, ...(gear.length ? { gear } : {}), ...(weapons.length ? { weapons } : {}) };
+  // equipment = the character's own equipment slots the edit changes, by slot name
+  const equipment = kitEquipment(file, kitRef, edit).filter((x) => x.swapped).map((x) => ({ slot: x.slot, prefab: x.ref }));
+  return { blank: [...(file.kits[kitRef].e ?? [])], entries, ...(gear.length ? { gear } : {}), ...(weapons.length ? { weapons } : {}), ...(equipment.length ? { equipment } : {}) };
 }
 
 /** Expected contents per container path after the edit — what the engine should
