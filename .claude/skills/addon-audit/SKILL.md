@@ -224,6 +224,8 @@ them only if the evidence CHANGES:
   `{9BD71AF57C0490C5}` (catalog + the mod's showcase Objects.layer, both Workbench-written)
   is the plain launcher. Same shape for the two PzF3 round magazines (the `_Extended` mags own
   the "weaker alternate" GUIDs). Re-check only if the diff shows the PzF3 prefabs changing.
+  Since Bundeswehr 0.3.0 (2026-12-17) the tool grades all three refs `OK` and lists the stale GUID as a
+  weaker alternate, so `check bundeswehr` is fully clean; a REGENERATED line here would be new.
 - **SFS US — 1 NOT_FOUND** (`Milsim_Radios/TUO-HH-163-HP.et`): a dependency-mod item baked
   into the SFS arsenal; the 22-addon SFS dep closure is not in the audit set (and the packs
   are blocked under Reforger 1.8 anyway — see CLAUDE.md "SFS dep-mod thumbnails PARKED").

@@ -1,5 +1,7 @@
 // Bundeswehr Mod — mod content registry (harvested 2026-09-15, mod v0.2.0).
-// Audited against v0.2.1 on 2026-12-17: every ref below still resolves, nothing changed here.
+// Audited against v0.2.1 and v0.3.0 on 2026-12-17: every ref below still resolves, nothing changed here.
+// 0.3.0 ships armed Dingos (FLW 200 M2 / GMW), the GTK Boxer and a Crewman character; none is
+// registered yet (GUIDs in input/bundeswehr-harvest.md).
 //
 // Every GUID here is ground-truthed from inline `{GUID}path` references in the
 // unpacked dump (D:\VSCode_dev\arma-reforger\reference\Bundeswehr Mod):

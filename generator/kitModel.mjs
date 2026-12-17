@@ -14,7 +14,10 @@
 //  - a slot storage sitting next to a cargo storage that is smaller than the
 //    item rejects it (ALICE vest root canteen slots);
 //  - entries reach a container only by its exact slot path — no descent into
-//    pouches, no fallback.
+//    pouches, no fallback;
+//  - a storage of a class this model does not edit that answers plain deposits
+//    can take an item meant for the gear's cargo (Bundeswehr 0.3.0 patch slots),
+//    so the types its slots accept are never added to that cargo.
 //
 // A kit edit is sparse: { [containerPath]: { c?: refs[], s?: refs[] } } — c =
 // loose cargo, s = items held by fixed slots. A container that is not listed
@@ -51,8 +54,22 @@ export function kitContainers(file, kitRef) {
     // fixed = cargo the gear's own prefab puts there (a rocket rucksack's two rounds): it survives the
     // blanking of the character's entries, so it can be neither removed nor replaced and always takes its space
     const cargoRefs = (pre) => bagSt.n.filter((x) => x.i !== undefined && !!x.pf === pre).map((x) => file.items[x.i].r);
+    // A storage outside the cargo / equipment-slot / node families that also answers plain deposits
+    // (purpose bit 1) competes with the cargo for an entry aimed at the gear: Bundeswehr 0.3.0's
+    // BWAR_PatchStorageComponent on the combat shirts (purpose 1 and 65) put 8 of 21 patches meant for the
+    // shirt's pocket onto its sleeve slots, with no pattern the list order explains. The types such a
+    // storage's slots accept are therefore never ADDED to that cargo (what the game ships there stays
+    // valid); a slot without a type filter accepts anything, so it closes the cargo to every addition.
+    // The same class with purpose 64 (the short jackets) left 46 of 46 patches in the cargo.
+    let diverted = null;
+    for (const st of storages) {
+      const c = cls(st);
+      if (CARGO.test(c) || SLOTS.test(c) || PARTS.test(c) || !(st.p & 1)) continue;
+      diverted ??= [];
+      for (const x of st.n) { if (x.f?.length) diverted.push(...x.f); else diverted.push("*"); }
+    }
     const bag = bagSt
-      ? { volume: bagSt.cap[0], dims: bagSt.cap.slice(1, 4), weight: bagSt.cap[4], items: cargoRefs(false), fixed: cargoRefs(true) }
+      ? { volume: bagSt.cap[0], dims: bagSt.cap.slice(1, 4), weight: bagSt.cap[4], items: cargoRefs(false), fixed: cargoRefs(true), ...(diverted ? { diverted: [...new Set(diverted)] } : {}) }
       : null;
     // cargo sitting in a storage entries cannot address (never seen so far)
     const stray = cargoSt.filter((st) => st !== bagSt).flatMap((st) => st.n.filter((x) => x.i !== undefined).map((x) => file.items[x.i].r));
@@ -174,18 +191,23 @@ function assignSlots(container, refs, lookup) {
  * extraWeight = what else hangs on this gear (kg): the engine's weight limit counts everything inside the
  * entity — its cargo, the items in its own slots, and its pouches with their contents (checkKit passes
  * the pouches' share; the slots are counted here).
- * issues: [{ kind: "unknown"|"no-cargo"|"too-big"|"volume"|"weight"|"no-slot"|"stray", ref? }] */
+ * issues: [{ kind: "unknown"|"no-cargo"|"too-big"|"diverted"|"volume"|"weight"|"no-slot"|"stray", ref? }] */
 export function checkContainer(container, contents, lookup, extraWeight = 0) {
   const issues = [];
   let usedVolume = 0, usedWeight = 0;
   // What the game itself put there, or any part of it, always fits: the engine placed the whole set, and
   // the cautious numbers above must not turn a shipped pouch into an error.
   const proven = isSubMultiset(contents.c, container.bag ? container.bag.items : []);
+  // items beyond what the game ships in this cargo: only those can be taken by a competing storage
+  const shipped = container.bag ? [...container.bag.items] : [];
   for (const ref of contents.c) {
     const item = lookup(ref);
     if (!item) { issues.push({ kind: "unknown", ref }); continue; }
     if (!container.bag) { issues.push({ kind: "no-cargo", ref }); continue; }
     if (!proven && !dimsFit(item, container.bag.dims)) issues.push({ kind: "too-big", ref });
+    const at = shipped.indexOf(ref);
+    if (at >= 0) shipped.splice(at, 1);
+    else if (container.bag.diverted && (container.bag.diverted.includes("*") || container.bag.diverted.includes(item.t || "NONE"))) issues.push({ kind: "diverted", ref });
     usedVolume += volumeOf(item);
     usedWeight += weightOf(item);
   }

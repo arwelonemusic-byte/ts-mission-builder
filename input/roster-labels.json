@@ -22664,6 +22664,33 @@
    "faction": "BWAR",
    "setKey": "Flecktarn",
    "subfaction": "Flecktarn",
+   "label": "Crewman",
+   "labelRu": "Член экипажа",
+   "labelSource": "stem",
+   "stems": [
+    "Crewman"
+   ],
+   "gameNames": [
+    "Vehicle Crewman"
+   ],
+   "gameNamesRu": [],
+   "variants": [
+    {
+     "file": "BWAR_Character_Crewman.et",
+     "ref": "{F75723B07DC7667B}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_Crewman.et",
+     "weapons": [
+      "BWAR_Handgun_P8A1",
+      "BWAR_Rifle_G36A3_ZO4x30"
+     ],
+     "status": "OK",
+     "cataloged": true
+    }
+   ]
+  },
+  {
+   "faction": "BWAR",
+   "setKey": "Flecktarn",
+   "subfaction": "Flecktarn",
    "label": "Engineer",
    "labelRu": "Инженер",
    "labelSource": "stem",
@@ -34640,6 +34667,11 @@
    "faction": "Ses_ChDKZ",
    "file": "Character_ChDKZ_Unarmed_5.et",
    "reason": "unarmed"
+  },
+  {
+   "faction": "BWAR",
+   "file": "BWAR_Character_Crewman_3FT.et",
+   "reason": "no GUID source"
   },
   {
    "faction": "KONNI",

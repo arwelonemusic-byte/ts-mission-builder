@@ -263,13 +263,13 @@ declare module "mission-gen" {
     path: string;
     wornSlot: string;
     item: string;
-    bag: { volume: number; dims: number[]; weight: number; items: string[]; fixed: string[] } | null;
+    bag: { volume: number; dims: number[]; weight: number; items: string[]; fixed: string[]; /** item types a competing storage on the gear takes ("*" = any): never added to this cargo */ diverted?: string[] } | null;
     slots: KitContainerSlot[];
     nestCap: number | null;
     stray: string[];
   };
   export type KitContents = { c: string[]; s: string[] };
-  export type KitIssue = { kind: "unknown" | "no-cargo" | "too-big" | "volume" | "weight" | "no-slot" | "stray"; ref?: string };
+  export type KitIssue = { kind: "unknown" | "no-cargo" | "too-big" | "diverted" | "volume" | "weight" | "no-slot" | "stray"; ref?: string };
   export type KitLookup = (ref: string) => KitItemRecord | undefined;
   /** extraWeight = kg hanging on this gear besides its cargo (its pouches and what they hold) */
   export type KitContainerCheck = { container: KitContainerInfo; contents: KitContents; extraWeight: number; usedVolume: number; usedWeight: number; issues: KitIssue[]; assignment: number[] };
