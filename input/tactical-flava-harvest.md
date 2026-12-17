@@ -234,18 +234,45 @@ entries have the MODS shape without `factions`.
     names; adding the AGS kit puts 3 refs in the crate.
   - A save with the items but the mod off → mod re-enabled on load;
     unticking the mod strips the items.
-- **Workbench: NOT RUN.** The user held it off; another session had
-  Workbench open. Pending checks with temporary junctions (`audit.mjs
-  junction tftigr` / `tfturrets`, then `--remove`):
-  - Core + TIGR load log, including the expected "Unknown class
-    TF_CharacterWeaponRegisterComponent".
-  - Whether the vanilla UAZ-469 PKM resolves to TF's `MG_PKM_mounted` copy
-    (inspect an instance).
+- **Workbench-validated 2026-12-17** with temporary junctions
+  (`audit.mjs junction tftigr` / `tfturrets`, all removed afterwards).
+  - **`--tigr`** (TS_WebSpikeTIGR): mounts `TF_Tigr` + `TF_Core` only
+    (Turrets correctly not loaded). World loaded in 271 ms; **0 errors on
+    our resources**. Noise:
+    - 325 `Wrong GUID/name … m_sEntityPrefab` lines. These are Core's
+      catalogs pointing at BM-21 / Weapons / Clothes / 2B9 / Turrets /
+      HMMWV / M-ATV items that aren't loaded (none of them a TIGR ref).
+    - `Unknown class 'TF_CharacterWeaponRegisterComponent'` (Core's
+      Character_Base override).
+    - Arbalet-DM RWS: `Unknown keyword/data 'TurretInitStabilization'` /
+      `'TurretEnabledStabilization'`. These are TF stabilisation keys the
+      1.9 engine doesn't know, so the RWS stabilisation is likely dead.
+    - "Loading incompatible ammo in barrel 0–3" on
+      `Weapon_TigrSmokeLauncher` / `Weapon_RwsSmokeLauncher`.
+    - `Can't remap … display.xob material 'ArbaletDM_Screen'`.
+    - 3 Core duplicate-GUID particle warnings.
+  - **`--tfturrets`** (TS_WebSpikeTFTurrets): mounts `TF_Turrets` +
+    `TF_Core` only. World loaded in 265 ms; **0 errors on our resources**.
+    321 dangling-catalog lines, none of them a pool item: the 13
+    Turrets-owned items that errored in the TIGR-only run now resolve, and
+    the 5 Core-owned ones (AGS-17/KORD boxes, PAG-17, TOW missile) resolve
+    in both runs.
+  - **Vanilla UAZ-469 PKM placed in the editor**: its component list
+    includes TF's `TF_RadarSignalComponent`, so the Vehicle_Base override
+    is live. Which file the vanilla `MG_PKM_mounted` GUID and the UAZ
+    animation sets resolve to (vanilla or TF's same-path copy) is not
+    visible through the editor API (`getInfo`/`getGuid` only see project
+    resources). The resource DB keys each entry to its own package (Core's
+    duplicate-GUID warnings name `$TF_Core:` paths), which suggests GUID
+    lookups still hit the vanilla files; confirm in Play.
 - **Playtest gates**:
-  - AI gunners on the TIGR pintles / Arbalet RWS.
+  - AI gunners on the TIGR pintles / Arbalet RWS (RWS stabilisation keys
+    are dead under 1.9).
   - Crew fill with the driver's auto-connected smoke turret.
   - AGS-17 / KORD / Kornet / TOW assembled from crate parts, and stowing
     them in a vehicle.
   - Kornet/TOW scripted guidance in player hands.
-  - Vanilla UAZ-469 animations + mounted PKM with TF loaded.
+  - Vanilla UAZ-469 with TF loaded: the gunner's PKM magazine (vanilla
+    100-round box vs TF's 250-round) and the driver get-in / engine-start
+    animations.
   - Nobody on the TS server is on the block list.
