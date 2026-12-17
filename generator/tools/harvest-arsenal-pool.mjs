@@ -1,6 +1,6 @@
 // Harvest arsenal item pools (Arsenal Builder browse lists) from unpacked game
 // and mod data. Run manually after a re-extraction:
-//   node generator/tools/harvest-arsenal-pool.mjs [--only vanilla,uk,rhs-afrf,rhs-usaf,rhs-ion,bundeswehr]
+//   node generator/tools/harvest-arsenal-pool.mjs [--only vanilla,uk,rhs-afrf,rhs-usaf,rhs-ion,bundeswehr,tf-turrets]
 //
 // Per source: EntityCatalog .confs decide WHAT exists (catalog-driven rule —
 // never folder-scan); display names resolve through the prefab .et inheritance
@@ -15,6 +15,17 @@ const REF = "D:/VSCode_dev/arma-reforger/reference/ReforgerData";
 const BF = "D:/VSCode_dev/arma-reforger/reference/British Forces";
 const RHS = "D:/VSCode_dev/arma-reforger/reference/RHS Status Quo";
 const BW = "D:/VSCode_dev/arma-reforger/reference/Bundeswehr Mod";
+const TF_CORE = "D:/VSCode_dev/arma-reforger/reference/Tactical Flava - Core";
+const TF_TURRETS = "D:/VSCode_dev/arma-reforger/reference/Tactical Flava - Turrets";
+// TF Core-owned items that belong to the Turrets pool (their prefabs ship in
+// Core, the turrets that use them in the Turrets module).
+const TF_CORE_TURRET_ITEMS = new Set([
+  "{1085CCC052C7F50D}Prefabs/Weapons/Magazines/AGS-17/Magazine_30mm_AGS17_29rnd_VOG17M.et",
+  "{6D518F289805B8A1}Prefabs/Weapons/Magazines/NSV/Box_127x108_KORD_50rnd_4AP_1APIT.et",
+  "{44061BF1CB0C78C9}Prefabs/Weapons/Magazines/NSV/Box_127x108_KORD_150rnd_4AP_1APIT.et",
+  "{B623482E2704B69B}Prefabs/Weapons/Attachments/Optics/Optic_PAG17/Optic_PAG17.et",
+  "{DE25A434026D99AC}Prefabs/Weapons/Tripods/BGM71TOW/Part_BGM-71D_Launcher.et",
+]);
 
 // Aircraft/vehicle pylon+ammo items (rocket pods, heli rockets, vehicle ammo
 // boxes): the arsenal crate UI never displays them and they're useless as
@@ -107,6 +118,17 @@ const NAME_OVERRIDES = {
   "{AC5305D78C0B4D57}Prefabs/Items/Equipment/Accessoires/BWAR_Pouches_Magazine_G36_3_3FT.et": { name: "Magazine Pouch G36 (3, 3FT)", nameRu: "Подсумок G36 (3, 3FT)" },
   "{7BA6D0617F64EFB9}Prefabs/Items/Equipment/Accessoires/BWAR_Pouches_Magazine_MP7.et": { name: "Magazine Pouch MP7", nameRu: "Подсумок MP7" },
   "{DD6F38ADCCFD3CF2}Prefabs/Items/Equipment/Accessoires/BWAR_Pouches_Magazine_MP7_3FT.et": { name: "Magazine Pouch MP7 (3FT)", nameRu: "Подсумок MP7 (3FT)" },
+  // Tactical Flava Turrets (2026-12-17): bare generic names next to vanilla
+  // twins ("Tripod", "6T7 Tripod" = the vanilla NSV tripod's name) and the
+  // TOW kit's acronyms (string-table descriptions: LBB = "ITAS external
+  // battery box", FCS = "the guidance unit"). The TOW missile tube's
+  // ItemDisplayName is the literal "TOW-2A RF", but a nested ammo-type block
+  // carries "#TF-Weapon-ATGM_AP" first, so the key lookup resolves "AP".
+  "{A3C6331E6B142F34}Prefabs/Items/Equipment/Tripods/6G10/Part_6G10_Tripod.et": { name: "6G10 Tripod (AGS-17)", nameRu: "Станок 6Г10 (АГС-17)" },
+  "{A91385D8F4EC7844}Prefabs/Items/Equipment/Tripods/6T7/Part_NSV_Tripod_TF.et": { name: "6T7 Tripod (KORD)", nameRu: "Тренога 6T7 (КОРД)" },
+  "{E850E811DBCFB9EE}Prefabs/Weapons/Tripods/BGM71TOW/Part_4_BGM-71D_FCS.et": { name: "TOW Battery Box (LBB)", nameRu: "Аккумуляторный блок TOW (LBB)" },
+  "{1B3C0AA21203A575}Prefabs/Weapons/Tripods/BGM71TOW/tow_FCS_battery.et": { name: "TOW Guidance Unit (FCS)", nameRu: "Блок наведения TOW (FCS)" },
+  "{DE25A434026D99AC}Prefabs/Weapons/Tripods/BGM71TOW/Part_BGM-71D_Launcher.et": { name: "TOW-2A RF Missile", nameRu: "Ракета TOW-2A RF" },
 };
 
 // Complete enums (scripts/Game/Components/Arsenal/SCR_EArsenalItem{Type,Mode}.c) —
@@ -224,6 +246,40 @@ const SOURCES = [
     normalizeCategory(cat) {
       if (cat.startsWith("Attachments (Not in arsenal")) return null;
       if (cat === "BWAR_PATCHES") return "Other";
+      return cat === "Others" ? "Other" : cat;
+    },
+  },
+  {
+    // Tactical Flava Turrets (2026-12-17): the PORTABLE turret parts only —
+    // tripods, guns, launch containers, sights and their ammo (vanilla
+    // DeployableParts pattern: SCR_MultiPartDeployableItemComponent on
+    // DeployablePart_Main_Base). Every TF catalog lives in TF Core and lists
+    // the whole bundle's items (Weapons, Clothes, BM-21…), so `include` keeps
+    // the Turrets-owned prefabs (minus the 1L271 counter-battery radar kit —
+    // not a turret, it needs TF's power/fuel systems) plus the Core-owned
+    // items the turrets need: AGS-17 VOG-17M box, KORD belt boxes, the PAG-17
+    // sight (AGS-17 PAG-17 variant) and the BGM-71D missile tube (TOW ammo).
+    // TF_RF / TF_US catalogs are tagged USSR / US: they extend those sides and
+    // TF's own demo factions are not Builder factions.
+    key: "tf-turrets",
+    outFile: "arsenal-pool-tf-turrets.mjs",
+    constName: "ARSENAL_POOL_TF_TURRETS",
+    header: "Tactical Flava Turrets portable-part pool (equipment mod id \"tfturrets\").",
+    roots: [TF_TURRETS, TF_CORE, REF],
+    stringTables: [join(TF_CORE, "Language", "tf_localization"), join(REF, "Language", "localization")],
+    catalogs: [
+      [join(TF_CORE, "Configs", "EntityCatalog", "TF_RF", "InventoryItems_EntityCatalog_TF_RF.conf"), "USSR"],
+      [join(TF_CORE, "Configs", "EntityCatalog", "TF_US", "InventoryItems_EntityCatalog_TF_US.conf"), "US"],
+      [join(TF_CORE, "Configs", "EntityCatalog", "USSR", "InventoryItems_EntityCatalog_USSR.conf"), "USSR"],
+    ],
+    include(ref) {
+      const path = ref.replace(/^\{[A-F0-9]+\}/, "");
+      if (/1L271/.test(path)) return false; // radar kit + its manual
+      if (existsSync(join(TF_TURRETS, path))) return true;
+      return TF_CORE_TURRET_ITEMS.has(ref);
+    },
+    normalizeCategory(cat) {
+      if (cat.startsWith("Attachments (Not in arsenal")) return null;
       return cat === "Others" ? "Other" : cat;
     },
   },
@@ -472,6 +528,7 @@ function harvestSource(src) {
           }
         }
       }
+      if (src.include && !src.include(e.ref)) continue; // other modules' items (TF catalogs list the whole bundle)
       if (!e.enabled) { disabled++; continue; }
       const cat = src.normalizeCategory(e.category);
       if (cat === null) { excludedCat++; continue; }

@@ -39,6 +39,13 @@
 //   --uh60      build the UH-60 helicopter vehicle-mod variant (TS_WebSpikeUH60:
 //               US vs USSR, three UH-60s + a vanilla UH-1H in the FARP's heli
 //               row + a UH-60 Medevac deliver target — spawn + objective dep paths)
+//   --tigr      build the Tactical Flava GAZ TIGR vehicle-mod variant
+//               (TS_WebSpikeTIGR: TIGR spawn vehicles + an AGS-17/Arbalet
+//               TIGR mounted patrol + a TIGR deliver target, next to a vanilla
+//               UAZ-469 PKM for the TF Core override check)
+//   --tfturrets build the Tactical Flava Turrets equipment-mod variant
+//               (TS_WebSpikeTFTurrets: US crate + every TF turret part/ammo)
+//   --thumbs-tfturrets  same 18 items alone + TS Capture Arsenal UI (thumbs)
 //   --wcs       build the WCS vehicle-mods variant (TS_WebSpikeWCS: US vs USSR
 //               using all eight WCS mods at once — JLTV/FMTV/Stryker/MRZR/T-72A
 //               spawn vehicles (light + heavy slots), a BMP-1/BMP-3/T-72B
@@ -866,6 +873,91 @@ const UH60_MISSION = {
   props: [],
 };
 
+// Tactical Flava GAZ TIGR spike (2026-12-17): the TIGR vehicle mod through
+// all three usage-derived dep paths — spawn vehicles (light slots), an enemy
+// mounted patrol (AGS-17 + Arbalet-DM KORD TIGRs with USSR crews, crew rule)
+// and a deliver target (PKP TIGR). A vanilla UAZ-469 PKM rides in the patrol
+// pool on purpose: TF Core + TIGR ship same-path copies of the
+// vanilla UAZ animation sets, the shared wheeled-vehicle player animation set
+// and the mounted PKM (see input/tactical-flava-harvest.md), so this spike is
+// where that gets eyeballed in Workbench/Play. addon.gproj must list
+// DEADC0DE00000003 exactly once (TF Core arrives transitively).
+const TIGR_MISSION = {
+  ...MISSION,
+  addonId: "TSWebSpikeTIGR",
+  dirName: "TS_WebSpikeTIGR",
+  addonTitle: "TS Web Spike TIGR Mission",
+  name: "TS_WebSpikeTIGR",
+  displayName: "TS Web Spike TIGR",
+  guids: {
+    addon: "2AC19C51A12BFC87",
+    world: "3CE08765B3713E72",
+    missionConf: "9C0F2AC1DCFD1F6C",
+  },
+  spawn: {
+    pos: "1351.898 37.189 2399.095",
+    yaw: 51,
+    farp: true,
+    vehicles: [
+      { type: "TF_TIGR_KORD_Green" },
+      { type: "TF_TIGR_Unarmed_Tan" },
+      { type: "TF_TIGR_Arbalet_PKMT_Camo" },
+    ],
+  },
+  zones: [
+    {
+      name: "Area1",
+      pos: "2795.307 74.075 1628.664",
+      radius: 200,
+      plugins: [
+        { type: "DefenseGroup" },
+        { type: "TS_ScenarioFrameworkPluginAIPatrol", attrs: { m_iBudget: 2 } },
+        {
+          type: "TS_ScenarioFrameworkPluginMountedPatrol",
+          attrs: { m_iBudget: 2 },
+          vehicles: ["TF_TIGR_AGS17_Camo", "TF_TIGR_Arbalet_KORD_Camo", "UAZ469_PKM"],
+        },
+      ],
+    },
+  ],
+  objectives: [
+    {
+      type: "deliver",
+      pos: [2836.2, 72.96, 1620.4],
+      delivery: [1380.5, 36.3, 2378.9],
+      deliveryRadius: 30,
+      objectRef: "{6B7CD408BDFB94F5}Prefabs/Vehicles/Wheeled/TIGR/PKP/GAZ_TIGR_v2_PKM_Green.et",
+      taskTitle: "Угнать «Тигр»",
+      taskDesc: "В лагере противника стоит бронеавтомобиль «Тигр» с пулемётом ПКП. Угоните его и доставьте на базу.",
+    },
+  ],
+  props: [],
+};
+
+// Tactical Flava Turrets spike (2026-12-17): the first EQUIPMENT mod — its
+// only dep path is the arsenal. US players get their baked crate plus every
+// TF turret part (AGS-17, KORD, Kornet, TOW kits and their ammo), so the
+// crate can be used to assemble each weapon in Play. addon.gproj must list
+// DEADC0DE00000007 exactly once (TF Core arrives transitively).
+const TF_TURRETS_MISSION = {
+  ...MISSION,
+  addonId: "TSWebSpikeTFTurrets",
+  dirName: "TS_WebSpikeTFTurrets",
+  addonTitle: "TS Web Spike TF Turrets Mission",
+  name: "TS_WebSpikeTFTurrets",
+  displayName: "TS Web Spike TF Turrets",
+  guids: {
+    addon: "B88FBF615F823E62",
+    world: "00501CC8C55A893F",
+    missionConf: "DFC9995E79329539",
+  },
+  arsenal: [
+    ...FACTIONS.US.arsenalItems.map((i) => i.ref),
+    ...MOD_ARSENAL_POOLS.tfturrets.map((i) => i.ref),
+    ...CORE_ARSENAL_ITEMS.map((i) => i.ref),
+  ],
+};
+
 // WCS spike (2026-09-10, +T-72 2026-09-22): all eight Worst Case Scenario
 // vehicle mods in one mission — every mod contributes through at least one
 // usage path so the .gproj lists each of the 8 GUIDs exactly once
@@ -1258,6 +1350,24 @@ const THUMBS_BW_MISSION = {
   arsenal: MOD_ARSENAL_POOLS.bundeswehr
     .filter((i) => !vanillaRefs.has(i.ref))
     .map((i) => ({ ref: i.ref, mode: i.mode === "WEAPON_VARIANTS" ? "WEAPON" : i.mode })),
+  extraDependencies: [CAPTURE_UI_ADDON],
+};
+
+// Tactical Flava Turrets thumbnail-harvest mock: the 18 pool items in one
+// crate + the TS Capture Arsenal UI (none of them has an item thumbnail yet).
+const THUMBS_TF_TURRETS_MISSION = {
+  ...TF_TURRETS_MISSION,
+  addonId: "TSWebSpikeThumbsTFTurrets",
+  dirName: "TS_WebSpikeThumbsTFTurrets",
+  addonTitle: "TS Web Spike Thumbs TF Turrets Mission",
+  name: "TS_WebSpikeThumbsTFTurrets",
+  displayName: "TS Web Spike Thumbs TF Turrets",
+  guids: {
+    addon: "232D82E8B41AC2DC",
+    world: "D4CAAA5D911570D3",
+    missionConf: "96E760EF3137AB7C",
+  },
+  arsenal: MOD_ARSENAL_POOLS.tfturrets.map((i) => ({ ref: i.ref, mode: i.mode })),
   extraDependencies: [CAPTURE_UI_ADDON],
 };
 
@@ -2397,6 +2507,12 @@ const BUILT = process.argv.includes("--smoothcam")
                   ? DAX_MISSION
                 : process.argv.includes("--uh60")
                   ? UH60_MISSION
+                : process.argv.includes("--tigr")
+                  ? TIGR_MISSION
+                : process.argv.includes("--thumbs-tfturrets")
+                  ? THUMBS_TF_TURRETS_MISSION
+                : process.argv.includes("--tfturrets")
+                  ? TF_TURRETS_MISSION
                 : process.argv.includes("--wcs")
                   ? WCS_MISSION
                 : process.argv.includes("--arsenal")

@@ -1,4 +1,4 @@
-import { ARSENAL_POOL, MODS, VEHICLE_MODS, MOD_VEHICLES, RETIRED_VEHICLES, MOD_ARSENAL_POOLS, CORE_ARSENAL_POOL, CORE_ARSENAL_ITEMS, FACTIONS, OBJECTIVE_TYPES, PROPS, PROP_CATEGORIES, DEFAULT_PROP, mintGuid, layoutSpawnBundle, rotateLocal, defaultZoneEntityName, zoneNameError, SLOT_PRESETS, SLOT_ROLES, MAX_SLOTS, resolveRoleLoadout, DEFAULT_MISSION_TIME, clampMissionTime, type MissionTimeInput } from "mission-gen";
+import { ARSENAL_POOL, MODS, VEHICLE_MODS, EQUIPMENT_MODS, MOD_VEHICLES, RETIRED_VEHICLES, MOD_ARSENAL_POOLS, CORE_ARSENAL_POOL, CORE_ARSENAL_ITEMS, FACTIONS, OBJECTIVE_TYPES, PROPS, PROP_CATEGORIES, DEFAULT_PROP, mintGuid, layoutSpawnBundle, rotateLocal, defaultZoneEntityName, zoneNameError, SLOT_PRESETS, SLOT_ROLES, MAX_SLOTS, resolveRoleLoadout, DEFAULT_MISSION_TIME, clampMissionTime, type MissionTimeInput } from "mission-gen";
 import { defaultGroupKey, defaultRoleKey, rosterGroupExists, rosterRoleExists } from "./roster";
 import { DEFAULT_LINE_COLOR, DEFAULT_LINE_WIDTH, isLineWidth, LINE_COLORS, type LineWidth } from "./lines";
 
@@ -263,10 +263,11 @@ export type Mission = {
   playableSubfaction: string;
   enemyFaction: string;
   enemyGroupSets: string[];
-  /** Enabled content mods — faction mods (MODS keys, e.g. "rhs") AND vehicle
-   * mods (VEHICLE_MODS keys, e.g. "daxhumvees") share this list; ids are
-   * unique across both registries. Gates what the UI offers (factions /
-   * modded vehicles). Dependencies in the generated addon.gproj derive from
+  /** Enabled content mods — faction mods (MODS keys, e.g. "rhs"), vehicle
+   * mods (VEHICLE_MODS keys, e.g. "daxhumvees") AND equipment mods
+   * (EQUIPMENT_MODS keys, e.g. "tfturrets") share this list; ids are unique
+   * across the three registries. Gates what the UI offers (factions /
+   * modded vehicles / Arsenal Builder pools). Dependencies in the generated addon.gproj derive from
    * the content actually used, not from this list. */
   mods: string[];
   briefing: {
@@ -1030,7 +1031,7 @@ function migrate(m: LegacyMission): { mission: Mission; convertedSimpleSquads: b
   // Mods gate: default old saves to none; if a save somehow uses a mod
   // faction without the mod enabled, enable it rather than break the mission
   if (!Array.isArray(m.mods)) m.mods = [];
-  m.mods = m.mods.filter((id) => !MODS[id]?.hidden && !VEHICLE_MODS[id]?.hidden);
+  m.mods = m.mods.filter((id) => !MODS[id]?.hidden && !VEHICLE_MODS[id]?.hidden && !EQUIPMENT_MODS[id]?.hidden);
   for (const fk of [m.playableFaction, m.enemyFaction]) {
     const mod = factionMeta(fk).mod;
     if (mod && !m.mods.includes(mod)) m.mods.push(mod);
@@ -1069,6 +1070,18 @@ function migrate(m: LegacyMission): { mission: Mission; convertedSimpleSquads: b
     if (!VEHICLE_MODS[mod]?.hidden && !m.mods.includes(mod)) m.mods.push(mod);
   }
   Object.assign(m, scrubVehicleMods(m, m.mods));
+  // Equipment mods (pool-only, e.g. Tactical Flava Turrets): a save whose
+  // crate holds one of their items without the mod enabled gets the mod
+  // enabled (same rescue as vehicle mods) instead of losing the items in the
+  // sanitize below. Items the vanilla pool also owns don't count.
+  if (Array.isArray(m.arsenal)) {
+    const inCrate = new Set(m.arsenal.map(String));
+    const vanillaRefs = new Set(ARSENAL_POOL.map((i) => i.ref));
+    for (const em of Object.values(EQUIPMENT_MODS)) {
+      if (em.hidden || m.mods.includes(em.id)) continue;
+      if ((MOD_ARSENAL_POOLS[em.id] ?? []).some((i) => inCrate.has(i.ref) && !vanillaRefs.has(i.ref))) m.mods.push(em.id);
+    }
+  }
   // Arsenal Builder arrived after the first saves: default old saves to the
   // baked set; sanitize hand-edited refs against the legal pools (after the
   // mods normalization above — mod items are only legal with the mod enabled).

@@ -21,7 +21,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CORE_ADDONS, CORE_ARSENAL_POOL, MODS, MOD_ARSENAL_POOLS, TERRAINS, VEHICLE_MODS } from "../../../../generator/catalogue.mjs";
+import { CORE_ADDONS, CORE_ARSENAL_POOL, EQUIPMENT_MODS, MODS, MOD_ARSENAL_POOLS, TERRAINS, VEHICLE_MODS } from "../../../../generator/catalogue.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "../../../..");
@@ -46,6 +46,18 @@ const AUDIT_SETS = {
   bandits: {
     extra: ["66B523AD189F3233"],
     note: "66B5… = Bandit Gear (dep) — the characters' gear lives there",
+  },
+  // Tactical Flava modules (2026-12-17): every TF catalog, the scripts and the
+  // vanilla overrides live in TF Core (transitive dep), and the Turrets pool
+  // holds Core-owned items (AGS-17/KORD boxes, PAG-17, TOW missile) — audit
+  // Core alongside each module.
+  tftigr: {
+    extra: ["DEADC0DE00000000"],
+    note: "DEAD…0000 = Tactical Flava - Core (transitive dep): the TF catalogs the TIGR keys were harvested from + the vanilla overrides/scripts every TF module drags in",
+  },
+  tfturrets: {
+    extra: ["DEADC0DE00000000"],
+    note: "DEAD…0000 = Tactical Flava - Core (transitive dep): the TF item catalogs + the AGS-17/KORD ammo, PAG-17 and TOW missile prefabs in the pool",
   },
   core: {
     guids: ["60C4C12DAE90727B", "60C4CE4888FF4621"],
@@ -97,6 +109,14 @@ function registryEntries() {
     entries.push({
       id, kind: "vehicle", label: mod.label, workshopUrl: mod.workshopUrl, hidden: !!mod.hidden,
       guids: set.guids ?? [...mod.dependencies, ...(set.extra ?? [])], note: set.note, def: mod, pool: [],
+    });
+  }
+  for (const [id, mod] of Object.entries(EQUIPMENT_MODS)) {
+    const set = AUDIT_SETS[id] ?? {};
+    entries.push({
+      id, kind: "equipment", label: mod.label, workshopUrl: mod.workshopUrl, hidden: !!mod.hidden,
+      guids: set.guids ?? [...mod.dependencies, ...(set.extra ?? [])], note: set.note,
+      def: mod, pool: MOD_ARSENAL_POOLS[id] ?? [],
     });
   }
   {

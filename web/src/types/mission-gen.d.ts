@@ -117,6 +117,21 @@ declare module "mission-gen" {
       movedRefs?: Record<string, string>;
     }
   >;
+  /** Equipment mods: addons that only contribute an Arsenal Builder pool
+   * (MOD_ARSENAL_POOLS[id]) — no factions, no vehicles. Listed in the Mission
+   * tab's "Equipment mods" section; deps join only when the arsenal uses one
+   * of the pool's items (lib.mjs). */
+  export const EQUIPMENT_MODS: Record<
+    string,
+    {
+      id: string;
+      label: string;
+      workshopUrl: string;
+      dependencies: string[];
+      extraAddons?: { label: string; workshopUrl: string }[];
+      hidden?: boolean;
+    }
+  >;
   /** Flat modded-vehicle lookup: key -> { ref, label, mod } */
   export const MOD_VEHICLES: Record<string, { ref: string; label: string; mod: string }>;
   /** Retired faction vehicle keys: old key -> { old ref, replacement key + ref }.

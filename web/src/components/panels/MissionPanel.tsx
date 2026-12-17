@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MODS, VEHICLE_MODS, CORE_ADDONS } from "mission-gen";
+import { MODS, VEHICLE_MODS, EQUIPMENT_MODS, CORE_ADDONS } from "mission-gen";
 import { TERRAIN_LIST, formatWorldSize, terrainByKey, terrainThumb } from "@/lib/terrains";
 import type { Mission } from "@/lib/mission";
 import { prepareThumbnailSource, thumbnailPreviewUrl } from "@/lib/thumbnail";
@@ -59,6 +59,7 @@ export default function MissionPanel({
   // the old one revoked) only once a render actually completes.
   const [factionModsOpen, setFactionModsOpen] = useState(false);
   const [vehicleModsOpen, setVehicleModsOpen] = useState(false);
+  const [equipmentModsOpen, setEquipmentModsOpen] = useState(false);
   const [terrainModalOpen, setTerrainModalOpen] = useState(false);
   // Vanilla first, then Workshop maps alphabetically (the old dropdown's
   // order); thumbs are the square map renders under /icons/terrains/.
@@ -139,7 +140,7 @@ export default function MissionPanel({
       ? [{ label: terrain.label, url: terrain.workshopUrl }]
       : []),
     ...mission.mods
-      .map((id) => MODS[id] ?? VEHICLE_MODS[id])
+      .map((id) => MODS[id] ?? VEHICLE_MODS[id] ?? EQUIPMENT_MODS[id])
       .filter(Boolean)
       .flatMap((mod) => [
         { label: mod.label, url: mod.workshopUrl },
@@ -224,6 +225,12 @@ export default function MissionPanel({
       )}
       {modSection(t("Vehicle mods"), Object.values(VEHICLE_MODS), vehicleModsOpen, () =>
         setVehicleModsOpen((v) => !v)
+      )}
+      {/* Equipment mods only add Arsenal Builder items (Tactical Flava
+          Turrets' portable turret parts); disabling one strips its items
+          from the crate (setMods → sanitizeArsenal). */}
+      {modSection(t("Equipment mods"), Object.values(EQUIPMENT_MODS), equipmentModsOpen, () =>
+        setEquipmentModsOpen((v) => !v)
       )}
       <Divider />
       {/* Terrain = thumbnail row → full-screen picker modal (the spawn-vehicle

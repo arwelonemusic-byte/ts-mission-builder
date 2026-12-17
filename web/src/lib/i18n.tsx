@@ -90,6 +90,7 @@ const RU: Record<string, string> = {
     "Убедитесь, что эти аддоны и их зависимости установлены и обновлены:",
   "Faction mods": "Моды фракций",
   "Vehicle mods": "Моды техники",
+  "Equipment mods": "Моды снаряжения",
 
   // Players tab
   "Player Faction": "Фракция игроков",

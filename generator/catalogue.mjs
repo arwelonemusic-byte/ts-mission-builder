@@ -34,6 +34,8 @@ import { WCS_T72 } from "./mods/wcs-t72.mjs";
 import { FENNEK } from "./mods/fennek.mjs";
 import { MARDER } from "./mods/marder.mjs";
 import { UH60 } from "./mods/uh60.mjs";
+import { TF_TIGR } from "./mods/tf-tigr.mjs";
+import { TF_TURRETS } from "./mods/tf-turrets.mjs";
 
 // Props tab catalogue (placeable prefabs + footprints) lives in its own file.
 export { PROPS, PROP_CATEGORIES, DEFAULT_PROP } from "./props.mjs";
@@ -49,8 +51,10 @@ import { ARSENAL_POOL_RHS_AFRF } from "./arsenal-pool-rhs-afrf.mjs";
 import { ARSENAL_POOL_RHS_USAF } from "./arsenal-pool-rhs-usaf.mjs";
 import { ARSENAL_POOL_RHS_ION } from "./arsenal-pool-rhs-ion.mjs";
 import { ARSENAL_POOL_BUNDESWEHR } from "./arsenal-pool-bundeswehr.mjs";
-/** Per-mod arsenal pools keyed by MODS id — merged into the browse list when
- * the mod is enabled; lib.mjs unions a mod's deps when its items are used.
+import { ARSENAL_POOL_TF_TURRETS } from "./arsenal-pool-tf-turrets.mjs";
+/** Per-mod arsenal pools keyed by MODS or EQUIPMENT_MODS id — merged into the
+ * browse list when the mod is enabled; lib.mjs unions a mod's deps when its
+ * items are used.
  * RHS is harvested per faction (AFRF + USAF + ION, all done) and concatenated.
  * The shared FFA catalog is NOT harvested: 133/147 of its refs are already in
  * these pools; the 14-item remainder is radio parts + duplicate-GUID copies. */
@@ -58,7 +62,17 @@ export const MOD_ARSENAL_POOLS = {
   uk: ARSENAL_POOL_UK,
   rhs: [...ARSENAL_POOL_RHS_AFRF, ...ARSENAL_POOL_RHS_USAF, ...ARSENAL_POOL_RHS_ION],
   bundeswehr: ARSENAL_POOL_BUNDESWEHR,
+  tfturrets: ARSENAL_POOL_TF_TURRETS,
 };
+
+/** Equipment mods (2026-12-17, first = Tactical Flava Turrets): addons that
+ * contribute ONLY an Arsenal Builder pool (MOD_ARSENAL_POOLS[id]) — no
+ * factions, no vehicles. Same shape as a MODS entry minus `factions`; the
+ * Mission tab lists them under "Equipment mods", `mission.mods` holds their
+ * ids next to faction and vehicle mod ids (unique across all three), and
+ * lib.mjs adds their `dependencies` only when the mission's arsenal holds one
+ * of their pool items. */
+export const EQUIPMENT_MODS = Object.fromEntries([TF_TURRETS].map((em) => [em.id, em]));
 
 /** Core addons: MANDATORY dependencies of EVERY generated mission, alongside
  * the toolkit — not usage-derived, not gated by a UI checkbox (user decision
@@ -1143,7 +1157,7 @@ for (const F of Object.values(FACTIONS)) {
 // or a deliver/destroy objective ref). Vehicle keys must be globally unique
 // across all vehicle mods AND all faction `vehicles` dicts (prefix them).
 export const VEHICLE_MODS = Object.fromEntries(
-  [DAXHUMVEES, WCS_JLTV, WCS_M1A1, WCS_BMP3, WCS_BMP1, WCS_FMTV, WCS_STRYKER, WCS_MRZR, WCS_T72, FENNEK, MARDER, UH60].map((vm) => [vm.id, vm])
+  [DAXHUMVEES, WCS_JLTV, WCS_M1A1, WCS_BMP3, WCS_BMP1, WCS_FMTV, WCS_STRYKER, WCS_MRZR, WCS_T72, FENNEK, MARDER, UH60, TF_TIGR].map((vm) => [vm.id, vm])
 );
 /** Flat lookup for every modded vehicle: key -> { ref, label, mod }.
  * lib.mjs falls back here when a spawn/patrol vehicle key isn't in the
