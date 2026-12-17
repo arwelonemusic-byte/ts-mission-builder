@@ -40,7 +40,7 @@ const SUBFACTIONS = {
   Ses_CDF: { "": ["CDF_Army", "CDF"] }, Ses_ChDKZ: { "": ["ChDKZ", "ChDKZ"] }, Ses_NAPA: { "": ["NAPA", "NAPA"] },
   BWAR: { "": ["Flecktarn", "Flecktarn"], Tropen: ["Tropentarn", "Tropentarn"] },
   // Konni: folders are relative to Prefabs/Characters/KON/ (the mod skips Factions/<side>/)
-  KONNI: { Konni: ["KON", "Konni (assault detachments)"], K07: ["K07", "Komanda 07 (contract security)"], K00: ["K00", "Komanda 00 (special forces)"], Elite: ["ELT", "PMC Elite Group"], Barkov: ["BAR", "Barkov's Forces (rogue army)"] },
+  KONNI: { Konni: ["KON", "Konni (assault detachments)"], K07: ["K07", "Komanda 07 (contract security)"], K00: ["K00", "Komanda 00 (special forces)"], Elite: ["ELT", "PMC Elite Group"], Barkov: ["BAR", "Barkov's Forces (rogue army)"], InnerCircle: ["INC", "Inner Circle"] },
 };
 
 // --- role stem tokens → label ---------------------------------------------------
@@ -110,13 +110,14 @@ const ROLE_OVERRIDES = {
     UAVOperator: ["UAV Operator", "Оператор БПЛА"], UAVAssistant: ["UAV Assistant", "Помощник оператора БПЛА"], HVT: ["Officer", "Офицер"],
     BarGasMask: ["Rifleman (gas mask)", "Стрелок (противогаз)"], SpzLeader: ["Spetsnaz Leader", "Командир группы СпН"], SpzOperator: ["Spetsnaz Operator", "Боец СпН"], SpzMG: ["Spetsnaz Machine Gunner", "Пулеметчик СпН"],
     K00Leader: ["Team Leader", "Командир группы"], K00Operator: ["Operator", "Оператор"], K00Breacher: ["Breacher", "Штурмовик"], K00Gunner: ["Machine Gunner", "Пулеметчик"], K00Marksman: ["Marksman", "Марксман"], K00Medic: ["Medic", "Санитар"],
+    INCLeader: ["Team Leader", "Командир группы"], INCRifleman: ["Rifleman", "Стрелок"], INCBreacher: ["Breacher", "Штурмовик"], INCGunner: ["Machine Gunner", "Пулеметчик"], INCMarksman: ["Marksman", "Марксман"], INCMedic: ["Medic", "Санитар"],
   },
 };
 // Factions whose OWN catalog is authoritative for soldiers: uncataloged prefabs are author role bases (Konni's
 // Character_KON_<SUB>_<Role>.et carry only the bare rifle; the cataloged _A/_B/_C kits add mags/grenades) → excluded.
 const CATALOG_ONLY = new Set(["KONNI"]);
 
-const FACTION_PREFIX = /^(Character_)?(KON_(KON|K07|K00|ELT|BAR)_|RHS_USAF_(USMC_MEF_D|USMC_D|USMC|FORECON|Army)_|RHS_USMC_MARSOC_MC_|RHS_USMC_MARSOC_|RHS_USA_|RHS_RF_MSV_VKPO_3\.0_|RHS_RF_MSV_VKPO_DS_|RHS_RF_MSV_VKPO_S_|RHS_RF_MSV_Flora_|RHS_RF_MSV_VSR_|RHS_RF_SSO_|RHS_RF_SOF_|RHS_RF_SOBR_|RHS_RF_SOBROlive_|RHS_ION_Urban_D_|RHS_ION_Urban_|RHS_ION_Coy_|RHS_ION_|RHS_AFRF_MSV_Flora_|UK_(1983|1989)_(Regulars|Reservists|Reservist|SF|SpecialForces)_|UK_(1983|1989)_|UK_Patrol_|UK_|USSR_NI_|USSR_SF_|USSR_|US_SF_|US_|FIA_|MEI_|PLASTICBANDIT_(Scav|Stalker)_|CDF_|ChDKZ_|NAPA_|RF_|BWAR_Character_|BWAR_)/i;
+const FACTION_PREFIX = /^(Character_)?(KON_(KON|K07|K00|ELT|BAR|INC)_|RHS_USAF_(USMC_MEF_D|USMC_D|USMC|FORECON|Army)_|RHS_USMC_MARSOC_MC_|RHS_USMC_MARSOC_|RHS_USA_|RHS_RF_MSV_VKPO_3\.0_|RHS_RF_MSV_VKPO_DS_|RHS_RF_MSV_VKPO_S_|RHS_RF_MSV_Flora_|RHS_RF_MSV_VSR_|RHS_RF_SSO_|RHS_RF_SOF_|RHS_RF_SOBR_|RHS_RF_SOBROlive_|RHS_ION_Urban_D_|RHS_ION_Urban_|RHS_ION_Coy_|RHS_ION_|RHS_AFRF_MSV_Flora_|UK_(1983|1989)_(Regulars|Reservists|Reservist|SF|SpecialForces)_|UK_(1983|1989)_|UK_Patrol_|UK_|USSR_NI_|USSR_SF_|USSR_|US_SF_|US_|FIA_|MEI_|PLASTICBANDIT_(Scav|Stalker)_|CDF_|ChDKZ_|NAPA_|RF_|BWAR_Character_|BWAR_)/i;
 const SUFFIXES = /(_KLMK|_Guard|_Tigerstripe|_3FT|_S)$/i;
 
 function roleStem(file) {
@@ -221,9 +222,11 @@ const GROUP_OVERRIDES = {
     Checkpoint: ["Checkpoint Pair", "Пост КПП"], Detail: ["Security Detail", "Охранная группа"], Team: ["Fire Team", "Огневая группа"],
     Pair: ["SF Pair", "Пара СпН"], Element: ["SF Element", "Группа СпН"], MarksmanPair: ["Marksman Pair", "Пара марксманов"],
     Spetsnaz: ["Spetsnaz Team", "Группа спецназа"], GasMaskSquad: ["Gas Mask Squad", "Отделение в противогазах"],
+    // "<set>:<stem>" beats the bare stem: Inner Circle reuses K00's Pair/Team/Element names for different groups
+    "INC:Pair": ["Marksman Pair", "Пара марксманов"], "INC:Team": ["Assault Team", "Штурмовая команда"], "INC:Element": ["Combat Element", "Боевая группа"],
   },
 };
-const GROUP_PREFIX = /^(BWAR_Group_|Group_(KON_(KON|K07|K00|ELT|BAR)_|USAF_USMC_MEF_D_|USAF_USMC_MEF_|USAF_USMC_MARSOC_|RHS_RF_MSV_VKPO_DS_|RHS_RF_MSV_VKPO_S_|RHS_RF_MSV_Flora_|RHS_RF_MSV_VSR_|RHS_ION_COY_|UK_(1983|1989)_(Regulars|SpecialForces)_|US_GreenBeret_|USSR_Spetsnaz_|Ses_CDF_|ChDKZ_|NAPA_|MEI_|PLASTICBANDIT_|USSR_|US_|FIA_))/i;
+const GROUP_PREFIX = /^(BWAR_Group_|Group_(KON_(KON|K07|K00|ELT|BAR|INC)_|USAF_USMC_MEF_D_|USAF_USMC_MEF_|USAF_USMC_MARSOC_|RHS_RF_MSV_VKPO_DS_|RHS_RF_MSV_VKPO_S_|RHS_RF_MSV_Flora_|RHS_RF_MSV_VSR_|RHS_ION_COY_|UK_(1983|1989)_(Regulars|SpecialForces)_|US_GreenBeret_|USSR_Spetsnaz_|Ses_CDF_|ChDKZ_|NAPA_|MEI_|PLASTICBANDIT_|USSR_|US_|FIA_))/i;
 const GROUP_SUFFIX = /(_KLMK|_NI|_3FT)$/i;
 function groupStem(ref) { return basename(ref.replace(/^\{[0-9A-F]{16}\}/, ""), ".et").replace(GROUP_PREFIX, "").replace(GROUP_SUFFIX, "").replace(/\d+$/, ""); }
 
@@ -311,7 +314,7 @@ for (const [fk, F] of Object.entries(FACTIONS)) {
       }
     }
     for (const g of byStem.values()) {
-      const ov = GROUP_OVERRIDES[fk]?.[g.stem];
+      const ov = GROUP_OVERRIDES[fk]?.[`${g.setKey}:${g.stem}`] ?? GROUP_OVERRIDES[fk]?.[g.stem];
       const hit = ov ? null : GROUP_LABELS.find(([re]) => re.test(g.stem));
       const gn = g.variants[0].gameName, gnRu = g.variants[0].gameNameRu;
       if (g.splitFrom) { g.label = gn ?? g.stem; g.labelRu = gnRu; g.labelSource = `game name (size differs from ${g.splitFrom})`; }

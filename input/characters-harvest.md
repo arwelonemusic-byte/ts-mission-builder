@@ -1,6 +1,6 @@
 # Individual character prefabs — every enemy-capable faction
 
-Harvested 2026-11-20 by `node generator/tools/harvest-characters.mjs` (regenerate, don't hand-edit). Machine-readable twin: `input/characters-harvest.json`.
+Harvested 2026-12-17 by `node generator/tools/harvest-characters.mjs` (regenerate, don't hand-edit). Machine-readable twin: `input/characters-harvest.json`.
 
 **Scope**: every registry faction that can be the enemy side (US_DESERT is `playableOnly` → excluded). Aliases (SFS packs) list their OWN character prefabs, not the base faction's.
 
@@ -38,7 +38,7 @@ Harvested 2026-11-20 by `node generator/tools/harvest-characters.mjs` (regenerat
 | Ses_ChDKZ | 102 | 14 | 88 | 102 | 79 | 5 | 0 | 21 | 2 |
 | Ses_NAPA | 83 | 0 | 83 | 83 | 61 | 0 | 0 | 21 | 2 |
 | BWAR | 34 | 34 | 0 | 34 | 0 | 2 | 0 | 2 | 4 |
-| KONNI | 239 | 169 | 70 | 239 | 0 | 19 | 0 | 0 | 0 |
+| KONNI | 269 | 191 | 78 | 269 | 0 | 23 | 0 | 0 | 0 |
 
 ## US — US Army (vanilla)
 
@@ -1795,6 +1795,41 @@ Sources: `Konni Group/Configs/EntityCatalog/USSR/Characters_EntityCatalog_USSR.c
 | Elite Group Contract Rifleman A |  | `Character_KON_ELT_Veteran_A.et` | `{797F6DB588BDA901}` | OK | Rifle_AK74M_npz_b10m_b19n_tgpa_Thermal |  |
 | Elite Group Contract Rifleman B |  | `Character_KON_ELT_Veteran_B.et` | `{152B59553479262F}` | OK | Rifle_AK74M_npz_rail_1p87 |  |
 
+### InnerCircle (30)
+
+| Name | RU | Prefab | GUID | Status | Weapons | Notes |
+|---|---|---|---|---|---|---|
+| Inner Circle Officer |  | `Character_KON_INC_HVT.et` | `{CD08325B7AE339AE}` | UNCATALOGED_PREFAB | — | UNARMED (no weapon in slots or inventory) |
+| Inner Circle Officer A |  | `Character_KON_INC_HVT_A.et` | `{D17E4D2A96CC55A6}` | OK_CATALOG | Handgun_P226 |  |
+| Inner Circle Officer B |  | `Character_KON_INC_HVT_B.et` | `{BD2A79CA2A08DA88}` | OK_CATALOG | Rifle_AEK971, Handgun_M9 |  |
+| Inner Circle Breacher |  | `Character_KON_INC_INCBreacher.et` | `{23D6648D0E1458C9}` | UNCATALOGED_PREFAB | Rifle_PP19, Handgun_PM |  |
+| Inner Circle Breacher A |  | `Character_KON_INC_INCBreacher_A.et` | `{A0A8F8C0B2020457}` | OK_CATALOG | Rifle_KON_VPO185_PK06, Handgun_M9 |  |
+| Inner Circle Breacher B |  | `Character_KON_INC_INCBreacher_B.et` | `{CCFCCC200EC68B79}` | OK | Rifle_PP19, Handgun_PM |  |
+| Inner Circle Breacher C |  | `Character_KON_INC_INCBreacher_C.et` | `{296080D902231C12}` | OK | Rifle_KON_MP7_T2, Handgun_APS |  |
+| Inner Circle Machine Gunner |  | `Character_KON_INC_INCGunner.et` | `{D4D17436A20AD1F4}` | UNCATALOGED_PREFAB | MG_RPK74N_Railed_1P87, Handgun_PM |  |
+| Inner Circle Machine Gunner A |  | `Character_KON_INC_INCGunner_A.et` | `{367D70FFD3AAD383}` | OK_CATALOG | MG_UK59_4x8, Handgun_PM |  |
+| Inner Circle Machine Gunner B |  | `Character_KON_INC_INCGunner_B.et` | `{5A29441F6F6E5CAD}` | OK_CATALOG | MG_KON_RPK16_PSU, Handgun_M9 |  |
+| Inner Circle Machine Gunner C |  | `Character_KON_INC_INCGunner_C.et` | `{BFB508E6638BCBC6}` | OK | MG_RPK74N_Railed_1P87, Handgun_MP443 |  |
+| Inner Circle Team Leader |  | `Character_KON_INC_INCLeader.et` | `{79D0695988764DCD}` | UNCATALOGED_PREFAB | Rifle_RK95, Handgun_P226 |  |
+| Inner Circle Team Leader A |  | `Character_KON_INC_INCLeader_A.et` | `{B12C968C9CCA20B6}` | OK | Rifle_RK95, Handgun_P226 |  |
+| Inner Circle Team Leader B |  | `Character_KON_INC_INCLeader_B.et` | `{DD78A26C200EAF98}` | OK_CATALOG | Rifle_AKMN_Dong, Handgun_MP443 |  |
+| Inner Circle Team Leader C |  | `Character_KON_INC_INCLeader_C.et` | `{38E4EE952CEB38F3}` | OK | Rifle_MDR_556, Handgun_M9 |  |
+| Inner Circle Marksman |  | `Character_KON_INC_INCMarksman.et` | `{1C08A4BB1F070AB1}` | UNCATALOGED_PREFAB | Rifle_SVD_PSO, Handgun_M9 |  |
+| Inner Circle Marksman A |  | `Character_KON_INC_INCMarksman_A.et` | `{E78625EAECB01218}` | OK | Rifle_SVD_PSO, Handgun_M9 |  |
+| Inner Circle Marksman B |  | `Character_KON_INC_INCMarksman_B.et` | `{8BD2110A50749D36}` | OK_CATALOG | Rifle_M21_ARTII, Handgun_MP443 |  |
+| Inner Circle Marksman C |  | `Character_KON_INC_INCMarksman_C.et` | `{6E4E5DF35C910A5D}` | OK | Rifle_MDR_762, Handgun_P226 |  |
+| Inner Circle Medic |  | `Character_KON_INC_INCMedic.et` | `{30D04E836165AD7F}` | UNCATALOGED_PREFAB | Rifle_VZ58V, Handgun_M9 |  |
+| Inner Circle Medic A |  | `Character_KON_INC_INCMedic_A.et` | `{125E049D30E7962E}` | OK | Rifle_L85A1, Handgun_M9 |  |
+| Inner Circle Medic B |  | `Character_KON_INC_INCMedic_B.et` | `{7E0A307D8C231900}` | OK_CATALOG | Rifle_P90_14mm, Handgun_P226 |  |
+| Inner Circle Medic C |  | `Character_KON_INC_INCMedic_C.et` | `{9B967C8480C68E6B}` | OK_CATALOG | Rifle_VZ58V, Handgun_MP443 |  |
+| Inner Circle Rifleman |  | `Character_KON_INC_INCRifleman.et` | `{4EB359E89787C7A6}` | UNCATALOGED_PREFAB | Rifle_AKMN, Handgun_PM |  |
+| Inner Circle Rifleman A |  | `Character_KON_INC_INCRifleman_A.et` | `{B077B6545688EDF3}` | OK | Rifle_KON_AKMN_Black_1P78, Handgun_PM |  |
+| Inner Circle Rifleman B |  | `Character_KON_INC_INCRifleman_B.et` | `{DC2382B4EA4C62DD}` | OK | Rifle_KON_AKMN_1P29, Handgun_P226 |  |
+| Inner Circle Rifleman C |  | `Character_KON_INC_INCRifleman_C.et` | `{39BFCE4DE6A9F5B6}` | OK | Rifle_ACR_556, Handgun_M9 |  |
+| Inner Circle Member (Unarmed) |  | `Character_KON_INC_Unarmed.et` | `{3E78C6158E022C78}` | UNCATALOGED_PREFAB | — | UNARMED (no weapon in slots or inventory) |
+| Inner Circle Member (Unarmed) A |  | `Character_KON_INC_Unarmed_A.et` | `{64CB38FCD9528B04}` | OK_CATALOG | — | UNARMED (no weapon in slots or inventory) |
+| Inner Circle Member (Unarmed) B |  | `Character_KON_INC_Unarmed_B.et` | `{089F0C1C6596042A}` | OK_CATALOG | — | UNARMED (no weapon in slots or inventory) |
+
 ### K00 (30)
 
 | Name | RU | Prefab | GUID | Status | Weapons | Notes |
@@ -1943,14 +1978,14 @@ Sources: `Konni Group/Configs/EntityCatalog/USSR/Characters_EntityCatalog_USSR.c
 | Thermobaric Gunner A |  | `Character_KON_KON_Thermobaric_A.et` | `{90940503709F731D}` | OK | Rifle_AKS74U, Launcher_RPOA |  |
 | Thermobaric Gunner B |  | `Character_KON_KON_Thermobaric_B.et` | `{FCC031E3CC5BFC33}` | OK | Rifle_AKS74UN, Launcher_RPOA |  |
 | Thermobaric Gunner C |  | `Character_KON_KON_Thermobaric_C.et` | `{195C7D1AC0BE6B58}` | OK | Rifle_AKS74U_Bandit, Launcher_RPOA |  |
-| UAV Assistant |  | `Character_KON_KON_UAVAssistant.et` | `{B3B92E0551C79608}` | UNCATALOGED_PREFAB | Rifle_AK74N |  |
-| UAV Assistant A |  | `Character_KON_KON_UAVAssistant_A.et` | `{B7417ED861B79350}` | OK_CATALOG | Rifle_AK74N |  |
-| UAV Assistant B |  | `Character_KON_KON_UAVAssistant_B.et` | `{DB154A38DD731C7E}` | OK_CATALOG | Rifle_AK74M |  |
-| UAV Assistant C |  | `Character_KON_KON_UAVAssistant_C.et` | `{3E8906C1D1968B15}` | OK | Rifle_AK74 |  |
-| UAV Operator |  | `Character_KON_KON_UAVOperator.et` | `{3A709F113EF9F5CA}` | UNCATALOGED_PREFAB | Rifle_AKS74U |  |
-| UAV Operator A |  | `Character_KON_KON_UAVOperator_A.et` | `{965C2EF7018A43B8}` | OK_CATALOG | Rifle_AKS74U |  |
-| UAV Operator B |  | `Character_KON_KON_UAVOperator_B.et` | `{FA081A17BD4ECC96}` | OK | Rifle_AKS74UN |  |
-| UAV Operator C |  | `Character_KON_KON_UAVOperator_C.et` | `{1F9456EEB1AB5BFD}` | OK_CATALOG | Rifle_AKS74UN_b18_t1 |  |
+| UAV Assistant |  | `Character_KON_KON_UAVAssistant.et` | `{B3B92E0551C79608}` | UNCATALOGED_PREFAB | Rifle_AK74N, DroneController |  |
+| UAV Assistant A |  | `Character_KON_KON_UAVAssistant_A.et` | `{B7417ED861B79350}` | OK_CATALOG | Rifle_AK74N, DroneController |  |
+| UAV Assistant B |  | `Character_KON_KON_UAVAssistant_B.et` | `{DB154A38DD731C7E}` | OK_CATALOG | Rifle_AK74M, DroneController |  |
+| UAV Assistant C |  | `Character_KON_KON_UAVAssistant_C.et` | `{3E8906C1D1968B15}` | OK | Rifle_AK74, DroneController |  |
+| UAV Operator |  | `Character_KON_KON_UAVOperator.et` | `{3A709F113EF9F5CA}` | UNCATALOGED_PREFAB | Rifle_AKS74U, DroneController |  |
+| UAV Operator A |  | `Character_KON_KON_UAVOperator_A.et` | `{965C2EF7018A43B8}` | OK | Rifle_AKS74U, DroneController |  |
+| UAV Operator B |  | `Character_KON_KON_UAVOperator_B.et` | `{FA081A17BD4ECC96}` | OK_CATALOG | Rifle_AKS74UN, DroneController |  |
+| UAV Operator C |  | `Character_KON_KON_UAVOperator_C.et` | `{1F9456EEB1AB5BFD}` | OK_CATALOG | Rifle_AKS74UN_b18_t1, DroneController |  |
 | Convict (Unarmed) |  | `Character_KON_KON_Unarmed.et` | `{569ACC4B6C73AC38}` | UNCATALOGED_PREFAB | — | UNARMED (no weapon in slots or inventory) |
 | Convict (Unarmed) A |  | `Character_KON_KON_Unarmed_A.et` | `{AD07EC22E5D86F0C}` | OK_CATALOG | — | UNARMED (no weapon in slots or inventory) |
 | Convict (Unarmed) B |  | `Character_KON_KON_Unarmed_B.et` | `{C153D8C2591CE022}` | OK_CATALOG | — | UNARMED (no weapon in slots or inventory) |

@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-20",
+ "generated": "2026-12-17",
  "roles": [
   {
    "faction": "US",
@@ -24448,6 +24448,337 @@
   },
   {
    "faction": "KONNI",
+   "setKey": "INC",
+   "subfaction": "Inner Circle",
+   "label": "Officer",
+   "labelRu": "Офицер",
+   "labelSource": "override",
+   "stems": [
+    "HVT"
+   ],
+   "gameNames": [
+    "Inner Circle Officer A",
+    "Inner Circle Officer B"
+   ],
+   "gameNamesRu": [],
+   "variants": [
+    {
+     "file": "Character_KON_INC_HVT_A.et",
+     "ref": "{D17E4D2A96CC55A6}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_HVT_A.et",
+     "weapons": [
+      "Handgun_P226"
+     ],
+     "status": "OK_CATALOG",
+     "cataloged": true
+    },
+    {
+     "file": "Character_KON_INC_HVT_B.et",
+     "ref": "{BD2A79CA2A08DA88}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_HVT_B.et",
+     "weapons": [
+      "Rifle_AEK971",
+      "Handgun_M9"
+     ],
+     "status": "OK_CATALOG",
+     "cataloged": true
+    }
+   ]
+  },
+  {
+   "faction": "KONNI",
+   "setKey": "INC",
+   "subfaction": "Inner Circle",
+   "label": "Breacher",
+   "labelRu": "Штурмовик",
+   "labelSource": "override",
+   "stems": [
+    "INCBreacher"
+   ],
+   "gameNames": [
+    "Inner Circle Breacher A",
+    "Inner Circle Breacher B",
+    "Inner Circle Breacher C"
+   ],
+   "gameNamesRu": [],
+   "variants": [
+    {
+     "file": "Character_KON_INC_INCBreacher_A.et",
+     "ref": "{A0A8F8C0B2020457}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCBreacher_A.et",
+     "weapons": [
+      "Rifle_KON_VPO185_PK06",
+      "Handgun_M9"
+     ],
+     "status": "OK_CATALOG",
+     "cataloged": true
+    },
+    {
+     "file": "Character_KON_INC_INCBreacher_B.et",
+     "ref": "{CCFCCC200EC68B79}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCBreacher_B.et",
+     "weapons": [
+      "Rifle_PP19",
+      "Handgun_PM"
+     ],
+     "status": "OK",
+     "cataloged": true
+    },
+    {
+     "file": "Character_KON_INC_INCBreacher_C.et",
+     "ref": "{296080D902231C12}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCBreacher_C.et",
+     "weapons": [
+      "Rifle_KON_MP7_T2",
+      "Handgun_APS"
+     ],
+     "status": "OK",
+     "cataloged": true
+    }
+   ]
+  },
+  {
+   "faction": "KONNI",
+   "setKey": "INC",
+   "subfaction": "Inner Circle",
+   "label": "Machine Gunner",
+   "labelRu": "Пулеметчик",
+   "labelSource": "override",
+   "stems": [
+    "INCGunner"
+   ],
+   "gameNames": [
+    "Inner Circle Machine Gunner A",
+    "Inner Circle Machine Gunner B",
+    "Inner Circle Machine Gunner C"
+   ],
+   "gameNamesRu": [],
+   "variants": [
+    {
+     "file": "Character_KON_INC_INCGunner_A.et",
+     "ref": "{367D70FFD3AAD383}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCGunner_A.et",
+     "weapons": [
+      "MG_UK59_4x8",
+      "Handgun_PM"
+     ],
+     "status": "OK_CATALOG",
+     "cataloged": true
+    },
+    {
+     "file": "Character_KON_INC_INCGunner_B.et",
+     "ref": "{5A29441F6F6E5CAD}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCGunner_B.et",
+     "weapons": [
+      "MG_KON_RPK16_PSU",
+      "Handgun_M9"
+     ],
+     "status": "OK_CATALOG",
+     "cataloged": true
+    },
+    {
+     "file": "Character_KON_INC_INCGunner_C.et",
+     "ref": "{BFB508E6638BCBC6}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCGunner_C.et",
+     "weapons": [
+      "MG_RPK74N_Railed_1P87",
+      "Handgun_MP443"
+     ],
+     "status": "OK",
+     "cataloged": true
+    }
+   ]
+  },
+  {
+   "faction": "KONNI",
+   "setKey": "INC",
+   "subfaction": "Inner Circle",
+   "label": "Team Leader",
+   "labelRu": "Командир группы",
+   "labelSource": "override",
+   "stems": [
+    "INCLeader"
+   ],
+   "gameNames": [
+    "Inner Circle Team Leader A",
+    "Inner Circle Team Leader B",
+    "Inner Circle Team Leader C"
+   ],
+   "gameNamesRu": [],
+   "variants": [
+    {
+     "file": "Character_KON_INC_INCLeader_A.et",
+     "ref": "{B12C968C9CCA20B6}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCLeader_A.et",
+     "weapons": [
+      "Rifle_RK95",
+      "Handgun_P226"
+     ],
+     "status": "OK",
+     "cataloged": true
+    },
+    {
+     "file": "Character_KON_INC_INCLeader_B.et",
+     "ref": "{DD78A26C200EAF98}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCLeader_B.et",
+     "weapons": [
+      "Rifle_AKMN_Dong",
+      "Handgun_MP443"
+     ],
+     "status": "OK_CATALOG",
+     "cataloged": true
+    },
+    {
+     "file": "Character_KON_INC_INCLeader_C.et",
+     "ref": "{38E4EE952CEB38F3}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCLeader_C.et",
+     "weapons": [
+      "Rifle_MDR_556",
+      "Handgun_M9"
+     ],
+     "status": "OK",
+     "cataloged": true
+    }
+   ]
+  },
+  {
+   "faction": "KONNI",
+   "setKey": "INC",
+   "subfaction": "Inner Circle",
+   "label": "Marksman",
+   "labelRu": "Марксман",
+   "labelSource": "override",
+   "stems": [
+    "INCMarksman"
+   ],
+   "gameNames": [
+    "Inner Circle Marksman A",
+    "Inner Circle Marksman B",
+    "Inner Circle Marksman C"
+   ],
+   "gameNamesRu": [],
+   "variants": [
+    {
+     "file": "Character_KON_INC_INCMarksman_A.et",
+     "ref": "{E78625EAECB01218}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMarksman_A.et",
+     "weapons": [
+      "Rifle_SVD_PSO",
+      "Handgun_M9"
+     ],
+     "status": "OK",
+     "cataloged": true
+    },
+    {
+     "file": "Character_KON_INC_INCMarksman_B.et",
+     "ref": "{8BD2110A50749D36}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMarksman_B.et",
+     "weapons": [
+      "Rifle_M21_ARTII",
+      "Handgun_MP443"
+     ],
+     "status": "OK_CATALOG",
+     "cataloged": true
+    },
+    {
+     "file": "Character_KON_INC_INCMarksman_C.et",
+     "ref": "{6E4E5DF35C910A5D}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMarksman_C.et",
+     "weapons": [
+      "Rifle_MDR_762",
+      "Handgun_P226"
+     ],
+     "status": "OK",
+     "cataloged": true
+    }
+   ]
+  },
+  {
+   "faction": "KONNI",
+   "setKey": "INC",
+   "subfaction": "Inner Circle",
+   "label": "Medic",
+   "labelRu": "Санитар",
+   "labelSource": "override",
+   "stems": [
+    "INCMedic"
+   ],
+   "gameNames": [
+    "Inner Circle Medic A",
+    "Inner Circle Medic B",
+    "Inner Circle Medic C"
+   ],
+   "gameNamesRu": [],
+   "variants": [
+    {
+     "file": "Character_KON_INC_INCMedic_A.et",
+     "ref": "{125E049D30E7962E}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMedic_A.et",
+     "weapons": [
+      "Rifle_L85A1",
+      "Handgun_M9"
+     ],
+     "status": "OK",
+     "cataloged": true
+    },
+    {
+     "file": "Character_KON_INC_INCMedic_B.et",
+     "ref": "{7E0A307D8C231900}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMedic_B.et",
+     "weapons": [
+      "Rifle_P90_14mm",
+      "Handgun_P226"
+     ],
+     "status": "OK_CATALOG",
+     "cataloged": true
+    },
+    {
+     "file": "Character_KON_INC_INCMedic_C.et",
+     "ref": "{9B967C8480C68E6B}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMedic_C.et",
+     "weapons": [
+      "Rifle_VZ58V",
+      "Handgun_MP443"
+     ],
+     "status": "OK_CATALOG",
+     "cataloged": true
+    }
+   ]
+  },
+  {
+   "faction": "KONNI",
+   "setKey": "INC",
+   "subfaction": "Inner Circle",
+   "label": "Rifleman",
+   "labelRu": "Стрелок",
+   "labelSource": "override",
+   "stems": [
+    "INCRifleman"
+   ],
+   "gameNames": [
+    "Inner Circle Rifleman A",
+    "Inner Circle Rifleman B",
+    "Inner Circle Rifleman C"
+   ],
+   "gameNamesRu": [],
+   "variants": [
+    {
+     "file": "Character_KON_INC_INCRifleman_A.et",
+     "ref": "{B077B6545688EDF3}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCRifleman_A.et",
+     "weapons": [
+      "Rifle_KON_AKMN_Black_1P78",
+      "Handgun_PM"
+     ],
+     "status": "OK",
+     "cataloged": true
+    },
+    {
+     "file": "Character_KON_INC_INCRifleman_B.et",
+     "ref": "{DC2382B4EA4C62DD}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCRifleman_B.et",
+     "weapons": [
+      "Rifle_KON_AKMN_1P29",
+      "Handgun_P226"
+     ],
+     "status": "OK",
+     "cataloged": true
+    },
+    {
+     "file": "Character_KON_INC_INCRifleman_C.et",
+     "ref": "{39BFCE4DE6A9F5B6}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCRifleman_C.et",
+     "weapons": [
+      "Rifle_ACR_556",
+      "Handgun_M9"
+     ],
+     "status": "OK",
+     "cataloged": true
+    }
+   ]
+  },
+  {
+   "faction": "KONNI",
    "setKey": "K00",
    "subfaction": "Komanda 00 (special forces)",
    "label": "Officer",
@@ -25997,7 +26328,8 @@
      "file": "Character_KON_KON_UAVAssistant_A.et",
      "ref": "{B7417ED861B79350}Prefabs/Characters/KON/Konni/Character_KON_KON_UAVAssistant_A.et",
      "weapons": [
-      "Rifle_AK74N"
+      "Rifle_AK74N",
+      "DroneController"
      ],
      "status": "OK_CATALOG",
      "cataloged": true
@@ -26006,7 +26338,8 @@
      "file": "Character_KON_KON_UAVAssistant_B.et",
      "ref": "{DB154A38DD731C7E}Prefabs/Characters/KON/Konni/Character_KON_KON_UAVAssistant_B.et",
      "weapons": [
-      "Rifle_AK74M"
+      "Rifle_AK74M",
+      "DroneController"
      ],
      "status": "OK_CATALOG",
      "cataloged": true
@@ -26015,7 +26348,8 @@
      "file": "Character_KON_KON_UAVAssistant_C.et",
      "ref": "{3E8906C1D1968B15}Prefabs/Characters/KON/Konni/Character_KON_KON_UAVAssistant_C.et",
      "weapons": [
-      "Rifle_AK74"
+      "Rifle_AK74",
+      "DroneController"
      ],
      "status": "OK",
      "cataloged": true
@@ -26043,25 +26377,28 @@
      "file": "Character_KON_KON_UAVOperator_A.et",
      "ref": "{965C2EF7018A43B8}Prefabs/Characters/KON/Konni/Character_KON_KON_UAVOperator_A.et",
      "weapons": [
-      "Rifle_AKS74U"
+      "Rifle_AKS74U",
+      "DroneController"
      ],
-     "status": "OK_CATALOG",
+     "status": "OK",
      "cataloged": true
     },
     {
      "file": "Character_KON_KON_UAVOperator_B.et",
      "ref": "{FA081A17BD4ECC96}Prefabs/Characters/KON/Konni/Character_KON_KON_UAVOperator_B.et",
      "weapons": [
-      "Rifle_AKS74UN"
+      "Rifle_AKS74UN",
+      "DroneController"
      ],
-     "status": "OK",
+     "status": "OK_CATALOG",
      "cataloged": true
     },
     {
      "file": "Character_KON_KON_UAVOperator_C.et",
      "ref": "{1F9456EEB1AB5BFD}Prefabs/Characters/KON/Konni/Character_KON_KON_UAVOperator_C.et",
      "weapons": [
-      "Rifle_AKS74UN_b18_t1"
+      "Rifle_AKS74UN_b18_t1",
+      "DroneController"
      ],
      "status": "OK_CATALOG",
      "cataloged": true
@@ -33943,6 +34280,77 @@
    "labelRu": "Отделение в противогазах",
    "labelSource": "override",
    "size": 6
+  },
+  {
+   "faction": "KONNI",
+   "setKey": "INC",
+   "setLabel": "Inner Circle",
+   "stem": "Pair",
+   "variants": [
+    {
+     "file": "Group_KON_INC_Pair.et",
+     "ref": "{87A7015D8C783BD9}Prefabs/Groups/KON/Group_KON_INC_Pair.et",
+     "classes": [
+      "small",
+      "sentry"
+     ],
+     "gameName": "Inner Circle Pair",
+     "gameNameRu": null,
+     "slots": 2,
+     "missing": null
+    }
+   ],
+   "label": "Marksman Pair",
+   "labelRu": "Пара марксманов",
+   "labelSource": "override",
+   "size": 2
+  },
+  {
+   "faction": "KONNI",
+   "setKey": "INC",
+   "setLabel": "Inner Circle",
+   "stem": "Team",
+   "variants": [
+    {
+     "file": "Group_KON_INC_Team.et",
+     "ref": "{AF729B30580B1DFE}Prefabs/Groups/KON/Group_KON_INC_Team.et",
+     "classes": [
+      "medium"
+     ],
+     "gameName": "Inner Circle Team",
+     "gameNameRu": null,
+     "slots": 4,
+     "missing": null
+    }
+   ],
+   "label": "Assault Team",
+   "labelRu": "Штурмовая команда",
+   "labelSource": "override",
+   "size": 4
+  },
+  {
+   "faction": "KONNI",
+   "setKey": "INC",
+   "setLabel": "Inner Circle",
+   "stem": "Element",
+   "variants": [
+    {
+     "file": "Group_KON_INC_Element.et",
+     "ref": "{BF9DF19B0E4E9D3D}Prefabs/Groups/KON/Group_KON_INC_Element.et",
+     "classes": [
+      "large",
+      "defense"
+     ],
+     "gameName": "Inner Circle Element",
+     "gameNameRu": null,
+     "slots": 6,
+     "missing": null
+    }
+   ],
+   "label": "Combat Element",
+   "labelRu": "Боевая группа",
+   "labelSource": "override",
+   "size": 6
   }
  ],
  "excluded": [
@@ -34330,6 +34738,56 @@
    "faction": "KONNI",
    "file": "Character_KON_ELT_Veteran.et",
    "reason": "uncataloged role base (the catalog lists the kits)"
+  },
+  {
+   "faction": "KONNI",
+   "file": "Character_KON_INC_HVT.et",
+   "reason": "unarmed"
+  },
+  {
+   "faction": "KONNI",
+   "file": "Character_KON_INC_INCBreacher.et",
+   "reason": "uncataloged role base (the catalog lists the kits)"
+  },
+  {
+   "faction": "KONNI",
+   "file": "Character_KON_INC_INCGunner.et",
+   "reason": "uncataloged role base (the catalog lists the kits)"
+  },
+  {
+   "faction": "KONNI",
+   "file": "Character_KON_INC_INCLeader.et",
+   "reason": "uncataloged role base (the catalog lists the kits)"
+  },
+  {
+   "faction": "KONNI",
+   "file": "Character_KON_INC_INCMarksman.et",
+   "reason": "uncataloged role base (the catalog lists the kits)"
+  },
+  {
+   "faction": "KONNI",
+   "file": "Character_KON_INC_INCMedic.et",
+   "reason": "uncataloged role base (the catalog lists the kits)"
+  },
+  {
+   "faction": "KONNI",
+   "file": "Character_KON_INC_INCRifleman.et",
+   "reason": "uncataloged role base (the catalog lists the kits)"
+  },
+  {
+   "faction": "KONNI",
+   "file": "Character_KON_INC_Unarmed.et",
+   "reason": "unarmed"
+  },
+  {
+   "faction": "KONNI",
+   "file": "Character_KON_INC_Unarmed_A.et",
+   "reason": "unarmed"
+  },
+  {
+   "faction": "KONNI",
+   "file": "Character_KON_INC_Unarmed_B.et",
+   "reason": "unarmed"
   },
   {
    "faction": "KONNI",

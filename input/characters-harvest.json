@@ -31798,6 +31798,661 @@
     "ref": "{152B59553479262F}Prefabs/Characters/KON/Elite/Character_KON_ELT_Veteran_B.et"
    },
    {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_HVT.et",
+    "guid": "CD08325B7AE339AE",
+    "status": "UNCATALOGED_PREFAB",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Officer",
+    "nameRu": null,
+    "rawName": "Inner Circle Officer",
+    "faction": "USSR",
+    "weapons": [],
+    "invWeapons": [],
+    "image": null,
+    "cataloged": false,
+    "enabled": null,
+    "ships": true,
+    "notes": [
+     "UNARMED (no weapon in slots or inventory)"
+    ],
+    "ref": "{CD08325B7AE339AE}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_HVT.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_HVT_A.et",
+    "guid": "D17E4D2A96CC55A6",
+    "status": "OK_CATALOG",
+    "evidence": "catalog",
+    "alt": [],
+    "name": "Inner Circle Officer A",
+    "nameRu": null,
+    "rawName": "Inner Circle Officer A",
+    "faction": "USSR",
+    "weapons": [
+     "Handgun_P226"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_HVT_A_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{D17E4D2A96CC55A6}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_HVT_A.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_HVT_B.et",
+    "guid": "BD2A79CA2A08DA88",
+    "status": "OK_CATALOG",
+    "evidence": "catalog",
+    "alt": [],
+    "name": "Inner Circle Officer B",
+    "nameRu": null,
+    "rawName": "Inner Circle Officer B",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_AEK971",
+     "Handgun_M9"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_HVT_B_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{BD2A79CA2A08DA88}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_HVT_B.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCBreacher.et",
+    "guid": "23D6648D0E1458C9",
+    "status": "UNCATALOGED_PREFAB",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Breacher",
+    "nameRu": null,
+    "rawName": "Inner Circle Breacher",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_PP19",
+     "Handgun_PM"
+    ],
+    "invWeapons": [],
+    "image": null,
+    "cataloged": false,
+    "enabled": null,
+    "ships": true,
+    "notes": [],
+    "ref": "{23D6648D0E1458C9}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCBreacher.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCBreacher_A.et",
+    "guid": "A0A8F8C0B2020457",
+    "status": "OK_CATALOG",
+    "evidence": "catalog",
+    "alt": [],
+    "name": "Inner Circle Breacher A",
+    "nameRu": null,
+    "rawName": "Inner Circle Breacher A",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_KON_VPO185_PK06",
+     "Handgun_M9"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCBreacher_A_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{A0A8F8C0B2020457}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCBreacher_A.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCBreacher_B.et",
+    "guid": "CCFCCC200EC68B79",
+    "status": "OK",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Breacher B",
+    "nameRu": null,
+    "rawName": "Inner Circle Breacher B",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_PP19",
+     "Handgun_PM"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCBreacher_B_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{CCFCCC200EC68B79}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCBreacher_B.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCBreacher_C.et",
+    "guid": "296080D902231C12",
+    "status": "OK",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Breacher C",
+    "nameRu": null,
+    "rawName": "Inner Circle Breacher C",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_KON_MP7_T2",
+     "Handgun_APS"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCBreacher_C_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{296080D902231C12}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCBreacher_C.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCGunner.et",
+    "guid": "D4D17436A20AD1F4",
+    "status": "UNCATALOGED_PREFAB",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Machine Gunner",
+    "nameRu": null,
+    "rawName": "Inner Circle Machine Gunner",
+    "faction": "USSR",
+    "weapons": [
+     "MG_RPK74N_Railed_1P87",
+     "Handgun_PM"
+    ],
+    "invWeapons": [],
+    "image": null,
+    "cataloged": false,
+    "enabled": null,
+    "ships": true,
+    "notes": [],
+    "ref": "{D4D17436A20AD1F4}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCGunner.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCGunner_A.et",
+    "guid": "367D70FFD3AAD383",
+    "status": "OK_CATALOG",
+    "evidence": "catalog",
+    "alt": [],
+    "name": "Inner Circle Machine Gunner A",
+    "nameRu": null,
+    "rawName": "Inner Circle Machine Gunner A",
+    "faction": "USSR",
+    "weapons": [
+     "MG_UK59_4x8",
+     "Handgun_PM"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCGunner_A_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{367D70FFD3AAD383}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCGunner_A.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCGunner_B.et",
+    "guid": "5A29441F6F6E5CAD",
+    "status": "OK_CATALOG",
+    "evidence": "catalog",
+    "alt": [],
+    "name": "Inner Circle Machine Gunner B",
+    "nameRu": null,
+    "rawName": "Inner Circle Machine Gunner B",
+    "faction": "USSR",
+    "weapons": [
+     "MG_KON_RPK16_PSU",
+     "Handgun_M9"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCGunner_B_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{5A29441F6F6E5CAD}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCGunner_B.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCGunner_C.et",
+    "guid": "BFB508E6638BCBC6",
+    "status": "OK",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Machine Gunner C",
+    "nameRu": null,
+    "rawName": "Inner Circle Machine Gunner C",
+    "faction": "USSR",
+    "weapons": [
+     "MG_RPK74N_Railed_1P87",
+     "Handgun_MP443"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCGunner_C_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{BFB508E6638BCBC6}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCGunner_C.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCLeader.et",
+    "guid": "79D0695988764DCD",
+    "status": "UNCATALOGED_PREFAB",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Team Leader",
+    "nameRu": null,
+    "rawName": "Inner Circle Team Leader",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_RK95",
+     "Handgun_P226"
+    ],
+    "invWeapons": [],
+    "image": null,
+    "cataloged": false,
+    "enabled": null,
+    "ships": true,
+    "notes": [],
+    "ref": "{79D0695988764DCD}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCLeader.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCLeader_A.et",
+    "guid": "B12C968C9CCA20B6",
+    "status": "OK",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Team Leader A",
+    "nameRu": null,
+    "rawName": "Inner Circle Team Leader A",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_RK95",
+     "Handgun_P226"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCLeader_A_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{B12C968C9CCA20B6}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCLeader_A.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCLeader_B.et",
+    "guid": "DD78A26C200EAF98",
+    "status": "OK_CATALOG",
+    "evidence": "catalog",
+    "alt": [],
+    "name": "Inner Circle Team Leader B",
+    "nameRu": null,
+    "rawName": "Inner Circle Team Leader B",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_AKMN_Dong",
+     "Handgun_MP443"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCLeader_B_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{DD78A26C200EAF98}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCLeader_B.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCLeader_C.et",
+    "guid": "38E4EE952CEB38F3",
+    "status": "OK",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Team Leader C",
+    "nameRu": null,
+    "rawName": "Inner Circle Team Leader C",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_MDR_556",
+     "Handgun_M9"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCLeader_C_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{38E4EE952CEB38F3}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCLeader_C.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMarksman.et",
+    "guid": "1C08A4BB1F070AB1",
+    "status": "UNCATALOGED_PREFAB",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Marksman",
+    "nameRu": null,
+    "rawName": "Inner Circle Marksman",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_SVD_PSO",
+     "Handgun_M9"
+    ],
+    "invWeapons": [],
+    "image": null,
+    "cataloged": false,
+    "enabled": null,
+    "ships": true,
+    "notes": [],
+    "ref": "{1C08A4BB1F070AB1}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMarksman.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMarksman_A.et",
+    "guid": "E78625EAECB01218",
+    "status": "OK",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Marksman A",
+    "nameRu": null,
+    "rawName": "Inner Circle Marksman A",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_SVD_PSO",
+     "Handgun_M9"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCMarksman_A_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{E78625EAECB01218}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMarksman_A.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMarksman_B.et",
+    "guid": "8BD2110A50749D36",
+    "status": "OK_CATALOG",
+    "evidence": "catalog",
+    "alt": [],
+    "name": "Inner Circle Marksman B",
+    "nameRu": null,
+    "rawName": "Inner Circle Marksman B",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_M21_ARTII",
+     "Handgun_MP443"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCMarksman_B_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{8BD2110A50749D36}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMarksman_B.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMarksman_C.et",
+    "guid": "6E4E5DF35C910A5D",
+    "status": "OK",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Marksman C",
+    "nameRu": null,
+    "rawName": "Inner Circle Marksman C",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_MDR_762",
+     "Handgun_P226"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCMarksman_C_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{6E4E5DF35C910A5D}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMarksman_C.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMedic.et",
+    "guid": "30D04E836165AD7F",
+    "status": "UNCATALOGED_PREFAB",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Medic",
+    "nameRu": null,
+    "rawName": "Inner Circle Medic",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_VZ58V",
+     "Handgun_M9"
+    ],
+    "invWeapons": [],
+    "image": null,
+    "cataloged": false,
+    "enabled": null,
+    "ships": true,
+    "notes": [],
+    "ref": "{30D04E836165AD7F}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMedic.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMedic_A.et",
+    "guid": "125E049D30E7962E",
+    "status": "OK",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Medic A",
+    "nameRu": null,
+    "rawName": "Inner Circle Medic A",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_L85A1",
+     "Handgun_M9"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCMedic_A_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{125E049D30E7962E}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMedic_A.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMedic_B.et",
+    "guid": "7E0A307D8C231900",
+    "status": "OK_CATALOG",
+    "evidence": "catalog",
+    "alt": [],
+    "name": "Inner Circle Medic B",
+    "nameRu": null,
+    "rawName": "Inner Circle Medic B",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_P90_14mm",
+     "Handgun_P226"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCMedic_B_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{7E0A307D8C231900}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMedic_B.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMedic_C.et",
+    "guid": "9B967C8480C68E6B",
+    "status": "OK_CATALOG",
+    "evidence": "catalog",
+    "alt": [],
+    "name": "Inner Circle Medic C",
+    "nameRu": null,
+    "rawName": "Inner Circle Medic C",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_VZ58V",
+     "Handgun_MP443"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCMedic_C_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{9B967C8480C68E6B}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCMedic_C.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCRifleman.et",
+    "guid": "4EB359E89787C7A6",
+    "status": "UNCATALOGED_PREFAB",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Rifleman",
+    "nameRu": null,
+    "rawName": "Inner Circle Rifleman",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_AKMN",
+     "Handgun_PM"
+    ],
+    "invWeapons": [],
+    "image": null,
+    "cataloged": false,
+    "enabled": null,
+    "ships": true,
+    "notes": [],
+    "ref": "{4EB359E89787C7A6}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCRifleman.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCRifleman_A.et",
+    "guid": "B077B6545688EDF3",
+    "status": "OK",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Rifleman A",
+    "nameRu": null,
+    "rawName": "Inner Circle Rifleman A",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_KON_AKMN_Black_1P78",
+     "Handgun_PM"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCRifleman_A_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{B077B6545688EDF3}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCRifleman_A.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCRifleman_B.et",
+    "guid": "DC2382B4EA4C62DD",
+    "status": "OK",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Rifleman B",
+    "nameRu": null,
+    "rawName": "Inner Circle Rifleman B",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_KON_AKMN_1P29",
+     "Handgun_P226"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCRifleman_B_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{DC2382B4EA4C62DD}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCRifleman_B.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCRifleman_C.et",
+    "guid": "39BFCE4DE6A9F5B6",
+    "status": "OK",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Rifleman C",
+    "nameRu": null,
+    "rawName": "Inner Circle Rifleman C",
+    "faction": "USSR",
+    "weapons": [
+     "Rifle_ACR_556",
+     "Handgun_M9"
+    ],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_INCRifleman_C_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [],
+    "ref": "{39BFCE4DE6A9F5B6}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_INCRifleman_C.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_Unarmed.et",
+    "guid": "3E78C6158E022C78",
+    "status": "UNCATALOGED_PREFAB",
+    "evidence": "prefab",
+    "alt": [],
+    "name": "Inner Circle Member (Unarmed)",
+    "nameRu": null,
+    "rawName": "Inner Circle Member (Unarmed)",
+    "faction": "USSR",
+    "weapons": [],
+    "invWeapons": [],
+    "image": null,
+    "cataloged": false,
+    "enabled": null,
+    "ships": true,
+    "notes": [
+     "UNARMED (no weapon in slots or inventory)"
+    ],
+    "ref": "{3E78C6158E022C78}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_Unarmed.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_Unarmed_A.et",
+    "guid": "64CB38FCD9528B04",
+    "status": "OK_CATALOG",
+    "evidence": "catalog",
+    "alt": [],
+    "name": "Inner Circle Member (Unarmed) A",
+    "nameRu": null,
+    "rawName": "Inner Circle Member (Unarmed) A",
+    "faction": "USSR",
+    "weapons": [],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_Unarmed_A_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [
+     "UNARMED (no weapon in slots or inventory)"
+    ],
+    "ref": "{64CB38FCD9528B04}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_Unarmed_A.et"
+   },
+   {
+    "path": "Prefabs/Characters/KON/InnerCircle/Character_KON_INC_Unarmed_B.et",
+    "guid": "089F0C1C6596042A",
+    "status": "OK_CATALOG",
+    "evidence": "catalog",
+    "alt": [],
+    "name": "Inner Circle Member (Unarmed) B",
+    "nameRu": null,
+    "rawName": "Inner Circle Member (Unarmed) B",
+    "faction": "USSR",
+    "weapons": [],
+    "invWeapons": [],
+    "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_INC_Unarmed_B_Preview.edds",
+    "cataloged": true,
+    "enabled": true,
+    "ships": true,
+    "notes": [
+     "UNARMED (no weapon in slots or inventory)"
+    ],
+    "ref": "{089F0C1C6596042A}Prefabs/Characters/KON/InnerCircle/Character_KON_INC_Unarmed_B.et"
+   },
+   {
     "path": "Prefabs/Characters/KON/K00/Character_KON_K00_HVT.et",
     "guid": "8BA0C7FFD718A88E",
     "status": "UNCATALOGED_PREFAB",
@@ -34683,7 +35338,8 @@
     "rawName": "UAV Assistant",
     "faction": "USSR",
     "weapons": [
-     "Rifle_AK74N"
+     "Rifle_AK74N",
+     "DroneController"
     ],
     "invWeapons": [],
     "image": null,
@@ -34704,7 +35360,8 @@
     "rawName": "UAV Assistant A",
     "faction": "USSR",
     "weapons": [
-     "Rifle_AK74N"
+     "Rifle_AK74N",
+     "DroneController"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_KON_UAVAssistant_A_Preview.edds",
@@ -34725,7 +35382,8 @@
     "rawName": "UAV Assistant B",
     "faction": "USSR",
     "weapons": [
-     "Rifle_AK74M"
+     "Rifle_AK74M",
+     "DroneController"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_KON_UAVAssistant_B_Preview.edds",
@@ -34746,7 +35404,8 @@
     "rawName": "UAV Assistant C",
     "faction": "USSR",
     "weapons": [
-     "Rifle_AK74"
+     "Rifle_AK74",
+     "DroneController"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_KON_UAVAssistant_C_Preview.edds",
@@ -34767,7 +35426,8 @@
     "rawName": "UAV Operator",
     "faction": "USSR",
     "weapons": [
-     "Rifle_AKS74U"
+     "Rifle_AKS74U",
+     "DroneController"
     ],
     "invWeapons": [],
     "image": null,
@@ -34780,15 +35440,16 @@
    {
     "path": "Prefabs/Characters/KON/Konni/Character_KON_KON_UAVOperator_A.et",
     "guid": "965C2EF7018A43B8",
-    "status": "OK_CATALOG",
-    "evidence": "catalog",
+    "status": "OK",
+    "evidence": "prefab",
     "alt": [],
     "name": "UAV Operator A",
     "nameRu": null,
     "rawName": "UAV Operator A",
     "faction": "USSR",
     "weapons": [
-     "Rifle_AKS74U"
+     "Rifle_AKS74U",
+     "DroneController"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_KON_UAVOperator_A_Preview.edds",
@@ -34801,15 +35462,16 @@
    {
     "path": "Prefabs/Characters/KON/Konni/Character_KON_KON_UAVOperator_B.et",
     "guid": "FA081A17BD4ECC96",
-    "status": "OK",
-    "evidence": "prefab",
+    "status": "OK_CATALOG",
+    "evidence": "catalog",
     "alt": [],
     "name": "UAV Operator B",
     "nameRu": null,
     "rawName": "UAV Operator B",
     "faction": "USSR",
     "weapons": [
-     "Rifle_AKS74UN"
+     "Rifle_AKS74UN",
+     "DroneController"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_KON_UAVOperator_B_Preview.edds",
@@ -34830,7 +35492,8 @@
     "rawName": "UAV Operator C",
     "faction": "USSR",
     "weapons": [
-     "Rifle_AKS74UN_b18_t1"
+     "Rifle_AKS74UN_b18_t1",
+     "DroneController"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/KON/Characters/Character_KON_KON_UAVOperator_C_Preview.edds",

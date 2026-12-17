@@ -1,6 +1,6 @@
 # Roster labels — roles and groups per enemy-capable faction
 
-Generated 2026-11-20 by `node generator/tools/label-roster.mjs` from `input/characters-harvest.json` + the registry's `groupSets` (regenerate, don't hand-edit; tweak the label dictionaries in the script). JSON twin: `input/roster-labels.json`.
+Generated 2026-12-17 by `node generator/tools/label-roster.mjs` from `input/characters-harvest.json` + the registry's `groupSets` (regenerate, don't hand-edit; tweak the label dictionaries in the script). JSON twin: `input/roster-labels.json`.
 
 **Roles** = character prefabs collapsed per subfaction on their role STEM (basename minus the faction prefix and the `_2`/`3`/`_Variant_1` suffix); the emission script picks one variant at random. Labels come from a stem dictionary shared by all factions (so RHS "Rifleman"-named M249 gunners still read Automatic Rifleman); stems the dictionary doesn't know keep the game's own name ("game name" in the Source column). Unarmed shells, non-shipping prefabs and GUID-less prefabs are excluded (listed at the end). `Guard/` and FIA `Special Units/` prefabs fold into the parent subfaction's role of the same stem. Subfactions with no registry group set are marked — roles there are placeable, but no groups exist for them yet.
 
@@ -887,7 +887,7 @@ Generated 2026-11-20 by `node generator/tools/label-roster.mjs` from `input/char
 | **Squad Leader** | Командир отделения | `SL` | Squad Leader | 1: `BWAR_Character_SL_3FT` | BWAR_Rifle_G36A3_AG40_ZO4x30 | stem |
 | **Team Leader** | Командир группы | `TL` | Team Leader | 1: `BWAR_Character_TL_3FT` | BWAR_Rifle_G36A3_ZO4x30 | stem |
 
-### KONNI — Konni Group (Russian PMC) (65 roles, 159 prefabs)
+### KONNI — Konni Group (Russian PMC) (72 roles, 179 prefabs)
 
 #### Barkov's Forces (rogue army) (registry set `BAR`, 14 roles)
 
@@ -926,6 +926,18 @@ Generated 2026-11-20 by `node generator/tools/label-roster.mjs` from `input/char
 | **Spotter** | Наблюдатель | `Spotter` | Elite Group Spotter A / Elite Group Spotter B | 2: `Character_KON_ELT_Spotter_A`, `Character_KON_ELT_Spotter_B` | Rifle_AK74N_1P29<br>Rifle_AK74M_1P78 | stem |
 | **Thermobaric Gunner** | Огнеметчик (РПО) | `Thermobaric` | Elite Group Thermobaric Gunner A / Elite Group Thermobaric Gunner B | 2: `Character_KON_ELT_Thermobaric_A`, `Character_KON_ELT_Thermobaric_B` | Rifle_AKS74UN_b18_t1 + Launcher_RPOA<br>Rifle_AKS74UN + Launcher_RPOA | override |
 | **Veteran** | Ветеран | `Veteran` | Elite Group Contract Rifleman A / Elite Group Contract Rifleman B | 2: `Character_KON_ELT_Veteran_A`, `Character_KON_ELT_Veteran_B` | Rifle_AK74M_npz_b10m_b19n_tgpa_Thermal<br>Rifle_AK74M_npz_rail_1p87 | override |
+
+#### Inner Circle (registry set `INC`, 7 roles)
+
+| Label | RU | Stems | Game name(s) | Variants | Weapons (distinct kits) | Source |
+|---|---|---|---|---|---|---|
+| **Breacher** | Штурмовик | `INCBreacher` | Inner Circle Breacher A / Inner Circle Breacher B / Inner Circle Breacher C | 3: `Character_KON_INC_INCBreacher_A`, `Character_KON_INC_INCBreacher_B`, `Character_KON_INC_INCBreacher_C` | Rifle_KON_VPO185_PK06 + Handgun_M9<br>Rifle_PP19 + Handgun_PM<br>Rifle_KON_MP7_T2 + Handgun_APS | override |
+| **Machine Gunner** | Пулеметчик | `INCGunner` | Inner Circle Machine Gunner A / Inner Circle Machine Gunner B / Inner Circle Machine Gunner C | 3: `Character_KON_INC_INCGunner_A`, `Character_KON_INC_INCGunner_B`, `Character_KON_INC_INCGunner_C` | MG_UK59_4x8 + Handgun_PM<br>MG_KON_RPK16_PSU + Handgun_M9<br>MG_RPK74N_Railed_1P87 + Handgun_MP443 | override |
+| **Marksman** | Марксман | `INCMarksman` | Inner Circle Marksman A / Inner Circle Marksman B / Inner Circle Marksman C | 3: `Character_KON_INC_INCMarksman_A`, `Character_KON_INC_INCMarksman_B`, `Character_KON_INC_INCMarksman_C` | Rifle_SVD_PSO + Handgun_M9<br>Rifle_M21_ARTII + Handgun_MP443<br>Rifle_MDR_762 + Handgun_P226 | override |
+| **Medic** | Санитар | `INCMedic` | Inner Circle Medic A / Inner Circle Medic B / Inner Circle Medic C | 3: `Character_KON_INC_INCMedic_A`, `Character_KON_INC_INCMedic_B`, `Character_KON_INC_INCMedic_C` | Rifle_L85A1 + Handgun_M9<br>Rifle_P90_14mm + Handgun_P226<br>Rifle_VZ58V + Handgun_MP443 | override |
+| **Officer** | Офицер | `HVT` | Inner Circle Officer A / Inner Circle Officer B | 2: `Character_KON_INC_HVT_A`, `Character_KON_INC_HVT_B` | Handgun_P226<br>Rifle_AEK971 + Handgun_M9 | override |
+| **Rifleman** | Стрелок | `INCRifleman` | Inner Circle Rifleman A / Inner Circle Rifleman B / Inner Circle Rifleman C | 3: `Character_KON_INC_INCRifleman_A`, `Character_KON_INC_INCRifleman_B`, `Character_KON_INC_INCRifleman_C` | Rifle_KON_AKMN_Black_1P78 + Handgun_PM<br>Rifle_KON_AKMN_1P29 + Handgun_P226<br>Rifle_ACR_556 + Handgun_M9 | override |
+| **Team Leader** | Командир группы | `INCLeader` | Inner Circle Team Leader A / Inner Circle Team Leader B / Inner Circle Team Leader C | 3: `Character_KON_INC_INCLeader_A`, `Character_KON_INC_INCLeader_B`, `Character_KON_INC_INCLeader_C` | Rifle_RK95 + Handgun_P226<br>Rifle_AKMN_Dong + Handgun_MP443<br>Rifle_MDR_556 + Handgun_M9 | override |
 
 #### Komanda 00 (special forces) (registry set `K00`, 7 roles)
 
@@ -975,11 +987,11 @@ Generated 2026-11-20 by `node generator/tools/label-roster.mjs` from `input/char
 | **Spotter** | Наблюдатель | `Spotter` | Spotter A / Spotter B / Spotter C | 3: `Character_KON_KON_Spotter_A`, `Character_KON_KON_Spotter_B`, `Character_KON_KON_Spotter_C` | Rifle_AK74N_1P29<br>Rifle_AK74M_1P78<br>Rifle_AK74M_1P63 | stem |
 | **Stretcher Bearer** | Санитар-носильщик | `Bearer` | Casualty Bearer A / Casualty Bearer B / Casualty Bearer C | 3: `Character_KON_KON_Bearer_A`, `Character_KON_KON_Bearer_B`, `Character_KON_KON_Bearer_C` | Rifle_AK74<br>Rifle_AKMN<br>Rifle_AK74N | override |
 | **Thermobaric Gunner** | Огнеметчик (РПО) | `Thermobaric` | Thermobaric Gunner A / Thermobaric Gunner B / Thermobaric Gunner C | 3: `Character_KON_KON_Thermobaric_A`, `Character_KON_KON_Thermobaric_B`, `Character_KON_KON_Thermobaric_C` | Rifle_AKS74U + Launcher_RPOA<br>Rifle_AKS74UN + Launcher_RPOA<br>Rifle_AKS74U_Bandit + Launcher_RPOA | override |
-| **UAV Assistant** | Помощник оператора БПЛА | `UAVAssistant` | UAV Assistant A / UAV Assistant B / UAV Assistant C | 3: `Character_KON_KON_UAVAssistant_A`, `Character_KON_KON_UAVAssistant_B`, `Character_KON_KON_UAVAssistant_C` | Rifle_AK74N<br>Rifle_AK74M<br>Rifle_AK74 | override |
-| **UAV Operator** | Оператор БПЛА | `UAVOperator` | UAV Operator A / UAV Operator B / UAV Operator C | 3: `Character_KON_KON_UAVOperator_A`, `Character_KON_KON_UAVOperator_B`, `Character_KON_KON_UAVOperator_C` | Rifle_AKS74U<br>Rifle_AKS74UN<br>Rifle_AKS74UN_b18_t1 | override |
+| **UAV Assistant** | Помощник оператора БПЛА | `UAVAssistant` | UAV Assistant A / UAV Assistant B / UAV Assistant C | 3: `Character_KON_KON_UAVAssistant_A`, `Character_KON_KON_UAVAssistant_B`, `Character_KON_KON_UAVAssistant_C` | Rifle_AK74N + DroneController<br>Rifle_AK74M + DroneController<br>Rifle_AK74 + DroneController | override |
+| **UAV Operator** | Оператор БПЛА | `UAVOperator` | UAV Operator A / UAV Operator B / UAV Operator C | 3: `Character_KON_KON_UAVOperator_A`, `Character_KON_KON_UAVOperator_B`, `Character_KON_KON_UAVOperator_C` | Rifle_AKS74U + DroneController<br>Rifle_AKS74UN + DroneController<br>Rifle_AKS74UN_b18_t1 + DroneController | override |
 | **Veteran** | Ветеран | `Veteran` | Contract Rifleman A / Contract Rifleman B / Contract Rifleman C | 3: `Character_KON_KON_Veteran_A`, `Character_KON_KON_Veteran_B`, `Character_KON_KON_Veteran_C` | Rifle_AK74M_npz_rail_1p87<br>Rifle_AK74M_npz_b10m_b19n_tgpa_Thermal<br>Rifle_AK74M_npz_b10m_t1 | override |
 
-### Excluded prefabs (123)
+### Excluded prefabs (133)
 
 | Faction | Prefab | Reason |
 |---|---|---|
@@ -1060,6 +1072,16 @@ Generated 2026-11-20 by `node generator/tools/label-roster.mjs` from `input/char
 | KONNI | `Character_KON_ELT_Unarmed_A.et` | unarmed |
 | KONNI | `Character_KON_ELT_Unarmed_B.et` | unarmed |
 | KONNI | `Character_KON_ELT_Veteran.et` | uncataloged role base (the catalog lists the kits) |
+| KONNI | `Character_KON_INC_HVT.et` | unarmed |
+| KONNI | `Character_KON_INC_INCBreacher.et` | uncataloged role base (the catalog lists the kits) |
+| KONNI | `Character_KON_INC_INCGunner.et` | uncataloged role base (the catalog lists the kits) |
+| KONNI | `Character_KON_INC_INCLeader.et` | uncataloged role base (the catalog lists the kits) |
+| KONNI | `Character_KON_INC_INCMarksman.et` | uncataloged role base (the catalog lists the kits) |
+| KONNI | `Character_KON_INC_INCMedic.et` | uncataloged role base (the catalog lists the kits) |
+| KONNI | `Character_KON_INC_INCRifleman.et` | uncataloged role base (the catalog lists the kits) |
+| KONNI | `Character_KON_INC_Unarmed.et` | unarmed |
+| KONNI | `Character_KON_INC_Unarmed_A.et` | unarmed |
+| KONNI | `Character_KON_INC_Unarmed_B.et` | unarmed |
 | KONNI | `Character_KON_K00_HVT.et` | unarmed |
 | KONNI | `Character_KON_K00_K00Breacher.et` | uncataloged role base (the catalog lists the kits) |
 | KONNI | `Character_KON_K00_K00Gunner.et` | uncataloged role base (the catalog lists the kits) |
@@ -1607,7 +1629,7 @@ Generated 2026-11-20 by `node generator/tools/label-roster.mjs` from `input/char
 | **Sapper Team** | Саперная группа | 2 | small | Sapper Team | `BWAR_Group_SapperTeam_3FT` | stem |
 | **Sentry Team** | Парный пост | 2 | small, sentry | Patrol Team | `BWAR_Group_SentryTeam_3FT` | stem |
 
-### KONNI — Konni Group (Russian PMC) (26 groups)
+### KONNI — Konni Group (Russian PMC) (29 groups)
 
 #### Konni (assault detachments) (`KON`, 11 groups)
 
@@ -1659,3 +1681,11 @@ Generated 2026-11-20 by `node generator/tools/label-roster.mjs` from `input/char
 | **Spetsnaz Team** | Группа спецназа | 5 | medium | Barkov Spetsnaz Group | `Group_KON_BAR_Spetsnaz` | override |
 | **Fire Team** | Огневая группа | 4 | medium | Barkov Fire Team | `Group_KON_BAR_FireTeam` | stem |
 | **Marksman Pair** | Пара марксманов | 2 | small, sentry | Barkov Marksman Team | `Group_KON_BAR_MarksmanPair` | override |
+
+#### Inner Circle (`INC`, 3 groups)
+
+| Label | RU | Size | Classes | Game name | Prefab(s) | Source |
+|---|---|---|---|---|---|---|
+| **Combat Element** | Боевая группа | 6 | large, defense | Inner Circle Element | `Group_KON_INC_Element` | override |
+| **Assault Team** | Штурмовая команда | 4 | medium | Inner Circle Team | `Group_KON_INC_Team` | override |
+| **Marksman Pair** | Пара марксманов | 2 | small, sentry | Inner Circle Pair | `Group_KON_INC_Pair` | override |

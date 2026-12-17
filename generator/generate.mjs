@@ -2158,6 +2158,8 @@ const ADVANCED_MISSION = {
 // Konni roster ids (foot patrol, mounted patrol in a vanilla UAZ the mod
 // restyles, defense group, static soldier), Konni crews in the mounted patrols
 // and the Elite Group Officer as the HVT. addon.gproj must list 7DAFEF0126B180E0.
+// 2026-12-17 (Konni 1.0.7): + the Inner Circle set in the module pools, an INC
+// defense group and an INC static marksman.
 const KONNI_MISSION = {
   ...MISSION,
   addonId: "TSWebSpikeKonni",
@@ -2166,7 +2168,7 @@ const KONNI_MISSION = {
   name: "TS_WebSpikeKonni",
   displayName: "TS Web Spike Konni",
   enemyFaction: "KONNI",
-  enemyGroupSets: ["K07", "ELT", "BAR"],
+  enemyGroupSets: ["K07", "ELT", "BAR", "INC"],
   guids: {
     addon: "577538B43E756A69",
     world: "EFEEB03319ED6FE4",
@@ -2180,6 +2182,8 @@ const KONNI_MISSION = {
         { kind: "mounted-patrol", id: "zeKonMount1", pos: advAt(-80, 90), vehicle: "UAZ469_PKM", group: "KONNI/K07/Checkpoint", waypoints: [advAt(-160, 20), advAt(-120, -140), advAt(40, -170)] },
         { kind: "defense-group", id: "zeKonDef1", pos: advAt(-90, -70), group: "KONNI/BAR/GasMaskSquad", radius: 25 },
         { kind: "static", id: "zeKonStatic1", pos: advAt(141.4, 141.4), role: "KONNI/pmc-elite-group/machine-gunner" },
+        { kind: "defense-group", id: "zeKonDef2", pos: advAt(70, -110), group: "KONNI/INC/Element", radius: 20 },
+        { kind: "static", id: "zeKonStatic2", pos: advAt(-141.4, 141.4), role: "KONNI/inner-circle/marksman" },
       ],
     },
     {
