@@ -1,10 +1,12 @@
 "use client";
 
-// Kit view + editor (loadout editing, stages 1–3): what a loadout carries when
+// Kit view + editor (loadout editing, stages 1–4): what a loadout carries when
 // the game spawns it — weapons, worn gear and every container with its
 // contents and fill level — and, for kits whose harvest carries the prefab's
 // entry GUIDs, editing of the items inside the containers and swapping worn
-// gear for a piece another kit of the faction wears in the same slot.
+// gear or a weapon for one another kit of the faction has in the same slot.
+// A weapon swap changes the weapon only: which magazines the pouches hold is
+// the mission maker's call (the editor shows engine limits, not kit sense).
 //
 // Data = the engine harvest in /public/data/kits (lib/kits.ts); the fit rules =
 // generator/kitModel.mjs. The editor can only produce contents the engine will
@@ -18,6 +20,9 @@ import {
   FACTIONS,
   kitGear,
   kitGearOptions,
+  kitWeaponOptions,
+  kitWeapons,
+  WEAPON_SLOTS,
   type KitContainerCheck,
   type KitEdit,
   type KitGearOption,
@@ -34,6 +39,7 @@ import {
   loadPoolItems,
   withContainerEdit,
   withGearSwap,
+  withWeaponSwap,
   type KitFile,
   type KitItem,
   type KitLine,
@@ -52,6 +58,14 @@ const SLOT_LABELS: Record<string, string> = {
   Back: "Backpack",
   Vest: "Vest",
   HandWear: "Gloves",
+};
+/** Weapon-slot kinds (kit model) → UI label. */
+const WEAPON_LABELS: Record<string, string> = {
+  primary: "Primary weapon",
+  primary2: "Second weapon",
+  sidearm: "Sidearm",
+  grenade: "Grenade",
+  throwable: "Smoke / throwable",
 };
 const humanizeSlot = (slot: string) => slot.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2");
 const basename = (ref: string) => ref.split("/").pop()!.replace(/\.et$/, "");
@@ -426,6 +440,8 @@ function GearPicker({
   options,
   lookup,
   kitNames,
+  weapon,
+  ownFactions,
   onPick,
   onClose,
 }: {
@@ -434,6 +450,10 @@ function GearPicker({
   options: KitGearOption[];
   lookup: KitLookup;
   kitNames: Map<string, string>;
+  /** a weapon slot: other hint, the weapon's weight with what is mounted on it */
+  weapon?: boolean;
+  /** faction keys whose arsenal pieces are listed before the rest of the pool */
+  ownFactions?: string[];
   onPick: (option: KitGearOption) => void;
   onClose: () => void;
 }) {
@@ -450,12 +470,31 @@ function GearPicker({
     return () => window.removeEventListener("keydown", onKey, { capture: true });
   }, [onClose]);
   const tokens = search.toLowerCase().split(/\s+/).filter(Boolean);
-  const rows = options
-    .map((o) => ({ o, name: o.ref ? kitItemName(lookup(o.ref), o.ref, lang) : t("Nothing") }))
+  // "Nothing" goes last; pieces the game gives one name (a rifle and the same rifle with a scope) get the
+  // part of the prefab file name that tells them apart
+  // order: what kits of the faction carry, then the faction's own arsenal pieces, then the rest of the pool
+  const rank = (o: KitGearOption) => {
+    if (!o.ref) return 3;
+    if (o.kits > 0) return 0;
+    const of = (arsenalPoolByRef.get(o.ref) as { factions?: string[] } | undefined)?.factions ?? [];
+    return (ownFactions ?? []).some((f) => of.includes(f)) ? 1 : 2;
+  };
+  const named = [0, 1, 2, 3].flatMap((n) => options.filter((o) => rank(o) === n)).map((o) => ({ o, name: o.ref ? kitItemName(lookup(o.ref), o.ref, lang) : t("Nothing") }));
+  const tokensOf = (ref: string) => basename(ref).split("_").filter(Boolean);
+  for (const r of named) {
+    const twins = named.filter((x) => x.o.ref && x.name === r.name);
+    if (!r.o.ref || twins.length < 2) continue;
+    const shared = tokensOf(twins[0].o.ref).filter((tok) => twins.every((x) => tokensOf(x.o.ref).includes(tok)));
+    const own = tokensOf(r.o.ref).filter((tok) => !shared.includes(tok));
+    if (own.length) (r as { label?: string }).label = `${r.name} (${own.join(" ")})`;
+  }
+  const rows = named
+    .map((r) => ({ o: r.o, name: (r as { label?: string }).label ?? r.name }))
     .filter((r) => tokens.every((tok) => r.name.toLowerCase().includes(tok) || r.o.ref.toLowerCase().includes(tok)));
   const wornBy = (o: KitGearOption) => {
+    if (!o.from) return t("From the arsenal");
     const first = (o.from && (kitNames.get(o.from) ?? basename(o.from).replace(/_/g, " "))) || "";
-    return t("As worn by {kit}").replace("{kit}", o.kits > 1 ? `${first} +${o.kits - 1}` : first);
+    return t(weapon ? "As carried by {kit}" : "As worn by {kit}").replace("{kit}", o.kits > 1 ? `${first} +${o.kits - 1}` : first);
   };
   return (
     <div className="fixed inset-0 z-[3100] bg-black/60 flex items-start justify-center p-4 pt-[8vh]" onClick={onClose}>
@@ -471,7 +510,11 @@ function GearPicker({
             <h2 className="font-slab text-[16px] font-medium text-white truncate">
               {t("Change")}: {slotName}
             </h2>
-            <div className="text-[11px] text-white/40">{t("What it held stays when it still fits. Otherwise the new piece comes packed as its owner carries it.")}</div>
+            <div className="text-[11px] text-white/40">
+              {weapon
+                ? t("Only the weapon changes. Magazines and rounds in the pouches stay as they are.")
+                : t("What it held stays when it still fits. Otherwise the new piece comes packed as its owner carries it.")}
+            </div>
           </div>
           <XButton ariaLabel={t("Dismiss")} onClick={onClose} />
         </div>
@@ -506,7 +549,7 @@ function GearPicker({
                   </div>
                   {o.ref && (
                     <div className="text-[11px] text-white/40 truncate tabular-nums">
-                      {fmtKg(Math.max(0, item?.w ?? 0))} {t("kg")} · {wornBy(o)}
+                      {fmtKg(weapon ? carriedWeight(item) : Math.max(0, item?.w ?? 0))} {t("kg")} · {wornBy(o)}
                     </div>
                   )}
                 </div>
@@ -546,6 +589,7 @@ export default function KitViewModal({
   const [pool, setPool] = useState<KitItem[] | null>(null);
   const [picker, setPicker] = useState<string | null>(null);
   const [gearPicker, setGearPicker] = useState<string | null>(null);
+  const [weaponPicker, setWeaponPicker] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -562,18 +606,22 @@ export default function KitViewModal({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // a picker sits on top and owns Escape while it is open
-      if (e.key !== "Escape" || picker !== null || gearPicker !== null) return;
+      if (e.key !== "Escape" || picker !== null || gearPicker !== null || weaponPicker !== null) return;
       e.stopPropagation();
       onClose();
     };
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [onClose, picker, gearPicker]);
+  }, [onClose, picker, gearPicker, weaponPicker]);
 
   const view = useMemo(() => (file ? buildKitView(file, kitRef, lang, edit) : null), [file, kitRef, lang, edit]);
   // worn slots as they are now, and what each could hold instead
   const gear = useMemo(() => (file ? kitGear(file, kitRef, edit) : null) ?? [], [file, kitRef, edit]);
   const gearOptions = useMemo(() => new Map((file ? kitGearOptions(file, kitRef) : null)?.map((g) => [g.slot, g.options]) ?? []), [file, kitRef]);
+  // weapon slots likewise
+  const weapons = useMemo(() => (file ? kitWeapons(file, kitRef, edit) : null) ?? [], [file, kitRef, edit]);
+  const weaponOptions = useMemo(() => new Map((file ? kitWeaponOptions(file, kitRef) : null)?.map((w) => [w.slot, w.options]) ?? []), [file, kitRef]);
+  const weaponLabel = (slot: string) => (WEAPON_SLOTS[slot] ? t(WEAPON_LABELS[WEAPON_SLOTS[slot].kind]) : t("Weapon"));
   const kitNames = useMemo(() => {
     const out = new Map<string, string>();
     for (const set of Object.values(FACTIONS[faction]?.loadoutSets ?? {})) for (const l of set) if (!out.has(l.prefab)) out.set(l.prefab, l.name);
@@ -651,14 +699,37 @@ export default function KitViewModal({
           <div className="flex flex-col sm:flex-row gap-4 min-h-0 overflow-y-auto sm:overflow-visible">
             <div className="sm:w-[300px] sm:shrink-0 flex flex-col gap-4 sm:overflow-y-auto sm:pr-1">
               <Section title={t("Weapons")}>
-                {view.weapons.length === 0 && <div className="text-[11px] text-white/40">{t("None")}</div>}
-                {view.weapons.map((w, i) => (
-                  <Row
-                    key={`${w.item.ref}:${i}`}
-                    line={w.item}
-                    sub={w.attachments.map((a) => (a.count > 1 ? `${a.count} × ${a.name}` : a.name)).join(" · ") || undefined}
-                  />
-                ))}
+                {view.weapons.length === 0 && !editable && <div className="text-[11px] text-white/40">{t("None")}</div>}
+                {weapons.map((w) => {
+                  const held = view.weapons.find((x) => x.slot === w.slot);
+                  const swappable = editable && (weaponOptions.get(w.slot)?.length ?? 0) > 1;
+                  if (held) {
+                    return (
+                      <Row
+                        key={w.slot}
+                        line={held.item}
+                        caption={weaponLabel(w.slot)}
+                        changed={w.swapped}
+                        sub={held.attachments.map((a) => (a.count > 1 ? `${a.count} × ${a.name}` : a.name)).join(" · ") || undefined}
+                        onSwap={swappable ? () => setWeaponPicker(w.slot) : undefined}
+                      />
+                    );
+                  }
+                  // an empty slot is listed only when something can go there (or was taken out)
+                  if (!swappable && !w.swapped) return null;
+                  return (
+                    <div key={w.slot} className="flex items-center gap-2 min-w-0">
+                      <span className="shrink-0 rounded-[4px] bg-[#0d0f11]" style={{ width: 40, height: 30 }} />
+                      <div className="flex-1 min-w-0">
+                        <div className={`text-[10px] uppercase tracking-[0.04em] leading-tight ${w.swapped ? "text-[#f4db50]" : "text-white/40"}`}>
+                          {weaponLabel(w.slot)}
+                        </div>
+                        <div className="text-[12px] text-white/40">{t("Nothing")}</div>
+                      </div>
+                      {swappable && <SwapButton label={`${t("Change")}: ${weaponLabel(w.slot)}`} onClick={() => setWeaponPicker(w.slot)} />}
+                    </div>
+                  );
+                })}
               </Section>
               <Section title={t("Worn")}>
                 {gear.map((g) => {
@@ -737,6 +808,25 @@ export default function KitViewModal({
               setGearPicker(null);
             }}
             onClose={() => setGearPicker(null)}
+          />
+        </div>
+      )}
+
+      {weaponPicker && file && (
+        <div onClick={(e) => e.stopPropagation()}>
+          <GearPicker
+            weapon
+            ownFactions={[faction, FACTIONS[faction]?.aliasOf].filter((f): f is string => !!f)}
+            slotName={weaponLabel(weaponPicker)}
+            current={weapons.find((w) => w.slot === weaponPicker)?.ref ?? ""}
+            options={weaponOptions.get(weaponPicker) ?? []}
+            lookup={lookup}
+            kitNames={kitNames}
+            onPick={(option) => {
+              onEdit(withWeaponSwap(file, kitRef, edit, weaponPicker, option));
+              setWeaponPicker(null);
+            }}
+            onClose={() => setWeaponPicker(null)}
           />
         </div>
       )}
