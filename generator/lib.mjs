@@ -14,7 +14,7 @@ export { layoutSpawnBundle, rotateLocal, itemWorldCorners, vehicleWorldOutline, 
 export { ZONE_NAME_MAX, zoneNameError, defaultZoneEntityName } from "./entityNames.mjs";
 export { MISSION_YEAR_MIN, MISSION_YEAR_MAX, DEFAULT_MISSION_TIME, daysInMonth, clampMissionTime } from "./missionTime.mjs";
 export { SLOT_TEAMS, SLOT_ROLES, MAX_SLOTS, ROLE_LOADOUTS, SLOT_PRESETS, resolveRoleLoadout } from "./slotPresets.mjs";
-export { kitContainers, baselineContents, effectiveContents, isNoopEdit, slotAccepts, checkContainer, canAdd, hangingWeight, checkKit, kitEmission, expectedContents } from "./kitModel.mjs";
+export { kitContainers, baselineContents, effectiveContents, isNoopEdit, isNoopKitEdit, slotAccepts, checkContainer, canAdd, hangingWeight, checkKit, kitEmission, expectedContents, resolveKit, kitGear, kitGearOptions, gearKey } from "./kitModel.mjs";
 
 let guidCounter = 0;
 export function mintGuid() {
@@ -253,10 +253,19 @@ export function editedKitPrefabs(kits, seed) {
         return `    ItemsInitConfigurationItem "{${id(`entry-${n}`)}}" {\n     TargetStorage "${e.target}"\n${purpose}     PrefabsToSpawn {\n      ${items}\n     }\n    }\n`;
       })
       .join("");
+    // worn-gear swaps: the base's loadout slots are named members, so an override names the slot and
+    // gives the new prefab ("" leaves the slot empty) — the form every shipped character variant uses
+    const gearSlots = (kit.gear ?? [])
+      .filter((g) => g && /^[A-Za-z0-9_]+$/.test(g.slot))
+      // Enabled 1: some kits ship a slot switched off (British SF squad leader's Back, the officer's
+      // ArmoredVest), and a prefab set on a disabled slot is never worn
+      .map((g) => `    LoadoutSlotInfo ${g.slot} {\n${g.prefab ? "     Enabled 1\n" : ""}     Prefab "${g.prefab ?? ""}"\n    }\n`)
+      .join("");
+    const gear = gearSlots ? `  BaseLoadoutManagerComponent "${K.CMP_CHAR_LOADOUT}" {\n   Slots {\n${gearSlots}   }\n  }\n` : "";
     const content = `SCR_ChimeraCharacter : "${kit.base}" {
  ID "${id("entity")}"
  components {
-  SCR_InventoryStorageManagerComponent "${K.CMP_CHAR_INVENTORY}" {
+${gear}  SCR_InventoryStorageManagerComponent "${K.CMP_CHAR_INVENTORY}" {
    InitialInventoryItems {
 ${blanks}${entries}   }
   }
@@ -264,7 +273,7 @@ ${blanks}${entries}   }
 }
 `;
     const guid = id("prefab");
-    out.push({ base: kit.base, ref: `{${guid}}${path}`, path, guid, content, items: (kit.entries ?? []).flatMap((e) => e.items ?? []) });
+    out.push({ base: kit.base, ref: `{${guid}}${path}`, path, guid, content, items: [...(kit.entries ?? []).flatMap((e) => e.items ?? []), ...(kit.gear ?? []).map((g) => g.prefab).filter(Boolean)] });
   }
   return out;
 }

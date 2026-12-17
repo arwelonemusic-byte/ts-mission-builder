@@ -22,6 +22,15 @@
 // A kit edit is sparse: { [containerPath]: { c?: refs[], s?: refs[] } } — c =
 // loose cargo, s = items held by fixed slots. A container that is not listed
 // keeps what the game gives it.
+//
+// Worn gear (stage 3): { ["@" + wornSlot]: { g: gearRef | "", from?: kitRef } }
+// puts another kit's gear into that slot ("" = nothing). The replacement is
+// always a piece some kit of the SAME data file wears in the SAME slot, and its
+// whole subtree (pouches, slots, pre-fills, shipped contents) is taken from that
+// donor kit as the engine reported it — so every rule above keeps working on
+// engine-observed data, and the donor's packing is the swapped gear's baseline.
+// Container edits are keyed by path, so the ones written for the old gear simply
+// stop applying (and apply again when the gear is swapped back).
 
 const CARGO = /(Universal|Filtered)InventoryStorageComponent$/;
 const SLOTS = /EquipmentStorageComponent$/;
@@ -39,10 +48,66 @@ const fileOf = (ref) => String(ref).split("/").pop();
 const volumeOf = (item) => Math.max(0, item.v ?? 0, item.ev ?? 0, item.tv ?? 0, item.rv ?? 0);
 const weightOf = (item) => Math.max(0, item.tw ?? item.w);
 
-/** Editable containers of a kit in tree order, or null for an unknown kit.
- * path = the TargetStorage slot path the engine addresses the container by. */
-export function kitContainers(file, kitRef) {
+export const gearKey = (slot) => "@" + slot;
+const wornSlots = (file, root) => (root.s ?? []).filter((st) => WORN.test(file.classes[st.c] ?? "")).flatMap((st) => st.n);
+const wornRef = (file, x) => (x && x.i !== undefined ? file.items[x.i].r : "");
+
+/** The kit's tree with the edit's gear swaps applied (the tree itself when there are none).
+ * A swap that cannot be resolved against the data (unknown slot, nobody wears that gear there) is ignored. */
+export function resolveKit(file, kitRef, edit) {
   const root = file?.kits?.[kitRef];
+  if (!root) return null;
+  const want = new Map();
+  for (const [key, v] of Object.entries(edit ?? {})) {
+    if (!key.startsWith("@") || !v || typeof v.g !== "string") continue;
+    const slot = key.slice(1);
+    const own = wornSlots(file, root).find((x) => (x.k ?? "") === slot);
+    if (!own || wornRef(file, own) === v.g) continue;
+    if (v.g === "") { want.set(slot, { k: own.k }); continue; }
+    const wears = (r) => wornSlots(file, r).find((x) => (x.k ?? "") === slot && wornRef(file, x) === v.g) ?? null;
+    let donor = v.from && file.kits[v.from] ? wears(file.kits[v.from]) : null;
+    if (!donor) for (const r of Object.values(file.kits)) { donor = wears(r); if (donor) break; }
+    if (donor) want.set(slot, { ...donor, k: own.k });
+  }
+  if (!want.size) return root;
+  return { ...root, s: root.s.map((st) => (WORN.test(file.classes[st.c] ?? "") ? { ...st, n: st.n.map((x) => want.get(x.k ?? "") ?? x) } : st)) };
+}
+
+/** Worn slots of the kit after the edit: [{ slot, ref ("" = empty), base (what the kit ships), swapped }]. */
+export function kitGear(file, kitRef, edit) {
+  const root = file?.kits?.[kitRef];
+  if (!root) return null;
+  const now = wornSlots(file, resolveKit(file, kitRef, edit));
+  return wornSlots(file, root).map((x, n) => { const base = wornRef(file, x), ref = wornRef(file, now[n]); return { slot: x.k ?? "", ref, base, swapped: ref !== base }; });
+}
+
+const gearOptionsCache = new WeakMap();
+/** What each worn slot can be swapped to: every distinct piece some kit of this file wears in that slot
+ * (from = the first kit wearing it, whose packing the piece arrives with), plus "" when a kit leaves the
+ * slot empty. → [{ slot, base, options: [{ ref, from, kits }] }], options in first-seen order. */
+export function kitGearOptions(file, kitRef) {
+  const root = file?.kits?.[kitRef];
+  if (!root) return null;
+  let bySlot = gearOptionsCache.get(file);
+  if (!bySlot) {
+    bySlot = new Map();
+    for (const [ref, r] of Object.entries(file.kits)) for (const x of wornSlots(file, r)) {
+      const slot = x.k ?? ""; const g = wornRef(file, x);
+      if (!bySlot.has(slot)) bySlot.set(slot, new Map());
+      const opts = bySlot.get(slot);
+      if (!opts.has(g)) opts.set(g, { ref: g, from: g ? ref : undefined, kits: 0 });
+      opts.get(g).kits++;
+    }
+    gearOptionsCache.set(file, bySlot);
+  }
+  return wornSlots(file, root).map((x) => ({ slot: x.k ?? "", base: wornRef(file, x), options: [...(bySlot.get(x.k ?? "")?.values() ?? [])] }));
+}
+
+/** Editable containers of a kit in tree order, or null for an unknown kit.
+ * path = the TargetStorage slot path the engine addresses the container by.
+ * edit (optional) = the kit's edit, for its gear swaps. */
+export function kitContainers(file, kitRef, edit) {
+  const root = resolveKit(file, kitRef, edit);
   if (!root) return null;
   const cls = (st) => file.classes[st.c] ?? "";
   const out = [];
@@ -127,7 +192,14 @@ export function effectiveContents(container, edit) {
   return { c: Array.isArray(e?.c) ? e.c : base.c, s: Array.isArray(e?.s) ? e.s : base.s };
 }
 
-/** True when the edit changes nothing (so it can be dropped from the mission). */
+/** True when the whole kit edit — gear and contents — changes nothing. */
+export function isNoopKitEdit(file, kitRef, edit) {
+  const gear = kitGear(file, kitRef, edit);
+  if (!gear) return true;
+  return gear.every((g) => !g.swapped) && isNoopEdit(kitContainers(file, kitRef, edit), edit);
+}
+
+/** True when the edit changes no container's contents (so it can be dropped from the mission). */
 export function isNoopEdit(containers, edit) {
   const same = (a, b) => a.length === b.length && [...a].sort().join("\n") === [...b].sort().join("\n");
   return containers.every((c) => { const b = baselineContents(c), e = effectiveContents(c, edit); return same(b.c, e.c) && same(b.s, e.s); });
@@ -247,7 +319,7 @@ export function hangingWeight(containers, container, contentsOf, lookup) {
 
 /** Whole-kit check. Returns { ok, containers: [{ container, contents, usedVolume, usedWeight, issues }] }. */
 export function checkKit(file, kitRef, edit, lookup) {
-  const containers = kitContainers(file, kitRef);
+  const containers = kitContainers(file, kitRef, edit);
   if (!containers) return null;
   const all = new Map(containers.map((c) => [c.path, effectiveContents(c, edit)]));
   const rows = containers.map((container) => {
@@ -278,14 +350,16 @@ export function kitEmission(file, kitRef, edit, lookup) {
       if (items.length) entries.push(mode === "64" ? { target: container.path, purpose: 64, items } : { target: container.path, items });
     }
   }
-  return { blank: [...(file.kits[kitRef].e ?? [])], entries };
+  // gear = the worn slots the edit changes, as LoadoutSlotInfo overrides ("" empties the slot)
+  const gear = kitGear(file, kitRef, edit).filter((g) => g.swapped).map((g) => ({ slot: g.slot, prefab: g.ref }));
+  return { blank: [...(file.kits[kitRef].e ?? [])], entries, ...(gear.length ? { gear } : {}) };
 }
 
 /** Expected contents per container path after the edit — what the engine should
  * report for the emitted prefab (verification tooling). */
 export function expectedContents(file, kitRef, edit) {
   const out = {};
-  for (const c of kitContainers(file, kitRef) ?? []) {
+  for (const c of kitContainers(file, kitRef, edit) ?? []) {
     const e = effectiveContents(c, edit);
     out[c.path] = { c: [...e.c, ...(c.bag?.fixed ?? [])].sort(), s: [...e.s, ...c.slots.filter((s) => s.item && s.prefilled).map((s) => s.item)].sort() };
   }

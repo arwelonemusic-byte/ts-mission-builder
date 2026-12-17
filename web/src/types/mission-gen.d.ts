@@ -257,8 +257,10 @@ declare module "mission-gen" {
     /** e = GUIDs of the prefab's inherited InitialInventoryItems members; absent = view only */
     kits: Record<string, { s?: KitStorageNode[]; e?: string[] }>;
   };
-  /** c = loose cargo refs, s = refs held by fixed slots; an absent key keeps the game's contents */
-  export type KitContainerEdit = { c?: string[]; s?: string[] };
+  /** c = loose cargo refs, s = refs held by fixed slots; an absent key keeps the game's contents.
+   * Under a key "@<worn slot>" the entry is a gear swap instead: g = the gear prefab ("" = nothing),
+   * from = the kit whose packing the gear arrives with. */
+  export type KitContainerEdit = { c?: string[]; s?: string[]; g?: string; from?: string };
   export type KitEdit = Record<string, KitContainerEdit>;
   export type KitContainerSlot = { name: string; types: string[] | null; prefilled: boolean; item: string | null; mode: "64" | "default" | null; group: number };
   export type KitContainerInfo = {
@@ -275,8 +277,15 @@ declare module "mission-gen" {
   export type KitLookup = (ref: string) => KitItemRecord | undefined;
   /** extraWeight = kg hanging on this gear besides its cargo (its pouches and what they hold) */
   export type KitContainerCheck = { container: KitContainerInfo; contents: KitContents; extraWeight: number; usedVolume: number; usedWeight: number; issues: KitIssue[]; assignment: number[] };
-  export type KitPlan = { base?: string; blank: string[]; entries: { target: string; purpose?: number; items: string[] }[] };
-  export function kitContainers(file: KitDataFile, kitRef: string): KitContainerInfo[] | null;
+  export type KitPlan = { base?: string; blank: string[]; entries: { target: string; purpose?: number; items: string[] }[]; gear?: { slot: string; prefab: string }[] };
+  export type KitGearSlot = { slot: string; ref: string; base: string; swapped: boolean };
+  export type KitGearOption = { ref: string; from?: string; kits: number };
+  export const gearKey: (slot: string) => string;
+  export function resolveKit(file: KitDataFile, kitRef: string, edit: KitEdit | undefined): { s?: KitStorageNode[]; e?: string[] } | null;
+  export function kitGear(file: KitDataFile, kitRef: string, edit: KitEdit | undefined): KitGearSlot[] | null;
+  export function kitGearOptions(file: KitDataFile, kitRef: string): { slot: string; base: string; options: KitGearOption[] }[] | null;
+  export function isNoopKitEdit(file: KitDataFile, kitRef: string, edit: KitEdit | undefined): boolean;
+  export function kitContainers(file: KitDataFile, kitRef: string, edit?: KitEdit): KitContainerInfo[] | null;
   export function baselineContents(container: KitContainerInfo): KitContents;
   export function effectiveContents(container: KitContainerInfo, edit: KitEdit | undefined): KitContents;
   export function isNoopEdit(containers: KitContainerInfo[], edit: KitEdit | undefined): boolean;

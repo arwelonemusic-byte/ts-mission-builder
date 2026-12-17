@@ -9,9 +9,17 @@
 // defaults the prefab text does not show (spike 2026-12-17). The fit rules
 // themselves live in generator/kitModel.mjs (shared with the generator tools).
 import {
-  isNoopEdit,
+  baselineContents,
+  checkContainer,
+  checkKit,
+  effectiveContents,
+  gearKey,
+  isNoopKitEdit,
   kitContainers,
   kitEmission,
+  kitGear,
+  resolveKit,
+  type KitGearOption,
   type KitDataFile,
   type KitEdit,
   type KitItemRecord,
@@ -89,8 +97,7 @@ export async function editedKitPlans(m: Mission): Promise<(KitPlan & { base: str
   const out: (KitPlan & { base: string })[] = [];
   for (const ref of edited) {
     if (!kitEditable(file, ref)) continue;
-    const containers = kitContainers(file, ref);
-    if (!containers || isNoopEdit(containers, m.kitEdits[ref])) continue;
+    if (isNoopKitEdit(file, ref, m.kitEdits[ref])) continue;
     const plan = kitEmission(file, ref, m.kitEdits[ref], lookup);
     if (plan) out.push({ base: ref, ...plan });
   }
@@ -132,8 +139,9 @@ const WEAPONS = /^EquipedWeaponStorageComponent$/;
 const ATTACHMENTS = /WeaponAttachmentsStorageComponent$/;
 const FIXED_SLOTS = /EquipmentStorageComponent$/;
 
-export function buildKitView(file: KitFile, kitRef: string, lang: Lang): KitView | null {
-  const root = file.kits[kitRef];
+export function buildKitView(file: KitFile, kitRef: string, lang: Lang, edit?: KitEdit): KitView | null {
+  // with the edit's gear swaps applied: the swapped piece and its pouches come from the donor kit
+  const root = resolveKit(file, kitRef, edit);
   if (!root) return null;
   const filled = (st: KitStorageNode) => st.n.filter((x) => x.i !== undefined);
   const isLeaf = (node: KitSlotNode) => !node.s || node.s.every((st) => filled(st).length === 0);
@@ -163,7 +171,7 @@ export function buildKitView(file: KitFile, kitRef: string, lang: Lang): KitView
     return [...out.values()];
   };
 
-  const view: KitView = { gear: [], weapons: [], equipment: [], totalWeight: weightOf(root) };
+  const view: KitView = { gear: [], weapons: [], equipment: [], totalWeight: weightOf(root as KitSlotNode) };
   for (const st of root.s ?? []) {
     if (isClass(file, st, WORN)) {
       for (const slot of filled(st)) {
@@ -200,4 +208,36 @@ export function withContainerEdit(
   if (Object.keys(entry).length) out[path] = entry;
   else delete out[path];
   return Object.keys(out).length ? out : undefined;
+}
+
+/** Swap the gear worn in one slot (option.ref "" = wear nothing there). Each container of the new piece
+ * keeps what the old piece held at the same place (root, or the same pouch slot) when all of it still
+ * fits; otherwise it starts with the packing of the kit the piece comes from. */
+export function withGearSwap(
+  file: KitFile,
+  kitRef: string,
+  edit: KitEdit | undefined,
+  slot: string,
+  option: KitGearOption,
+  lookup: KitLookup,
+): KitEdit | undefined {
+  // "Vest/Vest_X.et/MagPouch/Pouch_Y.et" → "MagPouch": the pouch slot names, without the prefab files
+  const place = (path: string) => path.split("/").filter((_, i) => i >= 2 && i % 2 === 0).join("/");
+  const same = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join("\n") === [...b].sort().join("\n");
+  const held = new Map((kitContainers(file, kitRef, edit) ?? []).filter((c) => c.wornSlot === slot).map((c) => [place(c.path), effectiveContents(c, edit)]));
+  const next: KitEdit = { ...(edit ?? {}) };
+  for (const key of Object.keys(next)) if (key.startsWith(slot + "/")) delete next[key];
+  const base = kitGear(file, kitRef, undefined)?.find((g) => g.slot === slot)?.base ?? "";
+  if (option.ref === base) delete next[gearKey(slot)];
+  else next[gearKey(slot)] = { g: option.ref, ...(option.from ? { from: option.from } : {}) };
+  for (const c of (kitContainers(file, kitRef, next) ?? []).filter((x) => x.wornSlot === slot)) {
+    const old = held.get(place(c.path));
+    const shipped = baselineContents(c);
+    if (!old || (same(old.c, shipped.c) && same(old.s, shipped.s))) continue;
+    if (checkContainer(c, old, lookup).issues.length) continue;
+    next[c.path] = { ...(same(old.c, shipped.c) ? {} : { c: old.c }), ...(same(old.s, shipped.s) ? {} : { s: old.s }) };
+  }
+  // the weight limit of a vest counts its pouches: drop what the whole-kit check still refuses
+  for (const r of checkKit(file, kitRef, next, lookup)?.containers ?? []) if (r.container.wornSlot === slot && r.issues.length) delete next[r.container.path];
+  return Object.keys(next).length ? next : undefined;
 }

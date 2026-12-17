@@ -13,7 +13,7 @@
 //                                              finished run) → web/public/data/kits, and archive
 //                                              the raw run in input/loadout-harvest
 //   node harvest.mjs recollect [set]           rebuild the data from the archived runs (no Workbench)
-//   node harvest.mjs verify-build <set> [--fuzz N]
+//   node harvest.mjs verify-build <set> [--fuzz N] [--gear N]
 //                                              write the same addon with EDITED kit prefabs instead:
 //                                              per kit one no-op edit (re-emits what the game gives)
 //                                              and N random valid edits (default 2)
@@ -54,7 +54,7 @@ const DUMPS = { vanilla: [], rhs: RHS_DUMPS, uk: ["British Forces"], bundeswehr:
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
-const positional = args.filter((a, i) => !a.startsWith("--") && !["--note", "--fuzz", "--show"].includes(args[i - 1]));
+const positional = args.filter((a, i) => !a.startsWith("--") && !["--note", "--fuzz", "--show", "--gear"].includes(args[i - 1]));
 const [CMD, SET, LOG] = positional;
 const guidOf = (ref) => (String(ref).match(/^\{([0-9A-Fa-f]{16})\}/) ?? [])[1]?.toUpperCase() ?? null;
 const fileOf = (ref) => String(ref).split("/").pop();
@@ -335,11 +335,11 @@ function lookupFor(set, files) {
 }
 function mulberry32(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 /** A random edit that the model accepts: drop some items, then add whatever random pool items still fit. */
-function fuzzEdit(file, kitRef, table, rnd) {
+function fuzzEdit(file, kitRef, table, rnd, gear = {}) {
   const lookup = (ref) => table.get(ref);
   const pool = table.addable;
-  const edit = {};
-  const containers = lib.kitContainers(file, kitRef);
+  const edit = { ...gear };
+  const containers = lib.kitContainers(file, kitRef, gear);
   // pouches before the gear they hang on: a vest's own weight limit counts its pouches' final contents
   for (const c of [...containers].reverse()) {
     const base = lib.baselineContents(c);
@@ -355,28 +355,53 @@ function fuzzEdit(file, kitRef, table, rnd) {
   }
   return edit;
 }
+/** Gear-swap cases. Every distinct (slot, piece) of a file is used in turn, so each piece gets worn by
+ * several different kits; random = up to three slots swapped at once. */
+function gearCycler(file) {
+  const pairs = []; const seen = new Set();
+  for (const kitRef of Object.keys(file.kits)) for (const s of lib.kitGearOptions(file, kitRef)) for (const o of s.options) { const k = s.slot + "|" + o.ref; if (!seen.has(k)) { seen.add(k); pairs.push({ slot: s.slot, option: o }); } }
+  let at = 0;
+  const swap = (o) => ({ g: o.ref, ...(o.from ? { from: o.from } : {}) });
+  return {
+    next(kitRef) {
+      const base = new Map(lib.kitGearOptions(file, kitRef).map((s) => [s.slot, s.base]));
+      for (let n = 0; n < pairs.length; n++) { const pr = pairs[(at + n) % pairs.length]; if (base.has(pr.slot) && base.get(pr.slot) !== pr.option.ref) { at = (at + n + 1) % pairs.length; return { [lib.gearKey(pr.slot)]: swap(pr.option) }; } }
+      return null;
+    },
+    random(kitRef, rnd) {
+      const slots = lib.kitGearOptions(file, kitRef).filter((s) => s.options.length > 1); if (!slots.length) return null;
+      const edit = {}; const count = 1 + Math.floor(rnd() * Math.min(3, slots.length));
+      for (const s of slots.map((x) => [rnd(), x]).sort((a, b) => a[0] - b[0]).slice(0, count).map((x) => x[1])) { const opts = s.options.filter((o) => o.ref !== s.base); edit[lib.gearKey(s.slot)] = swap(opts[Math.floor(rnd() * opts.length)]); }
+      return edit;
+    },
+  };
+}
 function verifyBuild(set) {
   const files = loadKitFiles(set); const table = lookupFor(set, files); const lookup = (ref) => table.get(ref);
-  const fuzz = Number(opt("--fuzz") ?? 2); const rnd = mulberry32(20261217);
+  const fuzz = Number(opt("--fuzz") ?? 2); const gearCases = Number(opt("--gear") ?? 3); const rnd = mulberry32(20261217);
   const cases = []; const prefabs = new Map(); let skipped = 0;
-  for (const file of files) for (const kitRef of Object.keys(file.kits)) {
+  const add = (file, kitRef, kind, edit) => {
+    const plan = lib.kitEmission(file, kitRef, edit, lookup);
+    const [kit] = lib.editedKitPrefabs([{ base: kitRef, ...plan }], `verify-${cases.length}`);
+    const path = `Prefabs/TS_KitVerify/${String(cases.length).padStart(4, "0")}_${fileOf(kit.path)}`;
+    prefabs.set(path, kit.content); prefabs.set(path + ".meta", lib.meta("EntityTemplateResourceClass", kit.guid, path));
+    cases.push({ ref: `{${kit.guid}}${path}`, faction: file.faction, base: kitRef, kind, edit });
+  };
+  for (const file of files) { const cycler = gearCycler(file); for (const kitRef of Object.keys(file.kits)) {
     if (!file.kits[kitRef].e) { skipped++; continue; }
+    // gear = one slot swapped, the new piece packed as its donor carries it; gearfuzz = up to three slots
+    // swapped at once and every container then edited at random
+    for (let n = 0; n < gearCases; n++) { const g = cycler.next(kitRef); if (g) add(file, kitRef, "gear", g); }
+    if (gearCases > 0) { const g = cycler.random(kitRef, rnd); if (g) add(file, kitRef, "gearfuzz", fuzzEdit(file, kitRef, table, rnd, g)); }
     // no-op = re-emit what the game gives; empty = every container emptied (any inherited entry that was
     // NOT blanked shows up); then the random edits
     const emptied = Object.fromEntries(lib.kitContainers(file, kitRef).map((c) => [c.path, { c: [], s: [] }]));
-    for (let n = -1; n <= fuzz; n++) {
-      const edit = n === -1 ? emptied : n === 0 ? {} : fuzzEdit(file, kitRef, table, rnd);
-      const plan = lib.kitEmission(file, kitRef, edit, lookup);
-      const [kit] = lib.editedKitPrefabs([{ base: kitRef, ...plan }], `verify-${cases.length}`);
-      const path = `Prefabs/TS_KitVerify/${String(cases.length).padStart(4, "0")}_${fileOf(kit.path)}`;
-      prefabs.set(path, kit.content); prefabs.set(path + ".meta", lib.meta("EntityTemplateResourceClass", kit.guid, path));
-      cases.push({ ref: `{${kit.guid}}${path}`, faction: file.faction, base: kitRef, kind: n === -1 ? "empty" : n === 0 ? "no-op" : "fuzz", edit });
-    }
-  }
+    for (let n = -1; n <= fuzz; n++) add(file, kitRef, n === -1 ? "empty" : n === 0 ? "no-op" : "fuzz", n === -1 ? emptied : n === 0 ? {} : fuzzEdit(file, kitRef, table, rnd));
+  } }
   writeAddon(set, cases.map((c) => c.ref), [], prefabs);
   mkdirSync(ARCHIVE, { recursive: true });
   writeFileSync(join(ARCHIVE, `verify-${set.id}.json`), JSON.stringify(cases));
-  console.log(`set ${set.id}: ${cases.length} edited prefabs (${cases.filter((c) => c.kind === "no-op").length} no-op, ${cases.filter((c) => c.kind === "empty").length} emptied, ${cases.filter((c) => c.kind === "fuzz").length} random)${skipped ? `, ${skipped} kits skipped (no entry GUIDs — re-harvest first)` : ""}`);
+  console.log(`set ${set.id}: ${cases.length} edited prefabs (${cases.filter((c) => c.kind === "no-op").length} no-op, ${cases.filter((c) => c.kind === "empty").length} emptied, ${cases.filter((c) => c.kind === "fuzz").length} random, ${cases.filter((c) => c.kind === "gear").length} gear swaps, ${cases.filter((c) => c.kind === "gearfuzz").length} gear swaps with random contents)${skipped ? `, ${skipped} kits skipped (no entry GUIDs — re-harvest first)` : ""}`);
 }
 function verifyCollect(set, logPath) {
   const source = readRun(logPath); const run = parseRun(source);
@@ -387,14 +412,14 @@ function verifyCollect(set, logPath) {
   const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
   // everything the tree holds outside the editable containers: worn gear and its pouches, weapons with
   // their attachments, the character's own equipment slots — never the contents of a bag or gear slot
-  const outside = (file, ref) => {
+  const outside = (file, root) => {
     const out = []; const cls = (st) => file.classes[st.c] ?? "";
     const deep = (node) => { for (const st of node.s ?? []) for (const x of st.n) if (x.i !== undefined) { out.push(file.items[x.i].r); deep(x); } };
     const gear = (node) => { for (const st of node.s ?? []) { if (/(Universal|Filtered)InventoryStorageComponent$|EquipmentStorageComponent$/.test(cls(st))) continue; for (const x of st.n) if (x.i !== undefined) { out.push(file.items[x.i].r); gear(x); } } };
-    for (const st of file.kits[ref].s ?? []) for (const x of st.n) if (x.i !== undefined) { out.push(file.items[x.i].r); if (cls(st) === "SCR_CharacterInventoryStorageComponent") gear(x); else deep(x); }
+    for (const st of root.s ?? []) for (const x of st.n) if (x.i !== undefined) { out.push(file.items[x.i].r); if (cls(st) === "SCR_CharacterInventoryStorageComponent") gear(x); else deep(x); }
     return g(out);
   };
-  const tally = { "no-op": [0, 0], empty: [0, 0], fuzz: [0, 0] }; const missingItems = new Map(); const problems = []; let missing = 0; let addedItems = 0, removedItems = 0;
+  const tally = { "no-op": [0, 0], empty: [0, 0], fuzz: [0, 0], gear: [0, 0], gearfuzz: [0, 0] }; const badGear = new Map(); const missingItems = new Map(); const problems = []; let missing = 0; let addedItems = 0, removedItems = 0;
   for (const cs of cases) {
     const root = byGuid.get(guidOf(cs.ref)); if (!root) { missing++; continue; }
     const file = files.get(cs.faction);
@@ -402,18 +427,22 @@ function verifyCollect(set, logPath) {
     const expected = lib.expectedContents(file, cs.base, cs.edit);
     const actual = Object.fromEntries((lib.kitContainers(actualFile, cs.ref) ?? []).map((c) => [c.path, { c: [...(c.bag?.items ?? []), ...(c.bag?.fixed ?? [])], s: c.slots.filter((s) => s.item).map((s) => s.item) }]));
     const diffs = [];
+    // worn gear, slot by slot (a swap the engine did not honour shows here first)
+    const wornNow = new Map(lib.kitGear(actualFile, cs.ref, undefined).map((x) => [x.slot, x.ref]));
+    for (const x of lib.kitGear(file, cs.base, cs.edit)) if ((guidOf(x.ref) ?? "") !== (guidOf(wornNow.get(x.slot) ?? "") ?? "")) { diffs.push(`worn ${x.slot}: expected ${fileOf(x.ref) || "(nothing)"}, engine ${fileOf(wornNow.get(x.slot) ?? "") || "(nothing)"}`); if (x.swapped) badGear.set(`${x.slot} → ${fileOf(x.ref) || "(nothing)"}`, (badGear.get(`${x.slot} → ${fileOf(x.ref) || "(nothing)"}`) ?? 0) + 1); }
     for (const path of new Set([...Object.keys(expected), ...Object.keys(actual)])) {
       const e = expected[path] ?? { c: [], s: [] }, a = actual[path] ?? { c: [], s: [] };
       if (!same(g(e.c), g(a.c))) { const left = [...a.c]; const miss = e.c.filter((r) => { const i = left.findIndex((x) => guidOf(x) === guidOf(r)); if (i >= 0) { left.splice(i, 1); return false; } return true; }); for (const r of miss) missingItems.set(fileOf(r), (missingItems.get(fileOf(r)) ?? 0) + 1); diffs.push(`${path} cargo: expected ${e.c.length}, engine ${a.c.length} — dropped: ${miss.map(fileOf).join(", ")}${left.length ? ` | unexpected: ${left.map(fileOf).join(", ")}` : ""}`); }
       if (!same(g(e.s), g(a.s))) diffs.push(`${path} slots: expected ${e.s.map(fileOf).sort().join(",")} | engine ${a.s.map(fileOf).sort().join(",")}`);
     }
-    if (!same(outside(file, cs.base), outside(actualFile, cs.ref))) diffs.push("items outside the containers differ");
+    if (!same(outside(file, lib.resolveKit(file, cs.base, cs.edit)), outside(actualFile, root))) diffs.push("items outside the containers differ");
     tally[cs.kind][diffs.length ? 1 : 0]++;
-    if (cs.kind === "fuzz") for (const c of lib.kitContainers(file, cs.base)) { const b = lib.baselineContents(c), e = lib.effectiveContents(c, cs.edit); addedItems += Math.max(0, e.c.length + e.s.length - b.c.length - b.s.length); removedItems += Math.max(0, b.c.length + b.s.length - e.c.length - e.s.length); }
+    if (cs.kind === "fuzz") for (const c of lib.kitContainers(file, cs.base, cs.edit)) { const b = lib.baselineContents(c), e = lib.effectiveContents(c, cs.edit); addedItems += Math.max(0, e.c.length + e.s.length - b.c.length - b.s.length); removedItems += Math.max(0, b.c.length + b.s.length - e.c.length - e.s.length); }
     if (diffs.length && problems.length < Number(opt("--show") ?? 12)) problems.push(`${cs.kind} ${fileOf(cs.base)}\n    ${diffs.slice(0, 4).join("\n    ")}`);
   }
-  console.log(`set ${set.id}: no-op edits ${tally["no-op"][0]} match / ${tally["no-op"][1]} differ; emptied kits ${tally.empty[0]} match / ${tally.empty[1]} differ; random edits ${tally.fuzz[0]} match / ${tally.fuzz[1]} differ (+${addedItems} / -${removedItems} items net per container); ${missing} prefabs not spawned; ${run.spawnFails} spawn failures — from ${source.path}`);
+  console.log(`set ${set.id}: no-op edits ${tally["no-op"][0]} match / ${tally["no-op"][1]} differ; emptied kits ${tally.empty[0]} match / ${tally.empty[1]} differ; random edits ${tally.fuzz[0]} match / ${tally.fuzz[1]} differ (+${addedItems} / -${removedItems} items net per container); gear swaps ${tally.gear[0]} match / ${tally.gear[1]} differ; gear swaps with random contents ${tally.gearfuzz[0]} match / ${tally.gearfuzz[1]} differ; ${missing} prefabs not spawned; ${run.spawnFails} spawn failures — from ${source.path}`);
   if (missingItems.size) console.log("dropped by the engine (item × times): " + [...missingItems].sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ×${v}`).join(", "));
+  if (badGear.size) console.log("gear the engine did not wear as asked (slot → piece × times): " + [...badGear].sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ×${v}`).join(", "));
   if (problems.length) console.log(problems.join("\n"));
   return tally;
 }

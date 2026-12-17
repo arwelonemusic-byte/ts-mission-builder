@@ -1,9 +1,10 @@
 "use client";
 
-// Kit view + editor (loadout editing, stages 1–2): what a loadout carries when
+// Kit view + editor (loadout editing, stages 1–3): what a loadout carries when
 // the game spawns it — weapons, worn gear and every container with its
 // contents and fill level — and, for kits whose harvest carries the prefab's
-// entry GUIDs, editing of the items inside the existing containers.
+// entry GUIDs, editing of the items inside the containers and swapping worn
+// gear for a piece another kit of the faction wears in the same slot.
 //
 // Data = the engine harvest in /public/data/kits (lib/kits.ts); the fit rules =
 // generator/kitModel.mjs. The editor can only produce contents the engine will
@@ -14,8 +15,12 @@ import {
   baselineContents,
   canAdd,
   checkKit,
+  FACTIONS,
+  kitGear,
+  kitGearOptions,
   type KitContainerCheck,
   type KitEdit,
+  type KitGearOption,
   type KitLookup,
 } from "mission-gen";
 import {
@@ -28,6 +33,7 @@ import {
   loadKitFile,
   loadPoolItems,
   withContainerEdit,
+  withGearSwap,
   type KitFile,
   type KitItem,
   type KitLine,
@@ -80,19 +86,27 @@ function Row({
   caption,
   sub,
   onRemove,
+  onSwap,
+  changed,
 }: {
   line: KitLine;
   caption?: string;
   sub?: string;
   /** removes ONE of this item; absent = read-only row */
   onRemove?: () => void;
+  /** opens the gear picker for this worn slot; absent = not swappable */
+  onSwap?: () => void;
+  /** this slot no longer holds what the loadout ships */
+  changed?: boolean;
 }) {
   const t = useT();
   return (
     <div className="flex items-center gap-2 min-w-0">
       <Thumb refStr={line.ref} />
       <div className="flex-1 min-w-0">
-        {caption && <div className="text-[10px] uppercase tracking-[0.04em] text-white/40 leading-tight">{caption}</div>}
+        {caption && (
+          <div className={`text-[10px] uppercase tracking-[0.04em] leading-tight ${changed ? "text-[#f4db50]" : "text-white/40"}`}>{caption}</div>
+        )}
         <div className="text-[12px] text-white truncate" title={line.name}>
           {line.count > 1 && <span className="text-[#f4db50] tabular-nums">{line.count} × </span>}
           {line.name}
@@ -106,6 +120,7 @@ function Row({
       <span className="shrink-0 text-[11px] text-white/40 tabular-nums">
         {fmtKg(line.weight)} {t("kg")}
       </span>
+      {onSwap && <SwapButton label={`${t("Change")}: ${caption ?? line.name}`} onClick={onSwap} />}
       {onRemove && (
         <button
           type="button"
@@ -120,6 +135,22 @@ function Row({
         </button>
       )}
     </div>
+  );
+}
+
+function SwapButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="size-[24px] shrink-0 flex items-center justify-center rounded-[4px] hover:bg-[#2e3439] transition-colors"
+    >
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fafafa" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" opacity="0.8" aria-hidden>
+        <path d="M2 4.5h9M8.5 2l2.5 2.5L8.5 7M12 9.5H3M5.5 7 3 9.5 5.5 12" />
+      </svg>
+    </button>
   );
 }
 
@@ -212,6 +243,15 @@ function ContainerCard({
         )}
       </div>
       {c.bag && <CapacityBar used={row.usedVolume} max={c.bag.volume} />}
+      {editable && contents.c.length + contents.s.length > 1 && (
+        <button
+          type="button"
+          onClick={() => onContents({ c: [], s: [] })}
+          className="self-start text-[11px] text-white/40 hover:text-white underline underline-offset-2 transition-colors"
+        >
+          {t("Take everything out")}
+        </button>
+      )}
       {row.issues.length > 0 && <div className="text-[11px] text-[#f26f63]">{t("These contents no longer fit — remove something.")}</div>}
       {fixed.map((l) => (
         <Row key={`f:${l.ref}`} line={l} sub={t("Comes with the gear")} />
@@ -379,6 +419,108 @@ function ItemPicker({
   );
 }
 
+/** Lists what the slot can hold instead: every piece another kit of the faction wears there. */
+function GearPicker({
+  slotName,
+  current,
+  options,
+  lookup,
+  kitNames,
+  onPick,
+  onClose,
+}: {
+  slotName: string;
+  current: string;
+  options: KitGearOption[];
+  lookup: KitLookup;
+  kitNames: Map<string, string>;
+  onPick: (option: KitGearOption) => void;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const lang = useLang();
+  const [search, setSearch] = useState("");
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  }, [onClose]);
+  const tokens = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const rows = options
+    .map((o) => ({ o, name: o.ref ? kitItemName(lookup(o.ref), o.ref, lang) : t("Nothing") }))
+    .filter((r) => tokens.every((tok) => r.name.toLowerCase().includes(tok) || r.o.ref.toLowerCase().includes(tok)));
+  const wornBy = (o: KitGearOption) => {
+    const first = (o.from && (kitNames.get(o.from) ?? basename(o.from).replace(/_/g, " "))) || "";
+    return t("As worn by {kit}").replace("{kit}", o.kits > 1 ? `${first} +${o.kits - 1}` : first);
+  };
+  return (
+    <div className="fixed inset-0 z-[3100] bg-black/60 flex items-start justify-center p-4 pt-[8vh]" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${t("Change")}: ${slotName}`}
+        className="bg-[#202427] rounded-[12px] p-4 flex flex-col gap-3 w-full max-w-[520px] max-h-[80dvh] shadow-[0px_16px_32px_0px_rgba(0,0,0,0.4)] animate-[mbFadeSlide_0.2s_ease]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="flex-1 min-w-0">
+            <h2 className="font-slab text-[16px] font-medium text-white truncate">
+              {t("Change")}: {slotName}
+            </h2>
+            <div className="text-[11px] text-white/40">{t("What it held stays when it still fits. Otherwise the new piece comes packed as its owner carries it.")}</div>
+          </div>
+          <XButton ariaLabel={t("Dismiss")} onClick={onClose} />
+        </div>
+        {options.length > 8 && (
+          <TextInput
+            type="text"
+            autoFocus
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t("Search items…")}
+            className="!h-[36px] text-[12px] w-full shrink-0"
+          />
+        )}
+        <div className="flex flex-col gap-1 overflow-y-auto min-h-0">
+          {rows.map(({ o, name }) => {
+            const item = o.ref ? lookup(o.ref) : undefined;
+            const isCurrent = o.ref === current;
+            return (
+              <button
+                key={o.ref || "none"}
+                type="button"
+                aria-pressed={isCurrent}
+                onClick={() => onPick(o)}
+                className={`w-full text-left rounded-[6px] transition-colors px-1 py-1 flex items-center gap-2 min-w-0 ${
+                  isCurrent ? "bg-[#2e3439] ring-1 ring-[#f4db50]/60" : "hover:bg-[#2e3439]"
+                }`}
+              >
+                {o.ref ? <Thumb refStr={o.ref} /> : <span className="shrink-0 rounded-[4px] bg-[#0d0f11]" style={{ width: 40, height: 30 }} />}
+                <div className="flex-1 min-w-0">
+                  <div className="text-[12px] text-white truncate" title={name}>
+                    {name}
+                  </div>
+                  {o.ref && (
+                    <div className="text-[11px] text-white/40 truncate tabular-nums">
+                      {fmtKg(Math.max(0, item?.w ?? 0))} {t("kg")} · {wornBy(o)}
+                    </div>
+                  )}
+                </div>
+                {isCurrent && <span className="shrink-0 text-[11px] text-[#f4db50]">{t("Current")}</span>}
+              </button>
+            );
+          })}
+          {rows.length === 0 && <div className="text-[12px] text-white/40 py-4 text-center">{t("No matching items")}</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function KitViewModal({
   faction,
   kitRef,
@@ -403,6 +545,7 @@ export default function KitViewModal({
   const [file, setFile] = useState<KitFile | null | undefined>(undefined);
   const [pool, setPool] = useState<KitItem[] | null>(null);
   const [picker, setPicker] = useState<string | null>(null);
+  const [gearPicker, setGearPicker] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -418,16 +561,24 @@ export default function KitViewModal({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // the item picker sits on top and owns Escape while it is open
-      if (e.key !== "Escape" || picker !== null) return;
+      // a picker sits on top and owns Escape while it is open
+      if (e.key !== "Escape" || picker !== null || gearPicker !== null) return;
       e.stopPropagation();
       onClose();
     };
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [onClose, picker]);
+  }, [onClose, picker, gearPicker]);
 
-  const view = useMemo(() => (file ? buildKitView(file, kitRef, lang) : null), [file, kitRef, lang]);
+  const view = useMemo(() => (file ? buildKitView(file, kitRef, lang, edit) : null), [file, kitRef, lang, edit]);
+  // worn slots as they are now, and what each could hold instead
+  const gear = useMemo(() => (file ? kitGear(file, kitRef, edit) : null) ?? [], [file, kitRef, edit]);
+  const gearOptions = useMemo(() => new Map((file ? kitGearOptions(file, kitRef) : null)?.map((g) => [g.slot, g.options]) ?? []), [file, kitRef]);
+  const kitNames = useMemo(() => {
+    const out = new Map<string, string>();
+    for (const set of Object.values(FACTIONS[faction]?.loadoutSets ?? {})) for (const l of set) if (!out.has(l.prefab)) out.set(l.prefab, l.name);
+    return out;
+  }, [faction]);
   const lookup = useMemo(() => (file ? kitLookup(file, pool ?? []) : () => undefined), [file, pool]);
   const check = useMemo(() => (file ? checkKit(file, kitRef, edit, lookup) : null), [file, kitRef, edit, lookup]);
   const editable = !!pool && kitEditable(file, kitRef);
@@ -510,9 +661,35 @@ export default function KitViewModal({
                 ))}
               </Section>
               <Section title={t("Worn")}>
-                {view.gear.map((g) => (
-                  <Row key={g.slot} line={g.item} caption={slotLabel(g.slot)} />
-                ))}
+                {gear.map((g) => {
+                  const worn = view.gear.find((x) => x.slot === g.slot);
+                  const swappable = editable && (gearOptions.get(g.slot)?.length ?? 0) > 1;
+                  if (worn) {
+                    return (
+                      <Row
+                        key={g.slot}
+                        line={worn.item}
+                        caption={slotLabel(g.slot)}
+                        changed={g.swapped}
+                        onSwap={swappable ? () => setGearPicker(g.slot) : undefined}
+                      />
+                    );
+                  }
+                  // an empty slot is listed only when something can go there (or was taken off)
+                  if (!swappable && !g.swapped) return null;
+                  return (
+                    <div key={g.slot} className="flex items-center gap-2 min-w-0">
+                      <span className="shrink-0 rounded-[4px] bg-[#0d0f11]" style={{ width: 40, height: 30 }} />
+                      <div className="flex-1 min-w-0">
+                        <div className={`text-[10px] uppercase tracking-[0.04em] leading-tight ${g.swapped ? "text-[#f4db50]" : "text-white/40"}`}>
+                          {slotLabel(g.slot)}
+                        </div>
+                        <div className="text-[12px] text-white/40">{t("Nothing")}</div>
+                      </div>
+                      {swappable && <SwapButton label={`${t("Change")}: ${slotLabel(g.slot)}`} onClick={() => setGearPicker(g.slot)} />}
+                    </div>
+                  );
+                })}
                 {view.equipment.map((l) => (
                   <Row key={l.ref} line={l} caption={t("Equipment")} />
                 ))}
@@ -546,6 +723,23 @@ export default function KitViewModal({
           </div>
         )}
       </div>
+
+      {gearPicker && file && (
+        <div onClick={(e) => e.stopPropagation()}>
+          <GearPicker
+            slotName={slotLabel(gearPicker)}
+            current={gear.find((g) => g.slot === gearPicker)?.ref ?? ""}
+            options={gearOptions.get(gearPicker) ?? []}
+            lookup={lookup}
+            kitNames={kitNames}
+            onPick={(option) => {
+              onEdit(withGearSwap(file, kitRef, edit, gearPicker, option, lookup));
+              setGearPicker(null);
+            }}
+            onClose={() => setGearPicker(null)}
+          />
+        </div>
+      )}
 
       {pickerRow && pool && (
         <div onClick={(e) => e.stopPropagation()}>

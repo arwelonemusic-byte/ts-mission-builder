@@ -1231,6 +1231,7 @@ export const K = {
   // characters share this GUID.
   KIT_PREFAB_DIR: "Prefabs/TS_Kits",
   CMP_CHAR_INVENTORY: "{520EA1D2DB118DE5}",
+  CMP_CHAR_LOADOUT: "{520EA1D2DB11821E}", // BaseLoadoutManagerComponent on Character_Base: worn gear, slots merge by NAME
   // Vanilla SlotPlayerTrigger.et + its fixed component/plugin instance GUIDs
   // (Stop Artillery triggers; serialization ground truth: Operation_Base_Jumping
   // AO.layer SlotPlayerTrigger1). Plugin default m_eActivationPresence PLAYER

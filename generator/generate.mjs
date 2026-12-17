@@ -111,7 +111,7 @@
 
 import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { buildMissionFiles, FACTIONS, ARSENAL_POOL, MOD_ARSENAL_POOLS, CORE_ARSENAL_ITEMS, kitContainers, baselineContents, kitEmission } from "./lib.mjs";
+import { buildMissionFiles, FACTIONS, ARSENAL_POOL, MOD_ARSENAL_POOLS, CORE_ARSENAL_ITEMS, kitContainers, kitGearOptions, gearKey, baselineContents, kitEmission } from "./lib.mjs";
 
 const ADDONS_ROOT = String.raw`C:\Users\djdav\Documents\My Games\ArmaReforgerWorkbench\addons`;
 
@@ -2430,10 +2430,16 @@ function kitEditMission() {
   const base = SLOTS_LOADOUT("Rifleman");
   if (!file.kits[base]?.e) throw new Error("--kit-edit: the US kit data has no entry GUIDs — re-harvest the vanilla set first (generator/tools/loadout-harvest)");
   const ref = (re) => file.items.find((i) => re.test(i.r)).r;
-  const containers = kitContainers(file, base);
+  // stage 3: the rifleman also takes the ALICE medium pack (packed as its first owner carries it) and
+  // the rolled-sleeve jacket; the jacket's contents below are keyed by the NEW jacket's path
+  const option = (slot, re) => kitGearOptions(file, base).find((s) => s.slot === slot).options.find((o) => re.test(o.ref));
+  const swap = (o) => ({ g: o.ref, from: o.from });
+  const gear = { [gearKey("Back")]: swap(option("Back", /Backpack_ALICE_Medium/)), [gearKey("Jacket")]: swap(option("Jacket", /Jacket_US_BDU_rolled|Jacket_US_BDU_.*[Rr]oll/)) };
+  const containers = kitContainers(file, base, gear);
   const jacket = containers.find((c) => c.wornSlot === "Jacket" && c.bag);
   const pants = containers.find((c) => c.wornSlot === "Pants" && c.bag);
   const edit = {
+    ...gear,
     [jacket.path]: { c: [ref(/Smoke_ANM8HC\.et$/), ref(/Smoke_ANM8HC\.et$/), ref(/Magazine_556x45_STANAG_30rnd/)] },
     [pants.path]: { c: baselineContents(pants).c.filter((r) => !/FlareStarParachute/.test(r)) },
   };
