@@ -21,6 +21,7 @@ import {
 } from "@/lib/mission";
 import { useLang, useT } from "@/lib/i18n";
 import { CheckRow, Divider, Field, GhostButton, PlusIcon, SelectInput, TextInput, Toggle, XButton } from "../ui";
+import KitViewModal from "../KitViewModal";
 
 const MAX_GROUPS = 8;
 /** Team picker = a 2×2 grid of 14 px dots (Figma 140:30): white top-left, red
@@ -126,6 +127,27 @@ function DuplicateButton({ label, onClick, disabled }: { label: string; onClick:
   );
 }
 
+/** Opens the read-only kit view for the seat's loadout (KitViewModal). */
+function ViewKitButton({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={`size-[44px] shrink-0 flex items-center justify-center rounded-[4px] border border-[#2e3439] transition-colors ${
+        disabled ? "opacity-25 cursor-default" : "hover:bg-[#2e3439]"
+      }`}
+    >
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#fafafa" strokeWidth="1.4" opacity="0.8" aria-hidden>
+        <path d="M1.5 9S4.2 4 9 4s7.5 5 7.5 5-2.7 5-7.5 5S1.5 9 1.5 9Z" strokeLinejoin="round" />
+        <circle cx="9" cy="9" r="2.2" />
+      </svg>
+    </button>
+  );
+}
+
 /** Six-dot grip; the only draggable element of a seat row so text selection
  * inside the inputs is never hijacked by the browser's drag. Focused, the
  * arrow keys move the seat too (keyboard / no-DnD fallback). */
@@ -180,6 +202,7 @@ function SlotRow({
   dragOver,
   onChange,
   onDelete,
+  onViewKit,
   onDragStart,
   onDragOver,
   onDragLeave,
@@ -196,6 +219,7 @@ function SlotRow({
   dragOver: boolean;
   onChange: (s: SquadSlot) => void;
   onDelete: () => void;
+  onViewKit: (prefab: string, name: string) => void;
   onDragStart: (e: React.DragEvent) => void;
   onDragOver: (e: React.DragEvent) => void;
   onDragLeave: () => void;
@@ -249,6 +273,11 @@ function SlotRow({
               </option>
             ))}
           </SelectInput>
+          <ViewKitButton
+            label={t("View kit contents")}
+            disabled={missing}
+            onClick={() => onViewKit(slot.loadout, loadoutName(slot.loadout))}
+          />
         </div>
         {missing && <div className="text-[11px] text-[#f26f63]">{t("Pick a loadout")}</div>}
         {!missing && approximate && (
@@ -271,6 +300,7 @@ function SquadCard({
   onChange,
   onDuplicate,
   onDelete,
+  onViewKit,
 }: {
   group: MissionGroup;
   roster: Roster;
@@ -280,6 +310,7 @@ function SquadCard({
   onChange: (g: MissionGroup) => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onViewKit: (prefab: string, name: string) => void;
 }) {
   const t = useT();
   const slots = group.slots ?? [];
@@ -346,6 +377,7 @@ function SquadCard({
                 dragOver={dragOver === i && dragFrom !== null && dragFrom !== i}
                 onChange={(s) => setSlots(slots.map((x) => (x.id === s.id ? s : x)))}
                 onDelete={() => setSlots(slots.filter((x) => x.id !== slot.id))}
+                onViewKit={onViewKit}
                 onDragStart={(e) => {
                   e.dataTransfer.setData("text/plain", String(i));
                   e.dataTransfer.effectAllowed = "move";
@@ -472,6 +504,7 @@ export default function PlayersPanel({
   const setArty = (patch: Partial<ArtySupport>) => update({ arty: { ...arty, ...patch } });
   const setGroups = (groups: MissionGroup[]) => update({ groups });
   const [picker, setPicker] = useState(false);
+  const [kit, setKit] = useState<{ prefab: string; name: string } | null>(null);
   const seats = mission.groups.reduce((n, g) => n + (g.slots?.length ?? 0), 0);
 
   const addSquad = (presetId: string | null) => {
@@ -556,6 +589,7 @@ export default function PlayersPanel({
             onChange={(next) => setGroups(mission.groups.map((x) => (x.id === next.id ? next : x)))}
             onDuplicate={() => duplicateSquad(i)}
             onDelete={() => setGroups(mission.groups.filter((x) => x.id !== g.id))}
+            onViewKit={(prefab, name) => setKit({ prefab, name })}
           />
         ))}
         {mission.groups.length < MAX_GROUPS && (
@@ -566,6 +600,7 @@ export default function PlayersPanel({
         )}
       </div>
       {picker && <PresetPicker onPick={addSquad} onClose={() => setPicker(false)} />}
+      {kit && <KitViewModal faction={faction} kitRef={kit.prefab} kitName={kit.name} onClose={() => setKit(null)} />}
 
       <Divider />
 

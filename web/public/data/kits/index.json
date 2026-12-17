@@ -1,0 +1,147 @@
+{
+ "version": 1,
+ "factions": {
+  "US": {
+   "file": "US.json",
+   "set": "vanilla",
+   "kits": 34
+  },
+  "USSR": {
+   "file": "USSR.json",
+   "set": "vanilla",
+   "kits": 62
+  },
+  "FIA": {
+   "file": "FIA.json",
+   "set": "vanilla",
+   "kits": 12
+  },
+  "US_DESERT": {
+   "file": "US.json",
+   "set": "vanilla",
+   "kits": 34,
+   "aliasOf": "US"
+  },
+  "RHS_USAF": {
+   "file": "RHS_USAF.json",
+   "set": "rhs",
+   "kits": 42
+  },
+  "RHS_AFRF": {
+   "file": "RHS_AFRF.json",
+   "set": "rhs",
+   "kits": 64
+  },
+  "UK": {
+   "file": "UK.json",
+   "set": "uk",
+   "kits": 61
+  },
+  "BWAR": {
+   "file": "BWAR.json",
+   "set": "bundeswehr",
+   "kits": 34
+  },
+  "Ses_CDF": {
+   "file": "Ses_CDF.json",
+   "set": "arma2",
+   "kits": 16
+  },
+  "Ses_ChDKZ": {
+   "file": "Ses_ChDKZ.json",
+   "set": "arma2",
+   "kits": 15
+  },
+  "Ses_NAPA": {
+   "file": "Ses_NAPA.json",
+   "set": "arma2",
+   "kits": 17
+  },
+  "SFS_US": {
+   "file": "SFS_US.json",
+   "set": "sfs",
+   "kits": 12
+  },
+  "SFS_USSR": {
+   "file": "SFS_USSR.json",
+   "set": "sfsrf",
+   "kits": 13
+  },
+  "SFS_FIA": {
+   "file": "SFS_FIA.json",
+   "set": "sfsfia",
+   "kits": 13
+  }
+ },
+ "sets": {
+  "vanilla": {
+   "harvested": "2026-12-17",
+   "factions": [
+    "US",
+    "USSR",
+    "FIA"
+   ],
+   "kits": 108,
+   "items": 415
+  },
+  "rhs": {
+   "harvested": "2026-12-17",
+   "factions": [
+    "RHS_USAF",
+    "RHS_AFRF"
+   ],
+   "kits": 106,
+   "items": 1938
+  },
+  "uk": {
+   "harvested": "2026-12-17",
+   "factions": [
+    "UK"
+   ],
+   "kits": 61,
+   "items": 618
+  },
+  "bundeswehr": {
+   "harvested": "2026-12-17",
+   "factions": [
+    "BWAR"
+   ],
+   "kits": 34,
+   "items": 609
+  },
+  "arma2": {
+   "harvested": "2026-12-17",
+   "factions": [
+    "Ses_CDF",
+    "Ses_ChDKZ",
+    "Ses_NAPA"
+   ],
+   "kits": 48,
+   "items": 415
+  },
+  "sfs": {
+   "harvested": "2026-12-17",
+   "factions": [
+    "SFS_US"
+   ],
+   "kits": 12,
+   "items": 415
+  },
+  "sfsrf": {
+   "harvested": "2026-12-17",
+   "factions": [
+    "SFS_USSR"
+   ],
+   "kits": 13,
+   "items": 415
+  },
+  "sfsfia": {
+   "harvested": "2026-12-17",
+   "factions": [
+    "SFS_FIA"
+   ],
+   "kits": 13,
+   "items": 415
+  }
+ }
+}
