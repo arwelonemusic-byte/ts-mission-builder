@@ -379,8 +379,8 @@ export function sanitizeKitEdits(raw: unknown): Record<string, KitEdit> {
     const clean: KitEdit = {};
     for (const [path, v] of Object.entries(edit as Record<string, unknown>)) {
       if (!v || typeof v !== "object") continue;
-      if (path.startsWith("@")) {
-        // worn-gear swap: { g: gear prefab ("" = nothing), from?: donor kit }
+      if (path.startsWith("@") || path.startsWith("#")) {
+        // worn-gear ("@slot") or weapon ("#slot") swap: { g: prefab ("" = nothing), from?: donor kit }
         const g = (v as { g?: unknown }).g, from = (v as { from?: unknown }).from;
         if (typeof g === "string") clean[path] = { g, ...(typeof from === "string" && from ? { from } : {}) };
         continue;

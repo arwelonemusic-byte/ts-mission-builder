@@ -111,7 +111,7 @@
 
 import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { buildMissionFiles, FACTIONS, ARSENAL_POOL, MOD_ARSENAL_POOLS, CORE_ARSENAL_ITEMS, kitContainers, kitGearOptions, gearKey, baselineContents, kitEmission } from "./lib.mjs";
+import { buildMissionFiles, FACTIONS, ARSENAL_POOL, MOD_ARSENAL_POOLS, CORE_ARSENAL_ITEMS, kitContainers, kitGearOptions, gearKey, kitWeaponOptions, weaponKey, WEAPON_SLOTS, baselineContents, kitEmission } from "./lib.mjs";
 
 const ADDONS_ROOT = String.raw`C:\Users\djdav\Documents\My Games\ArmaReforgerWorkbench\addons`;
 
@@ -2435,6 +2435,10 @@ function kitEditMission() {
   const option = (slot, re) => kitGearOptions(file, base).find((s) => s.slot === slot).options.find((o) => re.test(o.ref));
   const swap = (o) => ({ g: o.ref, from: o.from });
   const gear = { [gearKey("Back")]: swap(option("Back", /Backpack_ALICE_Medium/)), [gearKey("Jacket")]: swap(option("Jacket", /Jacket_US_BDU_rolled|Jacket_US_BDU_.*[Rr]oll/)) };
+  // stage 4: the rifle becomes the grenadier's M16A2 with M203, and the second weapon slot gets a LAW
+  const weaponSlot = (kind) => Object.keys(WEAPON_SLOTS).find((k) => WEAPON_SLOTS[k].kind === kind);
+  const weapon = (kind, re) => ({ [weaponKey(weaponSlot(kind))]: swap(kitWeaponOptions(file, base).find((s) => s.slot === weaponSlot(kind)).options.find((o) => re.test(o.ref))) });
+  Object.assign(gear, weapon("primary", /Rifle_M16A2_M203\.et$/), weapon("primary2", /Launcher_M72A3\.et$/));
   const containers = kitContainers(file, base, gear);
   const jacket = containers.find((c) => c.wornSlot === "Jacket" && c.bag);
   const pants = containers.find((c) => c.wornSlot === "Pants" && c.bag);

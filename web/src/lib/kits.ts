@@ -18,7 +18,9 @@ import {
   kitContainers,
   kitEmission,
   kitGear,
+  kitWeapons,
   resolveKit,
+  weaponKey,
   type KitGearOption,
   type KitDataFile,
   type KitEdit,
@@ -107,7 +109,7 @@ export async function editedKitPlans(m: Mission): Promise<(KitPlan & { base: str
 // ---- view model -------------------------------------------------------------
 
 export type KitLine = { ref: string; name: string; count: number; weight: number };
-export type KitWeapon = { item: KitLine; attachments: KitLine[] };
+export type KitWeapon = { slot: string; item: KitLine; attachments: KitLine[] };
 /** The read-only half of the kit view: what the character wears and wields.
  * Containers and their contents come from the kit model (kitContainers /
  * checkKit), which also applies the mission's edits. */
@@ -140,7 +142,7 @@ const ATTACHMENTS = /WeaponAttachmentsStorageComponent$/;
 const FIXED_SLOTS = /EquipmentStorageComponent$/;
 
 export function buildKitView(file: KitFile, kitRef: string, lang: Lang, edit?: KitEdit): KitView | null {
-  // with the edit's gear swaps applied: the swapped piece and its pouches come from the donor kit
+  // with the edit's gear and weapon swaps applied: a swapped piece comes as its donor kit carries it
   const root = resolveKit(file, kitRef, edit);
   if (!root) return null;
   const filled = (st: KitStorageNode) => st.n.filter((x) => x.i !== undefined);
@@ -185,7 +187,7 @@ export function buildKitView(file: KitFile, kitRef: string, lang: Lang, edit?: K
           .flatMap(filled)
           // handguards, stocks and other fixed furniture are not in any pool
           .filter((x) => arsenalPoolByRef.has(file.items[x.i!].r));
-        view.weapons.push({ item: line(slot), attachments: group(attachments) });
+        view.weapons.push({ slot: slot.k ?? "", item: line(slot), attachments: group(attachments) });
       }
     } else if (isClass(file, st, FIXED_SLOTS)) {
       view.equipment.push(...group(filled(st)));
@@ -208,6 +210,16 @@ export function withContainerEdit(
   if (Object.keys(entry).length) out[path] = entry;
   else delete out[path];
   return Object.keys(out).length ? out : undefined;
+}
+
+/** Swap the weapon in one weapon slot (option.ref "" = nothing there). Only the weapon changes: what
+ * the pouches hold is left alone. */
+export function withWeaponSwap(file: KitFile, kitRef: string, edit: KitEdit | undefined, slot: string, option: KitGearOption): KitEdit | undefined {
+  const next: KitEdit = { ...(edit ?? {}) };
+  const base = kitWeapons(file, kitRef, undefined)?.find((w) => w.slot === slot)?.base ?? "";
+  if (option.ref === base) delete next[weaponKey(slot)];
+  else next[weaponKey(slot)] = { g: option.ref, ...(option.from ? { from: option.from } : {}) };
+  return Object.keys(next).length ? next : undefined;
 }
 
 /** Swap the gear worn in one slot (option.ref "" = wear nothing there). Each container of the new piece

@@ -31,13 +31,24 @@
 // engine-observed data, and the donor's packing is the swapped gear's baseline.
 // Container edits are keyed by path, so the ones written for the old gear simply
 // stop applying (and apply again when the gear is swapped back).
+//
+// Weapons (stage 4): { ["#" + weaponSlot]: { g: weaponRef | "", from?: kitRef } }
+// puts another weapon into that weapon slot ("" = nothing). A slot takes any
+// weapon of its slot TYPE (the engine's own WeaponSlotType: primary, secondary,
+// grenade, throwable — both long-gun slots are "primary"): one some kit of the
+// same data file holds in a slot of that type, or one of the set's arsenal
+// weapons (file.weapons, each measured by the engine on its own). The weapon
+// arrives with the attachments and loaded magazine the engine reported for it.
+// Nothing else follows it: magazines and rounds in the pouches stay as they
+// are, and matching them is the mission maker's business (user decision
+// 2026-12-17: the editor shows engine limits, it does not judge kit sense).
 
 const CARGO = /(Universal|Filtered)InventoryStorageComponent$/;
 const SLOTS = /EquipmentStorageComponent$/;
 const KNOWN_SLOTS = /^(SCR|RHS)_EquipmentStorageComponent$/; // classes the engine verification covered
 const PARTS = /NodeStorageComponent$/;
 const WORN = /^SCR_CharacterInventoryStorageComponent$/;
-
+const WEAPONS = /^EquipedWeaponStorageComponent$/;
 const fileOf = (ref) => String(ref).split("/").pop();
 // The engine does not book one fixed volume per item: an item sized by its dimensions (SizeSetupStrategy
 // Size) is booked at either its raw declared/default volume or the product of its dimensions when a
@@ -49,59 +60,109 @@ const volumeOf = (item) => Math.max(0, item.v ?? 0, item.ev ?? 0, item.tv ?? 0, 
 const weightOf = (item) => Math.max(0, item.tw ?? item.w);
 
 export const gearKey = (slot) => "@" + slot;
-const wornSlots = (file, root) => (root.s ?? []).filter((st) => WORN.test(file.classes[st.c] ?? "")).flatMap((st) => st.n);
-const wornRef = (file, x) => (x && x.i !== undefined ? file.items[x.i].r : "");
+export const weaponKey = (slot) => "#" + slot;
+// The character's weapon slots. A slot is known in the kit data by the name of its attach slot, and every
+// supported kit inherits these five from Character_Base.et (all eight harvested sets carry exactly these
+// names). type = the slot's WeaponSlotType; cls + guid = the slot's component instance on Character_Base,
+// which an edited kit overrides.
+export const WEAPON_SLOTS = {
+  "0C3DA650B52E120B": { kind: "primary", type: "primary", cls: "CharacterWeaponSlotComponent", guid: "520EA1D2F659CFAB" },
+  "0C3DA650B52E127A": { kind: "primary2", type: "primary", cls: "CharacterWeaponSlotComponent", guid: "520EA1D2F659CFB7" },
+  "9113A68B4D97E2E6": { kind: "sidearm", type: "secondary", cls: "CharacterWeaponSlotComponent", guid: "520EA1D2F659CFDC" },
+  "416B67397BB4F7EE": { kind: "grenade", type: "grenade", cls: "CharacterGrenadeSlotComponent", guid: "520EA1D2F659CE6E" },
+  throwable: { kind: "throwable", type: "throwable", cls: "CharacterGrenadeSlotComponent", guid: "5A6CDA0CCF43068E" },
+};
+// Slot families an edit can swap. group(slot) = the pool a slot draws from (null = not swappable): a worn
+// slot only takes what kits wear in that very slot, a weapon slot anything of its slot type. extra = pieces
+// no kit holds (arsenal weapons); empty = "nothing" is offered even when no kit leaves the slot empty.
+const FAMILIES = {
+  "@": { re: WORN, group: (slot) => slot, extra: () => [], empty: false },
+  "#": { re: WEAPONS, group: (slot) => WEAPON_SLOTS[slot]?.type ?? null, extra: (file, group) => file.weapons?.[group] ?? [], empty: true },
+};
+const familyOf = (key) => FAMILIES[key[0]] ?? null;
+const heldSlots = (file, root, re) => (root.s ?? []).filter((st) => re.test(file.classes[st.c] ?? "")).flatMap((st) => st.n);
+const heldRef = (file, x) => (x && x.i !== undefined ? file.items[x.i].r : "");
 
-/** The kit's tree with the edit's gear swaps applied (the tree itself when there are none).
- * A swap that cannot be resolved against the data (unknown slot, nobody wears that gear there) is ignored. */
+const catalogs = new Map(Object.keys(FAMILIES).map((prefix) => [prefix, new WeakMap()]));
+/** group → Map(ref → { ref, from (first kit holding it), kits (how many hold it), node }), first-seen order. */
+function catalogOf(file, prefix) {
+  const cache = catalogs.get(prefix); const family = FAMILIES[prefix];
+  let byGroup = cache.get(file);
+  if (byGroup) return byGroup;
+  byGroup = new Map();
+  const pool = (group) => { if (!byGroup.has(group)) byGroup.set(group, new Map()); return byGroup.get(group); };
+  for (const [ref, r] of Object.entries(file.kits)) for (const x of heldSlots(file, r, family.re)) {
+    const group = family.group(x.k ?? ""); if (group === null) continue;
+    const g = heldRef(file, x); const opts = pool(group);
+    if (!opts.has(g)) opts.set(g, { ref: g, from: g ? ref : undefined, kits: 0, node: g ? x : null });
+    opts.get(g).kits++;
+  }
+  for (const [group, opts] of byGroup) {
+    for (const x of family.extra(file, group)) { const g = heldRef(file, x); if (g && !opts.has(g)) opts.set(g, { ref: g, kits: 0, node: x }); }
+    if (family.empty && !opts.has("")) opts.set("", { ref: "", kits: 0, node: null });
+  }
+  cache.set(file, byGroup);
+  return byGroup;
+}
+
+/** The kit's tree with the edit's gear and weapon swaps applied (the tree itself when there are none).
+ * A swap that cannot be resolved against the data (unknown slot, a piece the data does not know) is ignored. */
 export function resolveKit(file, kitRef, edit) {
   const root = file?.kits?.[kitRef];
   if (!root) return null;
-  const want = new Map();
+  const want = new Map(); // edit key → the node that goes into the slot
   for (const [key, v] of Object.entries(edit ?? {})) {
-    if (!key.startsWith("@") || !v || typeof v.g !== "string") continue;
-    const slot = key.slice(1);
-    const own = wornSlots(file, root).find((x) => (x.k ?? "") === slot);
-    if (!own || wornRef(file, own) === v.g) continue;
-    if (v.g === "") { want.set(slot, { k: own.k }); continue; }
-    const wears = (r) => wornSlots(file, r).find((x) => (x.k ?? "") === slot && wornRef(file, x) === v.g) ?? null;
-    let donor = v.from && file.kits[v.from] ? wears(file.kits[v.from]) : null;
-    if (!donor) for (const r of Object.values(file.kits)) { donor = wears(r); if (donor) break; }
-    if (donor) want.set(slot, { ...donor, k: own.k });
+    const family = familyOf(key);
+    if (!family || !v || typeof v.g !== "string") continue;
+    const slot = key.slice(1); const group = family.group(slot);
+    if (group === null) continue;
+    const own = heldSlots(file, root, family.re).find((x) => (x.k ?? "") === slot);
+    if (!own || heldRef(file, own) === v.g) continue;
+    if (v.g === "") { if (catalogOf(file, key[0]).get(group)?.has("")) want.set(key, { k: own.k }); continue; }
+    // the piece as the named kit carries it (its packing is the swapped gear's baseline), else as first seen
+    const holds = (r) => heldSlots(file, r, family.re).find((x) => family.group(x.k ?? "") === group && heldRef(file, x) === v.g) ?? null;
+    const donor = (v.from && file.kits[v.from] ? holds(file.kits[v.from]) : null) ?? catalogOf(file, key[0]).get(group)?.get(v.g)?.node ?? null;
+    if (donor) want.set(key, { ...donor, k: own.k });
   }
   if (!want.size) return root;
-  return { ...root, s: root.s.map((st) => (WORN.test(file.classes[st.c] ?? "") ? { ...st, n: st.n.map((x) => want.get(x.k ?? "") ?? x) } : st)) };
+  return {
+    ...root,
+    s: root.s.map((st) => {
+      const prefix = Object.keys(FAMILIES).find((k) => FAMILIES[k].re.test(file.classes[st.c] ?? ""));
+      return prefix ? { ...st, n: st.n.map((x) => want.get(prefix + (x.k ?? "")) ?? x) } : st;
+    }),
+  };
 }
 
-/** Worn slots of the kit after the edit: [{ slot, ref ("" = empty), base (what the kit ships), swapped }]. */
-export function kitGear(file, kitRef, edit) {
+function slotsAfter(file, kitRef, edit, prefix) {
   const root = file?.kits?.[kitRef];
   if (!root) return null;
-  const now = wornSlots(file, resolveKit(file, kitRef, edit));
-  return wornSlots(file, root).map((x, n) => { const base = wornRef(file, x), ref = wornRef(file, now[n]); return { slot: x.k ?? "", ref, base, swapped: ref !== base }; });
+  const family = FAMILIES[prefix];
+  const now = heldSlots(file, resolveKit(file, kitRef, edit), family.re);
+  return heldSlots(file, root, family.re)
+    .map((x, n) => { const base = heldRef(file, x), ref = heldRef(file, now[n]); return { slot: x.k ?? "", ref, base, swapped: ref !== base }; })
+    .filter((x) => family.group(x.slot) !== null);
 }
+/** Worn slots of the kit after the edit: [{ slot, ref ("" = empty), base (what the kit ships), swapped }]. */
+export const kitGear = (file, kitRef, edit) => slotsAfter(file, kitRef, edit, "@");
+/** Weapon slots of the kit after the edit, same shape. */
+export const kitWeapons = (file, kitRef, edit) => slotsAfter(file, kitRef, edit, "#");
 
-const gearOptionsCache = new WeakMap();
+function slotOptions(file, kitRef, prefix) {
+  const root = file?.kits?.[kitRef];
+  if (!root) return null;
+  const family = FAMILIES[prefix]; const catalog = catalogOf(file, prefix);
+  return heldSlots(file, root, family.re)
+    .filter((x) => family.group(x.k ?? "") !== null)
+    .map((x) => ({ slot: x.k ?? "", base: heldRef(file, x), options: [...(catalog.get(family.group(x.k ?? ""))?.values() ?? [])].map(({ ref, from, kits }) => ({ ref, ...(from ? { from } : {}), kits })) }));
+}
 /** What each worn slot can be swapped to: every distinct piece some kit of this file wears in that slot
  * (from = the first kit wearing it, whose packing the piece arrives with), plus "" when a kit leaves the
  * slot empty. → [{ slot, base, options: [{ ref, from, kits }] }], options in first-seen order. */
-export function kitGearOptions(file, kitRef) {
-  const root = file?.kits?.[kitRef];
-  if (!root) return null;
-  let bySlot = gearOptionsCache.get(file);
-  if (!bySlot) {
-    bySlot = new Map();
-    for (const [ref, r] of Object.entries(file.kits)) for (const x of wornSlots(file, r)) {
-      const slot = x.k ?? ""; const g = wornRef(file, x);
-      if (!bySlot.has(slot)) bySlot.set(slot, new Map());
-      const opts = bySlot.get(slot);
-      if (!opts.has(g)) opts.set(g, { ref: g, from: g ? ref : undefined, kits: 0 });
-      opts.get(g).kits++;
-    }
-    gearOptionsCache.set(file, bySlot);
-  }
-  return wornSlots(file, root).map((x) => ({ slot: x.k ?? "", base: wornRef(file, x), options: [...(bySlot.get(x.k ?? "")?.values() ?? [])] }));
-}
+export const kitGearOptions = (file, kitRef) => slotOptions(file, kitRef, "@");
+/** What each weapon slot can be swapped to: every weapon of the slot's type — those kits of this file hold
+ * (kits = how many), then the set's arsenal weapons (kits 0, no from) — plus "". Same shape. */
+export const kitWeaponOptions = (file, kitRef) => slotOptions(file, kitRef, "#");
 
 /** Editable containers of a kit in tree order, or null for an unknown kit.
  * path = the TargetStorage slot path the engine addresses the container by.
@@ -192,11 +253,11 @@ export function effectiveContents(container, edit) {
   return { c: Array.isArray(e?.c) ? e.c : base.c, s: Array.isArray(e?.s) ? e.s : base.s };
 }
 
-/** True when the whole kit edit — gear and contents — changes nothing. */
+/** True when the whole kit edit — gear, weapons and contents — changes nothing. */
 export function isNoopKitEdit(file, kitRef, edit) {
   const gear = kitGear(file, kitRef, edit);
   if (!gear) return true;
-  return gear.every((g) => !g.swapped) && isNoopEdit(kitContainers(file, kitRef, edit), edit);
+  return gear.every((g) => !g.swapped) && kitWeapons(file, kitRef, edit).every((w) => !w.swapped) && isNoopEdit(kitContainers(file, kitRef, edit), edit);
 }
 
 /** True when the edit changes no container's contents (so it can be dropped from the mission). */
@@ -352,7 +413,9 @@ export function kitEmission(file, kitRef, edit, lookup) {
   }
   // gear = the worn slots the edit changes, as LoadoutSlotInfo overrides ("" empties the slot)
   const gear = kitGear(file, kitRef, edit).filter((g) => g.swapped).map((g) => ({ slot: g.slot, prefab: g.ref }));
-  return { blank: [...(file.kits[kitRef].e ?? [])], entries, ...(gear.length ? { gear } : {}) };
+  // weapons = the weapon slots the edit changes, by slot name (the generator knows each slot's component)
+  const weapons = kitWeapons(file, kitRef, edit).filter((w) => w.swapped).map((w) => ({ slot: w.slot, prefab: w.ref }));
+  return { blank: [...(file.kits[kitRef].e ?? [])], entries, ...(gear.length ? { gear } : {}), ...(weapons.length ? { weapons } : {}) };
 }
 
 /** Expected contents per container path after the edit — what the engine should

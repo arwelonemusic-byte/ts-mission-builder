@@ -14,7 +14,8 @@ export { layoutSpawnBundle, rotateLocal, itemWorldCorners, vehicleWorldOutline, 
 export { ZONE_NAME_MAX, zoneNameError, defaultZoneEntityName } from "./entityNames.mjs";
 export { MISSION_YEAR_MIN, MISSION_YEAR_MAX, DEFAULT_MISSION_TIME, daysInMonth, clampMissionTime } from "./missionTime.mjs";
 export { SLOT_TEAMS, SLOT_ROLES, MAX_SLOTS, ROLE_LOADOUTS, SLOT_PRESETS, resolveRoleLoadout } from "./slotPresets.mjs";
-export { kitContainers, baselineContents, effectiveContents, isNoopEdit, isNoopKitEdit, slotAccepts, checkContainer, canAdd, hangingWeight, checkKit, kitEmission, expectedContents, resolveKit, kitGear, kitGearOptions, gearKey } from "./kitModel.mjs";
+export { kitContainers, baselineContents, effectiveContents, isNoopEdit, isNoopKitEdit, slotAccepts, checkContainer, canAdd, hangingWeight, checkKit, kitEmission, expectedContents, resolveKit, kitGear, kitGearOptions, gearKey, kitWeapons, kitWeaponOptions, weaponKey, WEAPON_SLOTS } from "./kitModel.mjs";
+import { WEAPON_SLOTS as KIT_WEAPON_SLOTS } from "./kitModel.mjs";
 
 let guidCounter = 0;
 export function mintGuid() {
@@ -268,10 +269,19 @@ export function editedKitPrefabs(kits, seed) {
       .map((g) => `    LoadoutSlotInfo ${g.slot} {\n${g.prefab ? "     Enabled 1\n" : ""}     Prefab "${g.prefab ?? ""}"\n    }\n`)
       .join("");
     const gear = gearSlots ? `  BaseLoadoutManagerComponent "${K.CMP_CHAR_LOADOUT}" {\n   Slots {\n${gearSlots}   }\n  }\n` : "";
+    // weapon swaps: each weapon slot is its own component on Character_Base, overridden by its instance
+    // GUID with the new template ("" leaves the slot empty). An unknown slot name is a bug upstream.
+    const weapons = (kit.weapons ?? [])
+      .map((w) => {
+        const slot = KIT_WEAPON_SLOTS[w?.slot];
+        if (!slot) throw new Error(`Kit ${baseName}: unknown weapon slot "${w?.slot}"`);
+        return `  ${slot.cls} "{${slot.guid}}" {\n   WeaponTemplate "${w.prefab ?? ""}"\n  }\n`;
+      })
+      .join("");
     const content = `SCR_ChimeraCharacter : "${kit.base}" {
  ID "${id("entity")}"
  components {
-${gear}  SCR_InventoryStorageManagerComponent "${K.CMP_CHAR_INVENTORY}" {
+${weapons}${gear}  SCR_InventoryStorageManagerComponent "${K.CMP_CHAR_INVENTORY}" {
    InitialInventoryItems {
 ${blanks}${entries}   }
   }
@@ -279,7 +289,7 @@ ${blanks}${entries}   }
 }
 `;
     const guid = id("prefab");
-    out.push({ base: kit.base, ref: `{${guid}}${path}`, path, guid, content, items: [...(kit.entries ?? []).flatMap((e) => e.items ?? []), ...(kit.gear ?? []).map((g) => g.prefab).filter(Boolean)] });
+    out.push({ base: kit.base, ref: `{${guid}}${path}`, path, guid, content, items: [...(kit.entries ?? []).flatMap((e) => e.items ?? []), ...(kit.gear ?? []).map((g) => g.prefab).filter(Boolean), ...(kit.weapons ?? []).map((w) => w.prefab).filter(Boolean)] });
   }
   return out;
 }
