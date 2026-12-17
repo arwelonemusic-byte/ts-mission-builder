@@ -225,7 +225,14 @@ them only if the evidence CHANGES:
   is the plain launcher. Same shape for the two PzF3 round magazines (the `_Extended` mags own
   the "weaker alternate" GUIDs). Re-check only if the diff shows the PzF3 prefabs changing.
   Since Bundeswehr 0.3.0 (2026-12-17) the tool grades all three refs `OK` and lists the stale GUID as a
-  weaker alternate, so `check bundeswehr` is fully clean; a REGENERATED line here would be new.
+  weaker alternate; a REGENERATED line here would be new.
+- **Bundeswehr — 3 MOVED + 1 PATH_ONLY** (since the 0.3.0 content was added, 2026-12-17): the mod's
+  vehicle catalog and the GMW prefabs' parent lines name the M2 Dingos `BWAR_Dingo2A3_3.et`,
+  `…_3_3FT.et`, `…_4.et`, `…_4_3FT.et`, but the pak ships them as `BWAR_Dingo2A3_3_M2.et` etc. under
+  the same GUIDs. The registry holds the shipped paths, so the tool calls three of them MOVED.
+  `Tropen/BWAR_Character_Crewman_3FT.et` `{380266752810E36F}` is referenced by nothing in the
+  extraction (PATH_ONLY); its GUID comes from the rdb. All of these grade OK in `rdb_check.py`
+  against the 0.3.0 pak. Re-check with rdb_check after every Bundeswehr update.
 - **SFS US — 1 NOT_FOUND** (`Milsim_Radios/TUO-HH-163-HP.et`): a dependency-mod item baked
   into the SFS arsenal; the 22-addon SFS dep closure is not in the audit set (and the packs
   are blocked under Reforger 1.8 anyway — see CLAUDE.md "SFS dep-mod thumbnails PARKED").

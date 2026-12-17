@@ -89,7 +89,7 @@ in `generator/mods/bundeswehr.mjs`; this doc keeps the superset + provenance.
 >   `SmokeLauncher_FLW200_Magazine`. **Thumbnails missing (glyph) for 42 items**: the 11 from 0.2.1
 >   (Canteen_US_01, ESS Black/Orange/Yellow, Balaclava Black/5FT/Tan GSK, Haix_Sable_Base, Beret
 >   CIR/DNL/KSM), the 22 NATO patches, the two unit patches and the seven items above.
-> - **New, NOT added to the registry (opportunities):**
+> - **New content — ADDED to the registry the same day (next block); harvest facts:**
 >   - Vehicles, all in `BWAR_Vehicles_EntityCatalog.conf` with shipped previews
 >     (`UI/Textures/EditorPreviews/Vehicles/{Dingo2,Boxer}/`), each in Flecktarn and `_3FT`:
 >     Dingo 2 A3.3 with the FLW 200 remote weapon station, M2
@@ -105,7 +105,7 @@ in `generator/mods/bundeswehr.mjs`; this doc keeps the superset + provenance.
 >     size class. Default occupant of the Boxer is still the vanilla US crewman.
 >   - Characters: `BWAR_Character_Crewman.et` `{F75723B07DC7667B}` (cataloged, G36A3 + P8, CVC
 >     helmet) and `Tropen/BWAR_Character_Crewman_3FT.et` `{380266752810E36F}` (GUID from the pak's
->     rdb only, not cataloged). Candidates for a 18th loadout and for `patrolCrew`. The roster chain
+>     rdb only, not cataloged). The roster chain
 >     picked the Flecktarn one up as a static-soldier role (BWAR roles 34 → 35); the 3FT one is
 >     excluded there for lack of an extraction-side GUID.
 >   - Still uncataloged: `BWAR_Group_SniperTeam.et` `{41B82FABD3F98890}` (rdb).
@@ -148,6 +148,48 @@ in `generator/mods/bundeswehr.mjs`; this doc keeps the superset + provenance.
 >   orphan `.edds.meta`, the stripped `.st`). One temporary junction created and removed.
 > - **Playtest gates**: map markers and drawing on a dedicated server with the BMS overrides
 >   loaded, an edited Bundeswehr kit on a seat, the existing ones below.
+
+> **2026-12-17 — 0.3.0 content added** (user go-ahead after the audit):
+>
+> - **Vehicles**: 12 new keys = prefab basenames, both camos: `BWAR_Dingo2A3_3_{M2,GMW}[_3FT]`,
+>   `BWAR_Dingo2A3_4_{M2,GMW}[_3FT]` (A3.4 CG-13 = the jammer variant), `BWAR_Boxer_APC_{M2,GMW}[_3FT]`.
+>   Labels "Dingo 2 A3.3 M2 (Flecktarn)", "GTK Boxer A2 APC GMW (Tropentarn)" etc. All carry the
+>   FLW 200 remote weapon station (M2 with 100-round belts, or the 40 mm GMW with 32-round DM111
+>   belts; reserve belts are pool items). Boxer: driver + commander + 7 passengers + the turret
+>   seat, hull 3.0 × 7.9 m → heavy size class (`BWAR_Boxer_` in layout.mjs); the Dingos ride the
+>   existing `BWAR_Dingo2` prefix (2.9 × 6.2 m hull). Zone lists (`patrolVehicleKeys`, light to
+>   heavy): M151A2 M2HB, M1025 M2HB, Dingo A3.3 M2 / GMW in both camos, LAV-25, Boxer M2 / GMW in
+>   both camos. The vanilla jeep stays first, so a new zone's default pick is unchanged until AI
+>   gunnery on the remote station is playtested. The A3.4 CG-13 is spawn-picker only
+>   (`armedVehicleKeys`, a new optional faction field for the picker's Armed chip). The Tropentarn
+>   unarmed Dingo joined `transportVehicleKeys`. 14 thumbnails from the mod's own previews
+>   (`UI/Textures/EditorPreviews/Vehicles/{Dingo2,Boxer}/`, 400×300 → 200×150, named by prefab
+>   basename; the two A3.2B thumbnails were refreshed and the Tropentarn one no longer falls back
+>   to the Flecktarn image).
+> - **Path trap**: the vehicle catalog and the GMW prefabs' parent lines write the four M2 Dingos
+>   as `BWAR_Dingo2A3_3.et` / `_3_3FT.et` / `_4.et` / `_4_3FT.et`; the pak ships
+>   `BWAR_Dingo2A3_3_M2.et` etc. under those GUIDs (rdb_check: all 14 vehicle refs OK). The
+>   registry holds the real paths, so `audit.mjs check` reports 3 MOVED for them (the fourth is
+>   corroborated elsewhere). Accepted, see the skill's list.
+> - **Crewman**: 18th loadout "Crewman" in both subfactions (Flecktarn `{F75723B07DC7667B}`,
+>   Tropentarn `{380266752810E36F}` — rdb GUID, `check` grades it PATH_ONLY, accepted; the engine
+>   spawned it by that GUID in the kit harvest). Kit: G36A3 with ZO 4×30, P8A1, CVC helmet, MOBAST
+>   vest, crew belt kit. Not in the mod's own LoadoutManager. First in `patrolCrew`; the preset
+>   role CREW now resolves to it (was "Rifleman*"). The Tropentarn one is not a static-soldier
+>   role: the roster tooling needs an extraction-side GUID.
+> - **Kit data**: 36 kits, 36 editable; `verify-build --fuzz 4`: 216 of 216 edited prefabs match.
+> - **Workbench**: `--bw` (now with the Dingo A3.3 M2, the Boxer GMW and the Crewman loadout) run
+>   in Play: all five spawn vehicles created, 0 errors on our resources. `--bw-enemy` (mounted
+>   patrol: M1025 M2HB + Tropentarn GMW Dingo + Tropentarn M2 Boxer) loaded, 0 errors.
+> - **Mod bug seen in Play (theirs, not ours)**: 0.3.0's `modded class SCR_AvailableActionContext`
+>   (`Scripts/Game/Components/BWAR_AvailableActionContext.c`) does not repeat the vanilla
+>   `[BaseContainerProps(), SCR_AvailableActionContextTitle()]`, so loading
+>   `Configs/ControlHints/AvailableActions.conf` logs `Unknown class 'SCR_AvailableActionContext'`
+>   163 times and the entries are dropped. Expect the on-screen control hints to be missing in any
+>   mission that loads Bundeswehr 0.3.0 (not confirmed in game). Nothing a mission can fix.
+> - **Playtest gates**: AI gunners on the FLW 200 (M2 and GMW) under MountedPatrol / QRF, Crewman
+>   and mixed crews filling Dingo and Boxer seats, Boxer on a heavy spawn slot, the jammer Dingo,
+>   a Boxer / Dingo deliver or destroy objective.
 
 ## Addons / bundle
 

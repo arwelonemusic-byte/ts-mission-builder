@@ -40,7 +40,7 @@
   "BWAR": {
    "file": "BWAR.json",
    "set": "bundeswehr",
-   "kits": 34
+   "kits": 36
   },
   "Ses_CDF": {
    "file": "Ses_CDF.json",
@@ -109,9 +109,9 @@
    "factions": [
     "BWAR"
    ],
-   "kits": 34,
+   "kits": 36,
    "items": 630,
-   "editable": 34
+   "editable": 36
   },
   "arma2": {
    "harvested": "2026-12-17",

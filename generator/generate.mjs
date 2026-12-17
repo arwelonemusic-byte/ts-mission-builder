@@ -63,11 +63,13 @@
 //   --a2        build the Arma II Factions variant (TS_WebSpikeA2: CDF playable
 //               vs ChDKZ — exercises both new-faction sides + NAPA availability)
 //   --bw        build the Bundeswehr variant (TS_WebSpikeBW: BWAR "Flecktarn"
-//               playable vs USSR — Dingo + vanilla US spawn vehicles, the
-//               Bundeswehr Mod as the only mod GUID in addon.gproj)
+//               playable vs USSR — Dingo (unarmed + FLW 200 M2), Boxer GMW and
+//               vanilla US spawn vehicles, Crewman loadout, the Bundeswehr
+//               Mod as the only mod GUID in addon.gproj)
 //   --bw-enemy  build the Bundeswehr enemy-side variant (TS_WebSpikeBWEnemy:
 //               vanilla US vs BWAR "Tropentarn" — friendliness clearing, GER
-//               groups/officer hvt/crews in a vanilla HMMWV + the Dingo)
+//               groups/officer hvt/crews in a vanilla HMMWV, the GMW Dingo
+//               and the M2 Boxer)
 //   --bwv       build the Bundeswehr VEHICLE-mods variant (TS_WebSpikeBWV:
 //               BWAR playable vs USSR with Fennek (light) + CIE Marder 1A3
 //               (heavy) spawn slots, a Marder/Fennek mounted patrol (USSR
@@ -1192,8 +1194,9 @@ const THUMBS_SFS_RF_FIA_MISSION = {
 // Bundeswehr spike: BWAR "Flecktarn" playable vs vanilla USSR. Exercises the
 // mod's entryGuid member + callsign block and BWAR's vehicle dict (spawn
 // slots: Dingo heavy + vanilla M1025 M2HB light + covered M923A1 heavy — the
-// PZG GER reskins these were until 2026-09-29 left the Workshop). No
-// friendliness clearing (BWAR↔USSR hostile).
+// PZG GER reskins these were until 2026-09-29 left the Workshop; since mod
+// 0.3.0 also the armed Dingo A3.3 M2 and the GTK Boxer GMW, plus the Crewman
+// loadout). No friendliness clearing (BWAR↔USSR hostile).
 const BW_MISSION = {
   ...MISSION,
   addonId: "TSWebSpikeBW",
@@ -1206,7 +1209,7 @@ const BW_MISSION = {
   enemyFaction: "USSR",
   enemyGroupSets: ["USSR_Army"],
   loadouts: FACTIONS.BWAR.loadoutSets.Flecktarn.filter((l) =>
-    ["Rifleman", "Grenadier", "Machine-Gunner", "AT Rifleman", "Medic", "Team Leader", "Squad Leader"].includes(l.name)
+    ["Rifleman", "Grenadier", "Machine-Gunner", "AT Rifleman", "Medic", "Team Leader", "Squad Leader", "Crewman"].includes(l.name)
   ),
   guids: {
     addon: "BE5D3C2F0D777431",
@@ -1218,7 +1221,7 @@ const BW_MISSION = {
     extra: [
       {
         title: "Support",
-        text: ["- 1x Dingo 2 A3.2B", "- 1x M1025 M2HB", "- 1x M923A1 Truck (covered)"],
+        text: ["- 1x Dingo 2 A3.2B", "- 1x Dingo 2 A3.3 M2", "- 1x GTK Boxer GMW", "- 1x M1025 M2HB", "- 1x M923A1 Truck (covered)"],
       },
     ],
   },
@@ -1226,6 +1229,8 @@ const BW_MISSION = {
     ...MISSION.spawn,
     vehicles: [
       { type: "BWAR_Dingo2A3_2B" },
+      { type: "BWAR_Dingo2A3_3_M2" },
+      { type: "BWAR_Boxer_APC_GMW" },
       { type: "M1025_armed_M2HB" },
       { type: "M923A1_transport_covered" },
     ],
@@ -1234,8 +1239,9 @@ const BW_MISSION = {
 
 // Bundeswehr enemy-side spike: vanilla US vs BWAR "Tropentarn" — the US↔BWAR
 // friendly declaration must be cleared on the BWAR member, Tropentarn groups
-// fill the zones, the pistol-only Officer is the hvt, and the mounted patrol
-// mixes an armed vanilla HMMWV with the unarmed Tropentarn Dingo (GER crews).
+// fill the zones, the Officer is the hvt, and the mounted patrol mixes an
+// armed vanilla HMMWV with the Tropentarn GMW Dingo and M2 Boxer (GER crews
+// incl. the Crewman).
 const BW_ENEMY_MISSION = {
   ...MISSION,
   addonId: "TSWebSpikeBWEnemy",
@@ -1255,7 +1261,7 @@ const BW_ENEMY_MISSION = {
       ? {
           ...z,
           plugins: [
-            { type: "TS_ScenarioFrameworkPluginMountedPatrol", attrs: { m_iBudget: 1 }, vehicles: ["M1025_armed_M2HB", "BWAR_Dingo2A3_2B_3FT"] },
+            { type: "TS_ScenarioFrameworkPluginMountedPatrol", attrs: { m_iBudget: 2 }, vehicles: ["M1025_armed_M2HB", "BWAR_Dingo2A3_3_GMW_3FT", "BWAR_Boxer_APC_M2_3FT"] },
           ],
         }
       : z

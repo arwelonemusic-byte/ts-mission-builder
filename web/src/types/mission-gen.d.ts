@@ -51,6 +51,8 @@ declare module "mission-gen" {
       /** Unarmed transport candidates for the same modules ("Unarmed" list in
        *  the UI; empty for factions without unarmed vehicles, e.g. RHS ION) */
       transportVehicleKeys: string[];
+      /** Armed keys outside patrolVehicleKeys (spawn-picker Armed chip only, e.g. BWAR's jammer Dingos) */
+      armedVehicleKeys?: string[];
       /** Character prefabs for mounted-patrol / vehicle-QRF crews. Required
        *  for every faction (lib.mjs throws on vehicle modules without it) —
        *  always emitted so borrowed/captured vehicles never spawn their

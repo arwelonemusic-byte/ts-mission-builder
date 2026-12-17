@@ -1,7 +1,7 @@
 // Bundeswehr Mod — mod content registry (harvested 2026-09-15, mod v0.2.0).
-// Audited against v0.2.1 and v0.3.0 on 2026-12-17: every ref below still resolves, nothing changed here.
-// 0.3.0 ships armed Dingos (FLW 200 M2 / GMW), the GTK Boxer and a Crewman character; none is
-// registered yet (GUIDs in input/bundeswehr-harvest.md).
+// Audited against v0.2.1 and v0.3.0 on 2026-12-17: every ref harvested at 0.2.0 still resolves.
+// 0.3.0 content added the same day: the armed Dingos (FLW 200 with M2 or 40 mm GMW), the GTK
+// Boxer APC and the Crewman character (details in input/bundeswehr-harvest.md).
 //
 // Every GUID here is ground-truthed from inline `{GUID}path` references in the
 // unpacked dump (D:\VSCode_dev\arma-reforger\reference\Bundeswehr Mod):
@@ -18,9 +18,10 @@
 //                      (+ the character prefabs for what they actually carry)
 // Full raw harvest + exclusions: input/bundeswehr-harvest.md.
 //
-// VEHICLES: the mod ships only ONE unarmed vehicle (the Dingo 2), so BWAR's
-// armed patrol/QRF pool and most of its spawn picker are VANILLA US vehicles in
-// US paint (user decision 2026-09-29). History: from 2026-09-15 this def
+// VEHICLES: until 0.3.0 the mod shipped only ONE unarmed vehicle (the Dingo 2),
+// so BWAR's armed patrol/QRF pool and most of its spawn picker are VANILLA US
+// vehicles in US paint (user decision 2026-09-29); the mod's own armed Dingos
+// and the Boxer joined them with 0.3.0. History: from 2026-09-15 this def
 // bundled "PZG GER Vanilla Reskins" `685EC277A4031C83` (17 of those vehicles
 // in German camo) as a second dependency; the reskin then LEFT THE WORKSHOP
 // (page 404, noticed 2026-09-29 when a BWAR mission failed to publish with
@@ -66,6 +67,8 @@ const CH = {
   Sergeant: `{F637ADD675BFB1BF}${P_C}/BWAR_Character_Sergeant.et`,
   PL: `{38A5FE263441D9AF}${P_C}/BWAR_Character_PL.et`,
   Officer: `{F5E2E8A6DC6017B9}${P_C}/BWAR_Character_Officer.et`,
+  // 0.3.0: vehicle crewman (G36A3 + P8, CVC helmet), cataloged
+  Crewman: `{F75723B07DC7667B}${P_C}/BWAR_Character_Crewman.et`,
 };
 const CHT = {
   Rifleman: `{2B099D45A90FAF36}${P_CT}/BWAR_Character_Rifleman_3FT.et`,
@@ -85,6 +88,10 @@ const CHT = {
   Sergeant: `{115C13A51F3D0ADB}${P_CT}/BWAR_Character_Sergeant_3FT.et`,
   PL: `{4DDC4AEAA9A37C9C}${P_CT}/BWAR_Character_PL_3FT.et`,
   Officer: `{625F272A77B8E841}${P_CT}/BWAR_Character_Officer_3FT.et`,
+  // 0.3.0: NOT cataloged and referenced by nothing in the extraction — the GUID
+  // comes from the pak's resourceDatabase.rdb (rdb_check.py), the engine's own
+  // table. `audit.mjs check` therefore grades this one ref PATH_ONLY (accepted).
+  Crewman: `{380266752810E36F}${P_CT}/BWAR_Character_Crewman_3FT.et`,
 };
 
 // Playable roster order (mod string-table names, "Unarmed" base loadout dropped;
@@ -107,6 +114,8 @@ const ROSTER = [
   ["Sergeant", "Sergeant"],
   ["Platoon Leader", "PL"],
   ["Officer", "Officer"],
+  // not in the mod's own LoadoutManager (it ships the Crewman for vehicle crews only)
+  ["Crewman", "Crewman"],
 ];
 const roster = (dict) => ROSTER.map(([name, k]) => ({ name, prefab: dict[k] }));
 
@@ -231,12 +240,30 @@ export const BUNDESWEHR = {
         { mode: "", ref: "{9B6B61BB3FE3DFB0}Prefabs/Items/Equipment/Radios/Radio_ANPRC77.et" },
         { mode: "", ref: "{7B60A7CF3689D55A}Prefabs/Characters/Backpacks/BWAR_Backpack_Trizip.et" },
       ],
-      // Dingo 2 (the mod's only vehicle, UNARMED — turret slot registered but
-      // never filled) + the vanilla US vehicles the retired PZG GER reskin
-      // covered (same keys + refs as FACTIONS.US — see the header).
+      // The mod's own vehicles, one key per catalog entry (= prefab basename,
+      // both camos): Dingo 2 A3.2B (UNARMED — turret slot never filled), and
+      // since 0.3.0 the Dingo 2 A3.3 / A3.4 CG-13 (jammer) and the GTK Boxer A2
+      // APC, each with the FLW 200 remote weapon station carrying an M2 or the
+      // 40 mm GMW. The catalog writes the four M2 Dingos without `_M2`
+      // (`BWAR_Dingo2A3_3.et`); the shipped files and the rdb carry `_M2` under
+      // the same GUIDs, so the refs here use the real paths. Then the vanilla
+      // US vehicles the retired PZG GER reskin covered (same keys + refs as
+      // FACTIONS.US — see the header).
       vehicles: {
         BWAR_Dingo2A3_2B: "{193CAE259137911B}Prefabs/Vehicles/Wheeled/Dingo2/BWAR_Dingo2A3_2B.et",
         BWAR_Dingo2A3_2B_3FT: "{F373992A38F2FEF4}Prefabs/Vehicles/Wheeled/Dingo2/BWAR_Dingo2A3_2B_3FT.et",
+        BWAR_Dingo2A3_3_M2: "{432B2F1634C45092}Prefabs/Vehicles/Wheeled/Dingo2/BWAR_Dingo2A3_3_M2.et",
+        BWAR_Dingo2A3_3_M2_3FT: "{8EC742800BC8F97D}Prefabs/Vehicles/Wheeled/Dingo2/BWAR_Dingo2A3_3_M2_3FT.et",
+        BWAR_Dingo2A3_3_GMW: "{7487041394A1DAF8}Prefabs/Vehicles/Wheeled/Dingo2/BWAR_Dingo2A3_3_GMW.et",
+        BWAR_Dingo2A3_3_GMW_3FT: "{17FE1A5EAE3737AE}Prefabs/Vehicles/Wheeled/Dingo2/BWAR_Dingo2A3_3_GMW_3FT.et",
+        BWAR_Dingo2A3_4_M2: "{E64AC21E954D6E91}Prefabs/Vehicles/Wheeled/Dingo2/BWAR_Dingo2A3_4_M2.et",
+        BWAR_Dingo2A3_4_M2_3FT: "{B7FCF867EF0C6188}Prefabs/Vehicles/Wheeled/Dingo2/BWAR_Dingo2A3_4_M2_3FT.et",
+        BWAR_Dingo2A3_4_GMW: "{8141F5C34AA3F0F8}Prefabs/Vehicles/Wheeled/Dingo2/BWAR_Dingo2A3_4_GMW.et",
+        BWAR_Dingo2A3_4_GMW_3FT: "{621E8933040E0922}Prefabs/Vehicles/Wheeled/Dingo2/BWAR_Dingo2A3_4_GMW_3FT.et",
+        BWAR_Boxer_APC_M2: "{DFD336AD42442295}Prefabs/Vehicles/Wheeled/Boxer/BWAR_Boxer_APC_M2.et",
+        BWAR_Boxer_APC_M2_3FT: "{B343C39A7A3C14AF}Prefabs/Vehicles/Wheeled/Boxer/BWAR_Boxer_APC_M2_3FT.et",
+        BWAR_Boxer_APC_GMW: "{FAC923766B58DA3E}Prefabs/Vehicles/Wheeled/Boxer/BWAR_Boxer_APC_GMW.et",
+        BWAR_Boxer_APC_GMW_3FT: "{ABB42F09742531A0}Prefabs/Vehicles/Wheeled/Boxer/BWAR_Boxer_APC_GMW_3FT.et",
         M151A2_MERDC: "{86D830868F026D54}Prefabs/Vehicles/Wheeled/M151A2/M151A2_MERDC.et",
         M151A2_transport: "{47D94E1193A88497}Prefabs/Vehicles/Wheeled/M151A2/M151A2_transport.et",
         M151A2_M2HB: "{F6B23D17D5067C11}Prefabs/Vehicles/Wheeled/M151A2/M151A2_M2HB.et",
@@ -259,6 +286,18 @@ export const BUNDESWEHR = {
       vehicleLabels: {
         BWAR_Dingo2A3_2B: "Dingo 2 A3.2B (Flecktarn)",
         BWAR_Dingo2A3_2B_3FT: "Dingo 2 A3.2B (Tropentarn)",
+        BWAR_Dingo2A3_3_M2: "Dingo 2 A3.3 M2 (Flecktarn)",
+        BWAR_Dingo2A3_3_M2_3FT: "Dingo 2 A3.3 M2 (Tropentarn)",
+        BWAR_Dingo2A3_3_GMW: "Dingo 2 A3.3 GMW (Flecktarn)",
+        BWAR_Dingo2A3_3_GMW_3FT: "Dingo 2 A3.3 GMW (Tropentarn)",
+        BWAR_Dingo2A3_4_M2: "Dingo 2 A3.4 CG-13 M2 (Flecktarn)",
+        BWAR_Dingo2A3_4_M2_3FT: "Dingo 2 A3.4 CG-13 M2 (Tropentarn)",
+        BWAR_Dingo2A3_4_GMW: "Dingo 2 A3.4 CG-13 GMW (Flecktarn)",
+        BWAR_Dingo2A3_4_GMW_3FT: "Dingo 2 A3.4 CG-13 GMW (Tropentarn)",
+        BWAR_Boxer_APC_M2: "GTK Boxer A2 APC M2 (Flecktarn)",
+        BWAR_Boxer_APC_M2_3FT: "GTK Boxer A2 APC M2 (Tropentarn)",
+        BWAR_Boxer_APC_GMW: "GTK Boxer A2 APC GMW (Flecktarn)",
+        BWAR_Boxer_APC_GMW_3FT: "GTK Boxer A2 APC GMW (Tropentarn)",
         M151A2_MERDC: "M151A2 (MERDC)",
         M151A2_transport: "M151A2 Jeep",
         M151A2_M2HB: "M151A2 M2HB",
@@ -278,8 +317,21 @@ export const BUNDESWEHR = {
         UH1H_armed: "UH-1H (armed)",
         UH1H_gunship_HEDP: "UH-1H Gunship HEDP",
       },
-      patrolVehicleKeys: ["M151A2_M2HB", "M1025_armed_M2HB", "LAV25"],
-      transportVehicleKeys: ["M151A2_transport", "BWAR_Dingo2A3_2B", "M923A1_transport_covered"],
+      // Zone lists, light to heavy. The vanilla M151A2 M2HB stays first, so the
+      // default pick of a new zone is unchanged: AI gunnery on the FLW 200 remote
+      // station is not playtested yet. The A3.4 CG-13 (same weapons + jammer) is
+      // spawn-picker only; both camos are listed because the enemy side picks
+      // its camo through the Flecktarn / Tropentarn group sets.
+      patrolVehicleKeys: [
+        "M151A2_M2HB", "M1025_armed_M2HB",
+        "BWAR_Dingo2A3_3_M2", "BWAR_Dingo2A3_3_M2_3FT", "BWAR_Dingo2A3_3_GMW", "BWAR_Dingo2A3_3_GMW_3FT",
+        "LAV25",
+        "BWAR_Boxer_APC_M2", "BWAR_Boxer_APC_M2_3FT", "BWAR_Boxer_APC_GMW", "BWAR_Boxer_APC_GMW_3FT",
+      ],
+      transportVehicleKeys: ["M151A2_transport", "BWAR_Dingo2A3_2B", "BWAR_Dingo2A3_2B_3FT", "M923A1_transport_covered"],
+      // Armed keys outside the zone lists, for the spawn picker's Armed chip
+      // (the `_M2` / `_GMW` key names match none of the picker's name patterns)
+      armedVehicleKeys: ["BWAR_Dingo2A3_4_M2", "BWAR_Dingo2A3_4_M2_3FT", "BWAR_Dingo2A3_4_GMW", "BWAR_Dingo2A3_4_GMW_3FT"],
       // Retired PZG GER reskin keys (addon gone from the Workshop 2026-09-29):
       // old key -> { its old prefab ref (deliver/destroy objectRef), the vanilla
       // key it reskinned }. catalogue.mjs flattens these into RETIRED_VEHICLES;
@@ -306,8 +358,9 @@ export const BUNDESWEHR = {
         UH1H_supply_GER: { ref: "{71F5CD3C708CAE11}Prefabs/Vehicles/Helicopters/UH1H/UH1H Supply PZG GER.et", to: "UH1H" },
       },
       // Mounted-patrol / vehicle-QRF crew — always emitted (m_aCrewPrefabPool);
-      // the Dingo's prefab-default occupant is the vanilla US rifleman.
-      patrolCrew: [CH.Rifleman, CH.TL, CH.MG, CH.AT, CH.Medic],
+      // the Dingo's prefab-default occupant is the vanilla US rifleman, the
+      // Boxer's the vanilla US crewman. Crewman added with 0.3.0.
+      patrolCrew: [CH.Crewman, CH.Rifleman, CH.TL, CH.MG, CH.AT, CH.Medic],
       // The mod ships no fortification compositions — vanilla US pools
       fortifications: {
         road: [

@@ -70,7 +70,7 @@ export default function SpawnPanel({
     const entries: PickerEntry[] = Object.entries(playable?.vehicles ?? {}).map(([key, ref]) => ({
       ref: key,
       label: playable?.vehicleLabels[key] ?? key,
-      cat: isArmedVehicle(key, playable?.patrolVehicleKeys) ? "armed" : "unarmed",
+      cat: isArmedVehicle(key, [...(playable?.patrolVehicleKeys ?? []), ...(playable?.armedVehicleKeys ?? [])]) ? "armed" : "unarmed",
       thumb: thumbFromRef(ref as string),
     }));
     for (const vm of enabledVehicleMods) {
