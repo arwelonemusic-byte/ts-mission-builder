@@ -22597,7 +22597,8 @@
      "file": "BWAR_Character_AMG.et",
      "ref": "{55C787F9CF964831}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_AMG.et",
      "weapons": [
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_Rifle_G36A3_ZO4x30",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -22624,7 +22625,8 @@
      "ref": "{149BDF6162AB5470}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_AT.et",
      "weapons": [
       "BWAR_Rifle_G36A3_ZO4x30",
-      "BWAR_Launcher_PzF3"
+      "BWAR_Launcher_PzF3",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -22650,7 +22652,8 @@
      "file": "BWAR_Character_Ammo.et",
      "ref": "{5430AA7481E96345}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_Ammo.et",
      "weapons": [
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_Rifle_G36A3_ZO4x30",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -22676,7 +22679,8 @@
      "file": "BWAR_Character_Engineer.et",
      "ref": "{8F41526498108AC4}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_Engineer.et",
      "weapons": [
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_Rifle_G36A3_ZO4x30",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -22702,6 +22706,7 @@
      "file": "BWAR_Character_Grenadier.et",
      "ref": "{DA758A4FD5998CF3}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_Grenadier.et",
      "weapons": [
+      "BWAR_Handgun_P8A1",
       "BWAR_Rifle_G36A3_AG40_ZO4x30"
      ],
      "status": "OK",
@@ -22728,6 +22733,7 @@
      "file": "BWAR_Character_MG.et",
      "ref": "{D4A48867674F2C88}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_MG.et",
      "weapons": [
+      "BWAR_Handgun_P8A1",
       "BWAR_MG_MG5A2_ZO4x30i"
      ],
      "status": "OK",
@@ -22754,6 +22760,7 @@
      "file": "BWAR_Character_Marksman.et",
      "ref": "{30D1786FC6E2F847}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_Marksman.et",
      "weapons": [
+      "BWAR_Handgun_P8A1",
       "BWAR_DMR_G28_PMII"
      ],
      "status": "OK",
@@ -22780,7 +22787,34 @@
      "file": "BWAR_Character_Medic.et",
      "ref": "{6B2DA1277F16C6B7}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_Medic.et",
      "weapons": [
+      "BWAR_Handgun_P8A1",
       "BWAR_Rifle_G36A3_ZO4x30"
+     ],
+     "status": "OK",
+     "cataloged": true
+    }
+   ]
+  },
+  {
+   "faction": "BWAR",
+   "setKey": "Flecktarn",
+   "subfaction": "Flecktarn",
+   "label": "Officer",
+   "labelRu": "Офицер",
+   "labelSource": "stem",
+   "stems": [
+    "Officer"
+   ],
+   "gameNames": [
+    "Officer"
+   ],
+   "gameNamesRu": [],
+   "variants": [
+    {
+     "file": "BWAR_Character_Officer.et",
+     "ref": "{F5E2E8A6DC6017B9}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_Officer.et",
+     "weapons": [
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -22806,7 +22840,8 @@
      "file": "BWAR_Character_PL.et",
      "ref": "{38A5FE263441D9AF}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_PL.et",
      "weapons": [
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_Rifle_G36A3_ZO4x30",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -22832,7 +22867,8 @@
      "file": "BWAR_Character_RTO.et",
      "ref": "{03E3BE7DC3BDACB7}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_RTO.et",
      "weapons": [
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_Rifle_G36A3_ZO4x30",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -22885,6 +22921,7 @@
      "file": "BWAR_Character_SL.et",
      "ref": "{9AF20C687BF04BF5}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_SL.et",
      "weapons": [
+      "BWAR_Handgun_P8A1",
       "BWAR_Rifle_G36A3_AG40_ZO4x30"
      ],
      "status": "OK",
@@ -22911,7 +22948,8 @@
      "file": "BWAR_Character_Sapper.et",
      "ref": "{9585DBF6F55C2FAF}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_Sapper.et",
      "weapons": [
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_Rifle_G36A3_ZO4x30",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -22937,6 +22975,7 @@
      "file": "BWAR_Character_Scout.et",
      "ref": "{9193CE7A1A06009F}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_Scout.et",
      "weapons": [
+      "BWAR_Handgun_P8A1",
       "BWAR_Rifle_G36A3_ZO4x30"
      ],
      "status": "OK",
@@ -22963,7 +23002,8 @@
      "file": "BWAR_Character_Sergeant.et",
      "ref": "{F637ADD675BFB1BF}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_Sergeant.et",
      "weapons": [
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_Rifle_G36A3_ZO4x30",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -22989,7 +23029,8 @@
      "file": "BWAR_Character_TL.et",
      "ref": "{A67CBDEE4F2052FC}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_TL.et",
      "weapons": [
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_Rifle_G36A3_ZO4x30",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -23015,7 +23056,8 @@
      "file": "BWAR_Character_AMG_3FT.et",
      "ref": "{620D6CF4D17E95C3}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_AMG_3FT.et",
      "weapons": [
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_Rifle_G36A3_ZO4x30",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -23042,7 +23084,8 @@
      "ref": "{8A0C25A7AD676BC6}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_AT_3FT.et",
      "weapons": [
       "BWAR_Rifle_G36A3_ZO4x30",
-      "BWAR_Launcher_PzF3"
+      "BWAR_Launcher_PzF3",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -23068,7 +23111,8 @@
      "file": "BWAR_Character_Ammo_3FT.et",
      "ref": "{F59D4DEBBB719C0E}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_Ammo_3FT.et",
      "weapons": [
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_Rifle_G36A3_ZO4x30",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -23094,7 +23138,8 @@
      "file": "BWAR_Character_Engineer_3FT.et",
      "ref": "{23581816093823A2}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_Engineer_3FT.et",
      "weapons": [
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_Rifle_G36A3_ZO4x30",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -23120,6 +23165,7 @@
      "file": "BWAR_Character_Grenadier_3FT.et",
      "ref": "{80766458E84F87D3}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_Grenadier_3FT.et",
      "weapons": [
+      "BWAR_Handgun_P8A1",
       "BWAR_Rifle_G36A3_AG40_ZO4x30"
      ],
      "status": "OK",
@@ -23146,6 +23192,7 @@
      "file": "BWAR_Character_MG_3FT.et",
      "ref": "{28A3366D0E910E4F}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_MG_3FT.et",
      "weapons": [
+      "BWAR_Handgun_P8A1",
       "BWAR_MG_MG5A2_ZO4x30i"
      ],
      "status": "OK",
@@ -23172,6 +23219,7 @@
      "file": "BWAR_Character_Marksman_3FT.et",
      "ref": "{4967711ACA970B61}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_Marksman_3FT.et",
      "weapons": [
+      "BWAR_Handgun_P8A1",
       "BWAR_DMR_G28_PMII"
      ],
      "status": "OK",
@@ -23198,9 +23246,36 @@
      "file": "BWAR_Character_Medic_3FT.et",
      "ref": "{BB74B7B3D08ED5DA}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_Medic_3FT.et",
      "weapons": [
+      "BWAR_Handgun_P8A1",
       "BWAR_Rifle_G36A3_ZO4x30"
      ],
      "status": "OK",
+     "cataloged": true
+    }
+   ]
+  },
+  {
+   "faction": "BWAR",
+   "setKey": "Tropentarn",
+   "subfaction": "Tropentarn",
+   "label": "Officer",
+   "labelRu": "Офицер",
+   "labelSource": "stem",
+   "stems": [
+    "Officer"
+   ],
+   "gameNames": [
+    "Officer"
+   ],
+   "gameNamesRu": [],
+   "variants": [
+    {
+     "file": "BWAR_Character_Officer_3FT.et",
+     "ref": "{625F272A77B8E841}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_Officer_3FT.et",
+     "weapons": [
+      "BWAR_Handgun_P8A1"
+     ],
+     "status": "OK_CATALOG",
      "cataloged": true
     }
    ]
@@ -23224,7 +23299,8 @@
      "file": "BWAR_Character_PL_3FT.et",
      "ref": "{4DDC4AEAA9A37C9C}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_PL_3FT.et",
      "weapons": [
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_Rifle_G36A3_ZO4x30",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -23250,7 +23326,8 @@
      "file": "BWAR_Character_RTO_3FT.et",
      "ref": "{1EC2F00E8F661603}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_RTO_3FT.et",
      "weapons": [
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_Rifle_G36A3_ZO4x30",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -23303,6 +23380,7 @@
      "file": "BWAR_Character_SL_3FT.et",
      "ref": "{43C20EA294547346}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_SL_3FT.et",
      "weapons": [
+      "BWAR_Handgun_P8A1",
       "BWAR_Rifle_G36A3_AG40_ZO4x30"
      ],
      "status": "OK",
@@ -23329,7 +23407,8 @@
      "file": "BWAR_Character_Sapper_3FT.et",
      "ref": "{366D894E0998250E}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_Sapper_3FT.et",
      "weapons": [
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_Rifle_G36A3_ZO4x30",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -23355,6 +23434,7 @@
      "file": "BWAR_Character_Scout_3FT.et",
      "ref": "{1A6F5D23E4CE2FD6}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_Scout_3FT.et",
      "weapons": [
+      "BWAR_Handgun_P8A1",
       "BWAR_Rifle_G36A3_ZO4x30"
      ],
      "status": "OK",
@@ -23381,7 +23461,8 @@
      "file": "BWAR_Character_Sergeant_3FT.et",
      "ref": "{115C13A51F3D0ADB}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_Sergeant_3FT.et",
      "weapons": [
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_Rifle_G36A3_ZO4x30",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -23407,7 +23488,8 @@
      "file": "BWAR_Character_TL_3FT.et",
      "ref": "{5A0B45F504E89644}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_TL_3FT.et",
      "weapons": [
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_Rifle_G36A3_ZO4x30",
+      "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
      "cataloged": true
@@ -34557,16 +34639,6 @@
   {
    "faction": "Ses_ChDKZ",
    "file": "Character_ChDKZ_Unarmed_5.et",
-   "reason": "unarmed"
-  },
-  {
-   "faction": "BWAR",
-   "file": "BWAR_Character_Officer.et",
-   "reason": "unarmed"
-  },
-  {
-   "faction": "BWAR",
-   "file": "BWAR_Character_Officer_3FT.et",
    "reason": "unarmed"
   },
   {

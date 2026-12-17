@@ -13,6 +13,58 @@ in `generator/mods/bundeswehr.mjs`; this doc keeps the superset + provenance.
 > the reskins were painted from. The `_GER` harvest below is kept for the record — its keys
 > survive only as `FACTIONS.BWAR.retiredVehicles` (→ `RETIRED_VEHICLES`, remapped by `migrate()`).
 
+> **2026-12-17 — audited 0.2.0 → 0.2.1** (`/addon-audit bundeswehr`; 0.2.1 was published
+> 2026-11-05 for game 1.9, extraction rotated + re-extracted, baseline advanced). **No breaks**:
+> 0 regenerated GUIDs, FactionManager member / callsigns / spawn point / all 34 characters /
+> 28 groups / both Dingos unchanged (the three catalogs for characters, groups and vehicles are
+> byte-identical; `check` = the accepted PzF3 line only). What changed for the Builder:
+>
+> - **Arsenal pool re-harvested, 218 → 231 items.** The mod's item catalog gained 17 entries and
+>   lost 4. New: ESS glasses in Black / Orange / Yellow, balaclavas in Black / Flecktarn / Tan,
+>   berets CIR / GER-NL Corps / KSM, "Haix Nepal Pro" boots
+>   (`{253C75176D3BF9A4}…/Boots/BWAR_Haix_Sable_Base.et`, the boots every soldier already wore),
+>   and vanilla Canteen, Knit Cap black / brown, Pilot Gloves, Woolen gloves. Gone:
+>   `{47893449DFFB82E4}…/Boots/BWAR_Haix_Base.et` (prefab deleted — the one pool item that
+>   failed to spawn in the loadout harvest) and the vanilla AN/PRC-68 from the mod's catalog
+>   (the Scout kits still carry it, so it stays in the baked default set; the vanilla pool owns
+>   the row). Renamed under the SAME GUID: `{11ADFB6A9601D433}` `HeadGear/Eyewear/BWAR_Eyewear_ESS.et`
+>   → `HeadGear/Gefechtshelm_SK/BWAR_Eyewear_ESS_Clear.et` ("ESS Balistic Glasses Clear") and
+>   `{D207FB208A6ED731}` `BWAR_Balaclava_GSK.et` → `BWAR_Balaclava_Olive_GSK.et` ("Balaclava
+>   Olive"); saved arsenals follow through `sanitizeArsenal()`'s same-GUID rule and the two
+>   thumbnails were renamed with them. `BWAR_Tourniquet` moved from VEST_AND_WAIST to
+>   HEAL / CONSUMABLE (category Equipment). **Thumbnails missing (glyph) for 11 items**: the 10
+>   new mod items above + vanilla `Canteen_US_01`.
+> - **Every soldier now has a P8A1 in a pistol slot** (2 → 34 character refs) and the wristwatch
+>   moved from the inventory list into the character's wristwatch slot. The Officer is therefore
+>   armed (0.2.0: P8 magazines, no pistol) and the regenerated roster lists him as a static-soldier
+>   role in both camos (BWAR roles 32 → 34). Helmets come from 34 new per-role variant prefabs
+>   (`HeadGear/Gefechtshelm_SK/Variants/BWAR_Helmet_<character>.et`); vanilla wool / pilot gloves
+>   were added to the kits. No new ammunition types, so the baked default set is unchanged.
+> - **Loadout kit data**: the two Marksman kits failed the entry cross-check against the 0.2.0
+>   text because 0.2.0 listed `Watch_SandY184A.et` as an inventory item. With the 0.2.1 text
+>   `harvest.mjs recollect bundeswehr` reports 34 kits, 34 editable. The engine archive already
+>   was a 0.2.1 run, so the kit trees are unchanged; only the two entry-GUID lists and ten item
+>   names are new. `verify-build` has not covered the two Marksman kits yet, and the 11 new pool
+>   items without a thumbnail are also not measured for the kit editor (both need a Workbench run).
+> - Not used by the Builder: `E_SpawnPoint_BWAR.et` is now cataloged
+>   (`{7B8C2AAA1EB39B37}PrefabsEditable/SpawnPoints/E_SpawnPoint_BWAR.et`, BWAR_Systems.conf —
+>   catalog evidence only; the registry keeps the plain `SpawnPoint_BWAR.et`), two arsenal
+>   weapon racks (`E_BWAR_WeaponRackCabinetArsenal_DE` `{68E98CA31455DB88}`,
+>   `E_BWAR_WeaponRackStandArsenal_DE` `{51EF89B94C4D166B}`), NSA80 night-sight optic variants,
+>   a fire-rate selector for the MG5. `BWAR.conf` friendly list is now `US` + `CIV` (CIV is
+>   never a mission side; the US-vs-BWAR clearing also drops it for that mission). Removed
+>   prefabs nobody referenced: `HeadGear/Balaclava/BWAR_Balaclava_Olive.et`,
+>   `BWAR_Helmet_Comtac_XPI.et`, `AmmoBoxes/BWAR/BWAR_Weapon_Crate.et`.
+> - Scripts 37 → 51 `.c`; new modded classes `SCR_ArsenalManagerComponent` (registers the
+>   pouch storage for arsenal loadout saves), `SCR_WeaponInfo`, `SCR_2DOpticsComponent`,
+>   `SCR_2DOpticsDisplay`, `SCR_2DSightsComponent`, `SCR_2DPIPSightsComponent(Class)`. None is
+>   modded by the toolkit. New `Configs/Weapons/Ammo/AmmoList.conf` append (the 1.9 rule) for the
+>   4.6×30 round. The Dingo got its own engine / transmission / suspension configs and sound
+>   setup; its turret slot is still empty (unarmed), gproj deps are still the base game only.
+> - Not Workbench-run: no registry ref changed. **The Workshop is already at 0.3.0** (published
+>   2026-11-17, 3.85 GB vs 2.70 GB) — the game folder and the loadout engine archive are 0.2.1,
+>   so this audit stops at 0.2.1; 0.3.0 needs its own download + audit + kit re-harvest.
+
 ## Addons / bundle
 
 - **Bundeswehr Mod** `59673B087BFF710C` — 2.7 GB (data.pak + data001.pak), own `.gproj` deps =
@@ -114,7 +166,8 @@ groups (`UI/Textures/EditorPreviews/Groups/BLUFOR/Bundeswehr/`) — unused by th
 `Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_<role>.et` (Flecktarn) and
 `…/Tropen/BWAR_Character_<role>_3FT.et`. All concrete roles are ARMED in their own prefab
 (G36A3 ZO4x30; SL/Grenadier G36A3 AG40; MG MG5A2 ZO4x30i; Marksman G28 PMII; AT + PzF3;
-Rifleman also carries a P8A1; Officer = P8 mags only, no rifle). Chain: Character_Base.et
+Rifleman also carries a P8A1; Officer = P8 mags only, no rifle — since 0.2.1 EVERY role has a
+P8A1 in a pistol slot, the Officer included). Chain: Character_Base.et
 (Rifleman/SL/TL/…/Officer) or vanilla `Character_US_BaseLoadout.et` (PL, Randomized).
 
 | role | string-table name | Flecktarn | Tropentarn | registry |

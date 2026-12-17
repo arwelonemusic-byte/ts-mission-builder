@@ -8,7 +8,7 @@ Harvested 2026-12-17 by `node generator/tools/harvest-characters.mjs` (regenerat
 
 **Status legend**: OK = catalog GUID corroborated by the mod's own prefabs/layers · OK_CATALOG = catalog confs only (normal for leaf characters nothing else references) · VANILLA = base-game content · CONFLICT = catalog and prefab-side disagree (prefab-side GUID shown) · UNCATALOGED_PREFAB/LAYER/CATALOG = not in the faction's character catalog, GUID from a prefab / layer / other-conf ref (group unit slot, variant table, LoadoutManager entry, groups conf) · UNCATALOGED_VANILLA = vanilla prefab outside the catalogs · UNCATALOGED_NO_GUID = file ships but nothing references it (unrecoverable without a live Workbench .meta).
 
-**Weapons** = the chain's CharacterWeaponSlotComponent templates (slot 0 first) plus "(inv)" = weapon prefabs issued through InitialInventoryItems (holstered pistols, spare launchers); UNARMED = neither anywhere in the chain ("Unarmed" roles, MEI heli crew, the Bundeswehr Officer who carries P8 magazines but no P8).
+**Weapons** = the chain's CharacterWeaponSlotComponent templates (slot 0 first) plus "(inv)" = weapon prefabs issued through InitialInventoryItems (holstered pistols, spare launchers); UNARMED = neither anywhere in the chain ("Unarmed" roles, MEI heli crew; the Bundeswehr Officer was one until 0.2.1 gave every soldier a P8).
 
 **Caveats found while harvesting** (all reproduced in the tables' Notes column):
 - Arma II CDF: the catalog's SL GUID is really the Medic's and MG/SL are off by one → 3 CONFLICT rows, prefab-side GUIDs shown (the documented trust-rule case). CDF Sharpshooter and ChDKZ Rifleman2/3 are cataloged but the prefabs do NOT ship. NAPA's catalog lists vanilla USSR (copy-paste bug) → its whole roster is UNCATALOGED_PREFAB/LAYER, GUIDs from the Random variant tables + the mod's test world.
@@ -37,7 +37,7 @@ Harvested 2026-12-17 by `node generator/tools/harvest-characters.mjs` (regenerat
 | Ses_CDF | 79 | 16 | 63 | 79 | 50 | 2 | 3 | 21 | 2 |
 | Ses_ChDKZ | 102 | 14 | 88 | 102 | 79 | 5 | 0 | 21 | 2 |
 | Ses_NAPA | 83 | 0 | 83 | 83 | 61 | 0 | 0 | 21 | 2 |
-| BWAR | 34 | 34 | 0 | 34 | 0 | 2 | 0 | 2 | 4 |
+| BWAR | 34 | 34 | 0 | 34 | 0 | 0 | 0 | 2 | 4 |
 | KONNI | 269 | 191 | 78 | 269 | 0 | 23 | 0 | 0 | 0 |
 
 ## US — US Army (vanilla)
@@ -1647,45 +1647,45 @@ Sources: `Bundeswehr Mod/Configs/EntityCatalog/BWAR/BWAR_Characters_EntityCatalo
 
 | Name | RU | Prefab | GUID | Status | Weapons | Notes |
 |---|---|---|---|---|---|---|
-| Machine-Gunner Assistant |  | `BWAR_Character_AMG.et` | `{55C787F9CF964831}` | OK | BWAR_Rifle_G36A3_ZO4x30 |  |
-| AT Riflemen |  | `BWAR_Character_AT.et` | `{149BDF6162AB5470}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Launcher_PzF3 | carries VariantData |
-| Ammunition Bearer |  | `BWAR_Character_Ammo.et` | `{5430AA7481E96345}` | OK | BWAR_Rifle_G36A3_ZO4x30 |  |
-| Engineer |  | `BWAR_Character_Engineer.et` | `{8F41526498108AC4}` | OK | BWAR_Rifle_G36A3_ZO4x30 | carries VariantData |
-| Grenadier |  | `BWAR_Character_Grenadier.et` | `{DA758A4FD5998CF3}` | OK | BWAR_Rifle_G36A3_AG40_ZO4x30 |  |
-| Machine-Gunner |  | `BWAR_Character_MG.et` | `{D4A48867674F2C88}` | OK | BWAR_MG_MG5A2_ZO4x30i |  |
-| Marksman |  | `BWAR_Character_Marksman.et` | `{30D1786FC6E2F847}` | OK | BWAR_DMR_G28_PMII |  |
-| Medic |  | `BWAR_Character_Medic.et` | `{6B2DA1277F16C6B7}` | OK | BWAR_Rifle_G36A3_ZO4x30 |  |
-| Officer |  | `BWAR_Character_Officer.et` | `{F5E2E8A6DC6017B9}` | OK | — | UNARMED (no weapon in slots or inventory) |
-| Platoon Leader |  | `BWAR_Character_PL.et` | `{38A5FE263441D9AF}` | OK | BWAR_Rifle_G36A3_ZO4x30 |  |
-| Combat Signaler |  | `BWAR_Character_RTO.et` | `{03E3BE7DC3BDACB7}` | OK | BWAR_Rifle_G36A3_ZO4x30 |  |
+| Machine-Gunner Assistant |  | `BWAR_Character_AMG.et` | `{55C787F9CF964831}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 |  |
+| AT Riflemen |  | `BWAR_Character_AT.et` | `{149BDF6162AB5470}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Launcher_PzF3, BWAR_Handgun_P8A1 | carries VariantData |
+| Ammunition Bearer |  | `BWAR_Character_Ammo.et` | `{5430AA7481E96345}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 |  |
+| Engineer |  | `BWAR_Character_Engineer.et` | `{8F41526498108AC4}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 | carries VariantData |
+| Grenadier |  | `BWAR_Character_Grenadier.et` | `{DA758A4FD5998CF3}` | OK | BWAR_Handgun_P8A1, BWAR_Rifle_G36A3_AG40_ZO4x30 |  |
+| Machine-Gunner |  | `BWAR_Character_MG.et` | `{D4A48867674F2C88}` | OK | BWAR_Handgun_P8A1, BWAR_MG_MG5A2_ZO4x30i |  |
+| Marksman |  | `BWAR_Character_Marksman.et` | `{30D1786FC6E2F847}` | OK | BWAR_Handgun_P8A1, BWAR_DMR_G28_PMII |  |
+| Medic |  | `BWAR_Character_Medic.et` | `{6B2DA1277F16C6B7}` | OK | BWAR_Handgun_P8A1, BWAR_Rifle_G36A3_ZO4x30 |  |
+| Officer |  | `BWAR_Character_Officer.et` | `{F5E2E8A6DC6017B9}` | OK | BWAR_Handgun_P8A1 |  |
+| Platoon Leader |  | `BWAR_Character_PL.et` | `{38A5FE263441D9AF}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 |  |
+| Combat Signaler |  | `BWAR_Character_RTO.et` | `{03E3BE7DC3BDACB7}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 |  |
 | Rifleman |  | `BWAR_Character_Rifleman.et` | `{9A5161184FEEEDBF}` | OK | BWAR_Handgun_P8A1, BWAR_Rifle_G36A3_ZO4x30 |  |
-| Squad Leader |  | `BWAR_Character_SL.et` | `{9AF20C687BF04BF5}` | OK | BWAR_Rifle_G36A3_AG40_ZO4x30 |  |
-| Sapper |  | `BWAR_Character_Sapper.et` | `{9585DBF6F55C2FAF}` | OK | BWAR_Rifle_G36A3_ZO4x30 | carries VariantData |
-| Scout |  | `BWAR_Character_Scout.et` | `{9193CE7A1A06009F}` | OK | BWAR_Rifle_G36A3_ZO4x30 |  |
-| Sergeant |  | `BWAR_Character_Sergeant.et` | `{F637ADD675BFB1BF}` | OK | BWAR_Rifle_G36A3_ZO4x30 |  |
-| Team Leader |  | `BWAR_Character_TL.et` | `{A67CBDEE4F2052FC}` | OK | BWAR_Rifle_G36A3_ZO4x30 |  |
+| Squad Leader |  | `BWAR_Character_SL.et` | `{9AF20C687BF04BF5}` | OK | BWAR_Handgun_P8A1, BWAR_Rifle_G36A3_AG40_ZO4x30 |  |
+| Sapper |  | `BWAR_Character_Sapper.et` | `{9585DBF6F55C2FAF}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 | carries VariantData |
+| Scout |  | `BWAR_Character_Scout.et` | `{9193CE7A1A06009F}` | OK | BWAR_Handgun_P8A1, BWAR_Rifle_G36A3_ZO4x30 |  |
+| Sergeant |  | `BWAR_Character_Sergeant.et` | `{F637ADD675BFB1BF}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 |  |
+| Team Leader |  | `BWAR_Character_TL.et` | `{A67CBDEE4F2052FC}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 |  |
 
 ### Tropen (17)
 
 | Name | RU | Prefab | GUID | Status | Weapons | Notes |
 |---|---|---|---|---|---|---|
-| Machine-Gunner Assistant |  | `BWAR_Character_AMG_3FT.et` | `{620D6CF4D17E95C3}` | OK | BWAR_Rifle_G36A3_ZO4x30 |  |
-| AT Riflemen |  | `BWAR_Character_AT_3FT.et` | `{8A0C25A7AD676BC6}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Launcher_PzF3 | carries VariantData |
-| Ammunition Bearer |  | `BWAR_Character_Ammo_3FT.et` | `{F59D4DEBBB719C0E}` | OK | BWAR_Rifle_G36A3_ZO4x30 |  |
-| Engineer |  | `BWAR_Character_Engineer_3FT.et` | `{23581816093823A2}` | OK | BWAR_Rifle_G36A3_ZO4x30 | carries VariantData |
-| Grenadier |  | `BWAR_Character_Grenadier_3FT.et` | `{80766458E84F87D3}` | OK | BWAR_Rifle_G36A3_AG40_ZO4x30 |  |
-| Machine-Gunner |  | `BWAR_Character_MG_3FT.et` | `{28A3366D0E910E4F}` | OK | BWAR_MG_MG5A2_ZO4x30i |  |
-| Marksman |  | `BWAR_Character_Marksman_3FT.et` | `{4967711ACA970B61}` | OK | BWAR_DMR_G28_PMII |  |
-| Medic |  | `BWAR_Character_Medic_3FT.et` | `{BB74B7B3D08ED5DA}` | OK | BWAR_Rifle_G36A3_ZO4x30 |  |
-| Officer |  | `BWAR_Character_Officer_3FT.et` | `{625F272A77B8E841}` | OK_CATALOG | — | UNARMED (no weapon in slots or inventory) |
-| Platoon Leader |  | `BWAR_Character_PL_3FT.et` | `{4DDC4AEAA9A37C9C}` | OK | BWAR_Rifle_G36A3_ZO4x30 |  |
-| Combat Signaler |  | `BWAR_Character_RTO_3FT.et` | `{1EC2F00E8F661603}` | OK | BWAR_Rifle_G36A3_ZO4x30 |  |
+| Machine-Gunner Assistant |  | `BWAR_Character_AMG_3FT.et` | `{620D6CF4D17E95C3}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 |  |
+| AT Riflemen |  | `BWAR_Character_AT_3FT.et` | `{8A0C25A7AD676BC6}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Launcher_PzF3, BWAR_Handgun_P8A1 | carries VariantData |
+| Ammunition Bearer |  | `BWAR_Character_Ammo_3FT.et` | `{F59D4DEBBB719C0E}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 |  |
+| Engineer |  | `BWAR_Character_Engineer_3FT.et` | `{23581816093823A2}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 | carries VariantData |
+| Grenadier |  | `BWAR_Character_Grenadier_3FT.et` | `{80766458E84F87D3}` | OK | BWAR_Handgun_P8A1, BWAR_Rifle_G36A3_AG40_ZO4x30 |  |
+| Machine-Gunner |  | `BWAR_Character_MG_3FT.et` | `{28A3366D0E910E4F}` | OK | BWAR_Handgun_P8A1, BWAR_MG_MG5A2_ZO4x30i |  |
+| Marksman |  | `BWAR_Character_Marksman_3FT.et` | `{4967711ACA970B61}` | OK | BWAR_Handgun_P8A1, BWAR_DMR_G28_PMII |  |
+| Medic |  | `BWAR_Character_Medic_3FT.et` | `{BB74B7B3D08ED5DA}` | OK | BWAR_Handgun_P8A1, BWAR_Rifle_G36A3_ZO4x30 |  |
+| Officer |  | `BWAR_Character_Officer_3FT.et` | `{625F272A77B8E841}` | OK_CATALOG | BWAR_Handgun_P8A1 |  |
+| Platoon Leader |  | `BWAR_Character_PL_3FT.et` | `{4DDC4AEAA9A37C9C}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 |  |
+| Combat Signaler |  | `BWAR_Character_RTO_3FT.et` | `{1EC2F00E8F661603}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 |  |
 | Rifleman |  | `BWAR_Character_Rifleman_3FT.et` | `{2B099D45A90FAF36}` | OK | BWAR_Handgun_P8A1, BWAR_Rifle_G36A3_ZO4x30 |  |
-| Squad Leader |  | `BWAR_Character_SL_3FT.et` | `{43C20EA294547346}` | OK | BWAR_Rifle_G36A3_AG40_ZO4x30 |  |
-| Sapper |  | `BWAR_Character_Sapper_3FT.et` | `{366D894E0998250E}` | OK | BWAR_Rifle_G36A3_ZO4x30 | carries VariantData |
-| Scout |  | `BWAR_Character_Scout_3FT.et` | `{1A6F5D23E4CE2FD6}` | OK | BWAR_Rifle_G36A3_ZO4x30 |  |
-| Sergeant |  | `BWAR_Character_Sergeant_3FT.et` | `{115C13A51F3D0ADB}` | OK | BWAR_Rifle_G36A3_ZO4x30 |  |
-| Team Leader |  | `BWAR_Character_TL_3FT.et` | `{5A0B45F504E89644}` | OK | BWAR_Rifle_G36A3_ZO4x30 |  |
+| Squad Leader |  | `BWAR_Character_SL_3FT.et` | `{43C20EA294547346}` | OK | BWAR_Handgun_P8A1, BWAR_Rifle_G36A3_AG40_ZO4x30 |  |
+| Sapper |  | `BWAR_Character_Sapper_3FT.et` | `{366D894E0998250E}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 | carries VariantData |
+| Scout |  | `BWAR_Character_Scout_3FT.et` | `{1A6F5D23E4CE2FD6}` | OK | BWAR_Handgun_P8A1, BWAR_Rifle_G36A3_ZO4x30 |  |
+| Sergeant |  | `BWAR_Character_Sergeant_3FT.et` | `{115C13A51F3D0ADB}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 |  |
+| Team Leader |  | `BWAR_Character_TL_3FT.et` | `{5A0B45F504E89644}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 |  |
 
 Skipped random/randomized wrappers (2): BWAR_Character_Randomized, BWAR_Character_Randomized_3FT
 

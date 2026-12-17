@@ -29135,7 +29135,8 @@
     "rawName": "#BWAR_Character_AMG",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_Rifle_G36A3_ZO4x30",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/BWAR_AMG.edds",
@@ -29157,7 +29158,8 @@
     "faction": "BWAR",
     "weapons": [
      "BWAR_Rifle_G36A3_ZO4x30",
-     "BWAR_Launcher_PzF3"
+     "BWAR_Launcher_PzF3",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/BWAR_AT.edds",
@@ -29180,7 +29182,8 @@
     "rawName": "#BWAR_Character_Ammo",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_Rifle_G36A3_ZO4x30",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/BWAR_Ammo.edds",
@@ -29201,7 +29204,8 @@
     "rawName": "#BWAR_Character_Engineer",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_Rifle_G36A3_ZO4x30",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/BWAR_Engineer.edds",
@@ -29224,6 +29228,7 @@
     "rawName": "#BWAR_Character_Grenadier",
     "faction": "BWAR",
     "weapons": [
+     "BWAR_Handgun_P8A1",
      "BWAR_Rifle_G36A3_AG40_ZO4x30"
     ],
     "invWeapons": [],
@@ -29245,6 +29250,7 @@
     "rawName": "#BWAR_Character_MG",
     "faction": "BWAR",
     "weapons": [
+     "BWAR_Handgun_P8A1",
      "BWAR_MG_MG5A2_ZO4x30i"
     ],
     "invWeapons": [],
@@ -29266,6 +29272,7 @@
     "rawName": "#BWAR_Character_Marksman",
     "faction": "BWAR",
     "weapons": [
+     "BWAR_Handgun_P8A1",
      "BWAR_DMR_G28_PMII"
     ],
     "invWeapons": [],
@@ -29287,6 +29294,7 @@
     "rawName": "#BWAR_Character_Medic",
     "faction": "BWAR",
     "weapons": [
+     "BWAR_Handgun_P8A1",
      "BWAR_Rifle_G36A3_ZO4x30"
     ],
     "invWeapons": [],
@@ -29307,15 +29315,15 @@
     "nameRu": null,
     "rawName": "#BWAR_Character_Officer",
     "faction": "BWAR",
-    "weapons": [],
+    "weapons": [
+     "BWAR_Handgun_P8A1"
+    ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/BWAR_Officer.edds",
     "cataloged": true,
     "enabled": true,
     "ships": true,
-    "notes": [
-     "UNARMED (no weapon in slots or inventory)"
-    ],
+    "notes": [],
     "ref": "{F5E2E8A6DC6017B9}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_Officer.et"
    },
    {
@@ -29329,7 +29337,8 @@
     "rawName": "#BWAR_Character_PL",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_Rifle_G36A3_ZO4x30",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/BWAR_PL.edds",
@@ -29350,7 +29359,8 @@
     "rawName": "#BWAR_Character_RTO",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_Rifle_G36A3_ZO4x30",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/BWAR_RTO.edds",
@@ -29393,6 +29403,7 @@
     "rawName": "#BWAR_Role_SquadLeader",
     "faction": "BWAR",
     "weapons": [
+     "BWAR_Handgun_P8A1",
      "BWAR_Rifle_G36A3_AG40_ZO4x30"
     ],
     "invWeapons": [],
@@ -29414,7 +29425,8 @@
     "rawName": "#BWAR_Character_Sapper",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_Rifle_G36A3_ZO4x30",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/BWAR_Sapper.edds",
@@ -29437,6 +29449,7 @@
     "rawName": "#BWAR_Character_Scout",
     "faction": "BWAR",
     "weapons": [
+     "BWAR_Handgun_P8A1",
      "BWAR_Rifle_G36A3_ZO4x30"
     ],
     "invWeapons": [],
@@ -29458,7 +29471,8 @@
     "rawName": "#BWAR_Character_Sergeant",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_Rifle_G36A3_ZO4x30",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/BWAR_Sergeant.edds",
@@ -29479,7 +29493,8 @@
     "rawName": "#BWAR_Character_TL",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_Rifle_G36A3_ZO4x30",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/BWAR_TL.edds",
@@ -29500,7 +29515,8 @@
     "rawName": "#BWAR_Character_AMG",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_Rifle_G36A3_ZO4x30",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/Tropentarn/BWAR_AMG_Trop.edds",
@@ -29522,7 +29538,8 @@
     "faction": "BWAR",
     "weapons": [
      "BWAR_Rifle_G36A3_ZO4x30",
-     "BWAR_Launcher_PzF3"
+     "BWAR_Launcher_PzF3",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/Tropentarn/BWAR_AT_Trop.edds",
@@ -29545,7 +29562,8 @@
     "rawName": "#BWAR_Character_Ammo",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_Rifle_G36A3_ZO4x30",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/Tropentarn/BWAR_Ammo_Trop.edds",
@@ -29566,7 +29584,8 @@
     "rawName": "#BWAR_Character_Engineer",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_Rifle_G36A3_ZO4x30",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/Tropentarn/BWAR_Engineer_Trop.edds",
@@ -29589,6 +29608,7 @@
     "rawName": "#BWAR_Character_Grenadier",
     "faction": "BWAR",
     "weapons": [
+     "BWAR_Handgun_P8A1",
      "BWAR_Rifle_G36A3_AG40_ZO4x30"
     ],
     "invWeapons": [],
@@ -29610,6 +29630,7 @@
     "rawName": "#BWAR_Character_MG",
     "faction": "BWAR",
     "weapons": [
+     "BWAR_Handgun_P8A1",
      "BWAR_MG_MG5A2_ZO4x30i"
     ],
     "invWeapons": [],
@@ -29631,6 +29652,7 @@
     "rawName": "#BWAR_Character_Marksman",
     "faction": "BWAR",
     "weapons": [
+     "BWAR_Handgun_P8A1",
      "BWAR_DMR_G28_PMII"
     ],
     "invWeapons": [],
@@ -29652,6 +29674,7 @@
     "rawName": "#BWAR_Character_Medic",
     "faction": "BWAR",
     "weapons": [
+     "BWAR_Handgun_P8A1",
      "BWAR_Rifle_G36A3_ZO4x30"
     ],
     "invWeapons": [],
@@ -29672,15 +29695,15 @@
     "nameRu": null,
     "rawName": "#BWAR_Character_Officer",
     "faction": "BWAR",
-    "weapons": [],
+    "weapons": [
+     "BWAR_Handgun_P8A1"
+    ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/Tropentarn/BWAR_Officer_Trop.edds",
     "cataloged": true,
     "enabled": true,
     "ships": true,
-    "notes": [
-     "UNARMED (no weapon in slots or inventory)"
-    ],
+    "notes": [],
     "ref": "{625F272A77B8E841}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_Officer_3FT.et"
    },
    {
@@ -29694,7 +29717,8 @@
     "rawName": "#BWAR_Character_PL",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_Rifle_G36A3_ZO4x30",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/Tropentarn/BWAR_PL_Trop.edds",
@@ -29715,7 +29739,8 @@
     "rawName": "#BWAR_Character_RTO",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_Rifle_G36A3_ZO4x30",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/Tropentarn/BWAR_RTO_Trop.edds",
@@ -29758,6 +29783,7 @@
     "rawName": "#BWAR_Role_SquadLeader",
     "faction": "BWAR",
     "weapons": [
+     "BWAR_Handgun_P8A1",
      "BWAR_Rifle_G36A3_AG40_ZO4x30"
     ],
     "invWeapons": [],
@@ -29779,7 +29805,8 @@
     "rawName": "#BWAR_Character_Sapper",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_Rifle_G36A3_ZO4x30",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/Tropentarn/BWAR_Sapper_Trop.edds",
@@ -29802,6 +29829,7 @@
     "rawName": "#BWAR_Character_Scout",
     "faction": null,
     "weapons": [
+     "BWAR_Handgun_P8A1",
      "BWAR_Rifle_G36A3_ZO4x30"
     ],
     "invWeapons": [],
@@ -29823,7 +29851,8 @@
     "rawName": "#BWAR_Character_Sergeant",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_Rifle_G36A3_ZO4x30",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/Tropentarn/BWAR_Sergeant_Trop.edds",
@@ -29844,7 +29873,8 @@
     "rawName": "#BWAR_Character_TL",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_Rifle_G36A3_ZO4x30",
+     "BWAR_Handgun_P8A1"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/Tropentarn/BWAR_TL_Trop.edds",

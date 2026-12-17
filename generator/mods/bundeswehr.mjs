@@ -1,4 +1,5 @@
 // Bundeswehr Mod — mod content registry (harvested 2026-09-15, mod v0.2.0).
+// Audited against v0.2.1 on 2026-12-17: every ref below still resolves, nothing changed here.
 //
 // Every GUID here is ground-truthed from inline `{GUID}path` references in the
 // unpacked dump (D:\VSCode_dev\arma-reforger\reference\Bundeswehr Mod):
@@ -9,7 +10,8 @@
 //                      (+ the mod's LoadoutManager_BWAR.et for the playable roster)
 //   - vehicles:        Configs/EntityCatalog/BWAR/BWAR_Vehicles_EntityCatalog.conf
 //   - spawn point:     Worlds/Showcase_BWAR_Layers/default_*.layer (SpawnPoint_BWAR.et;
-//                      the E_ editable variant has no harvestable GUID)
+//                      the E_ editable variant had no harvestable GUID until 0.2.1
+//                      cataloged it; the plain one is kept)
 //   - arsenal items:   Configs/EntityCatalog/BWAR/BWAR_InventoryItems_EntityCatalog.conf
 //                      (+ the character prefabs for what they actually carry)
 // Full raw harvest + exclusions: input/bundeswehr-harvest.md.
@@ -175,7 +177,7 @@ export const BUNDESWEHR = {
       callsignGuid: "{5DA0F2A6677ADA9E}",
       squadBase: ["{55CCB792D10AD8F4}", "{55CCB792D13759D8}", "{55CCB792D1218E95}", "{55CCB792D0C8B3CE}"],
       squadFifth: null,
-      // BWAR.conf declares m_aFriendlyFactionsIds { "US" } — symmetric, so a
+      // BWAR.conf declares m_aFriendlyFactionsIds { "US" } (+ "CIV" since 0.2.1) — symmetric, so a
       // US-vs-BWAR mission clears it via the member override (UK pattern)
       friendlyWith: ["US"],
       spawnPoint: "{3D5097F57981B0BB}Prefabs/MP/Spawning/SpawnPoint_BWAR.et",
