@@ -296,6 +296,8 @@ export type Mission = {
   kitEdits: Record<string, KitEdit>;
   /** Player squads (1–8, seat-rostered) → playable faction's m_aSquadNames + m_aPredefinedGroups */
   groups: MissionGroup[];
+  /** Pre-game lobby → TS_PreGameComponent on GameModeSF (+ a lobby version of every kit) */
+  preGame: PreGameLobby;
   /** Artillery support → TS_FireSupportManagerComponent on GameModeSF */
   arty: ArtySupport;
   /** Enemy AI artillery → TS_AiArtilleryComponent on GameModeSF (+ optional
@@ -358,6 +360,13 @@ export const arsenalPoolByRef = new Map(
 );
 // Mod pools' categories normalize onto the vanilla set at harvest.
 const ARSENAL_CATEGORY_ORDER = [...new Set(ARSENAL_POOL.map((i) => i.category))];
+
+/** Pre-game lobby: players wait in the deploy screens (seats, voice, kit-out) until an admin starts the
+ * mission; autoStartMin > 0 also starts it by itself after that many minutes. */
+export type PreGameLobby = { enabled: boolean; autoStartMin: number };
+export const PRE_GAME_AUTO_START_MAX = 120;
+/** On by default: every Builder mission is seat-rostered, which is what the lobby is built around. */
+export const defaultPreGame = (): PreGameLobby => ({ enabled: true, autoStartMin: 0 });
 
 /** migrate(): keep only well-formed kit edits (shape check — whether the items
  * still FIT is checked against the harvested kit data at export). */
@@ -910,6 +919,7 @@ export function newMission(): Mission {
     coreArsenalApplied: CORE_ARSENAL_ITEMS.map((i) => i.ref),
     kitEdits: {},
     groups: [],
+    preGame: defaultPreGame(),
     arty: defaultArty(),
     aiArty: defaultAiArty(),
     thumbnail: null,
@@ -1226,6 +1236,13 @@ function migrate(m: LegacyMission): { mission: Mission; convertedSimpleSquads: b
   // Start time + date (2026-10-26): old saves get the default (noon,
   // 20 Aug 1989); hand-edited values are clamped like the generator does.
   m.time = clampMissionTime(m.time);
+  // Pre-game lobby (2026-12-17): saves from before the setting get the default; hand-edited values are clamped
+  {
+    const p = (m.preGame && typeof m.preGame === "object" ? m.preGame : {}) as Partial<PreGameLobby>;
+    const d = defaultPreGame();
+    const min = Math.round(Number(p.autoStartMin));
+    m.preGame = { enabled: typeof p.enabled === "boolean" ? p.enabled : d.enabled, autoStartMin: Number.isFinite(min) ? Math.min(PRE_GAME_AUTO_START_MAX, Math.max(0, min)) : d.autoStartMin };
+  }
   if (!m.arty) m.arty = defaultArty();
   // Early builds shipped invented defaults (60/40/40); if the user never
   // touched artillery, silently swap in the prefab-matching counts.
