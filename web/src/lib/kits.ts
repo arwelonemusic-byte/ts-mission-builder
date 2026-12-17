@@ -13,14 +13,20 @@ import {
   checkContainer,
   checkKit,
   effectiveContents,
+  equipmentKey,
   gearKey,
   isNoopKitEdit,
   kitContainers,
   kitEmission,
+  kitEquipment,
   kitGear,
   kitWeapons,
+  pruneKitEdit,
   resolveKit,
   weaponKey,
+  withArsenalItems,
+  withArsenals,
+  type KitArsenalFile,
   type KitGearOption,
   type KitDataFile,
   type KitEdit,
@@ -39,11 +45,17 @@ type KitIndex = {
   version: 1;
   factions: Record<string, { file: string; set: string; kits: number; aliasOf?: string }>;
   sets: Record<string, { harvested: string; note?: string }>;
+  /** mods with an item pool of their own: what a kit of another set can take when the mod is ticked */
+  arsenals?: Record<string, { file: string }>;
 };
+/** What the loadout editor works on: the faction's kits plus every item the mission's mods offer. */
+export type KitData = { file: KitFile; pool: KitItem[] };
 
 let indexPromise: Promise<KitIndex | null> | null = null;
 const filePromises = new Map<string, Promise<KitFile | null>>();
 const poolPromises = new Map<string, Promise<KitItem[]>>();
+const arsenalPromises = new Map<string, Promise<KitArsenalFile | null>>();
+const kitData = new Map<string, KitData>();
 const fetchJson = <T,>(url: string): Promise<T | null> =>
   fetch(url)
     .then((r) => (r.ok ? (r.json() as Promise<T>) : null))
@@ -59,19 +71,41 @@ export async function loadKitFile(faction: string): Promise<KitFile | null> {
   return filePromises.get(entry.file)!;
 }
 
-/** Every item the editor may add to this faction's kits: the vanilla + core
- * pool and the faction mod's own pool, measured by the engine with that mod
- * loaded (a mod can change a vanilla item's type, so tables are per set). */
-export function loadPoolItems(set: string): Promise<KitItem[]> {
-  if (!poolPromises.has(set)) {
-    poolPromises.set(
-      set,
-      fetchJson<{ items: KitItem[] }>(`/data/kits/items-${set}.json`)// never offered: nc = the engine did not put the item into a large pack at all; g = gear with its
-      // own storage (pouches, vests, packs, clothing), which the engine does not place reliably as loose cargo
-      .then((f) => (f?.items ?? []).filter((i) => i.v >= 0 && !i.nc && !i.g)),
-    );
-  }
+/** Every pool item the kit's own harvest run measured: the vanilla + core
+ * pool and the faction mod's own pool, with that mod loaded (a mod can change
+ * a vanilla item's type, so tables are per set). */
+function loadSetItems(set: string): Promise<KitItem[]> {
+  if (!poolPromises.has(set)) poolPromises.set(set, fetchJson<{ items: KitItem[] }>(`/data/kits/items-${set}.json`).then((f) => f?.items ?? []));
   return poolPromises.get(set)!;
+}
+
+/** Kit data for the mission's players with the items of every ENABLED mod:
+ * the faction's own set, plus the arsenal of each mod ticked on the Mission
+ * tab that has an item pool of its own (arsenal-<mod>.json, fetched only
+ * then). A ticked mod is treated as loaded, so what it changes in the base
+ * game (RHS re-types vanilla magazines) applies too. The result is cached per
+ * faction + mod list: the kit model memoises its option tables per file
+ * object. null = the faction has no harvested data. */
+export async function loadKitData(faction: string, mods: string[]): Promise<KitData | null> {
+  indexPromise ??= fetchJson<KitIndex>("/data/kits/index.json");
+  const index = await indexPromise;
+  const entry = index?.factions[faction];
+  const base = await loadKitFile(faction);
+  if (!entry || !base) return null;
+  const ids = Object.keys(index?.arsenals ?? {}).filter((id) => id !== entry.set && mods.includes(id));
+  for (const id of ids) if (!arsenalPromises.has(id)) arsenalPromises.set(id, fetchJson<KitArsenalFile>(`/data/kits/${index!.arsenals![id].file}`));
+  const arsenals = (await Promise.all(ids.map((id) => arsenalPromises.get(id)!))).filter((a): a is KitArsenalFile => !!a);
+  const key = `${entry.file}|${arsenals.map((a) => a.set).join(",")}`;
+  if (!kitData.has(key)) {
+    const records = withArsenalItems(await loadSetItems(entry.set), arsenals);
+    kitData.set(key, {
+      file: withArsenals(base, arsenals),
+      // never offered: nc = the engine did not put the item into a large pack at all; g = gear with its
+      // own storage (pouches, vests, packs, clothing), which the engine does not place reliably as loose cargo
+      pool: records.filter((i) => i.v >= 0 && !i.nc && !i.g),
+    });
+  }
+  return kitData.get(key)!;
 }
 
 /** ref → item record over the kit file's own items and the addable pool. */
@@ -93,14 +127,17 @@ export async function editedKitPlans(m: Mission): Promise<(KitPlan & { base: str
   const used = new Set(m.groups.flatMap((g) => (g.slots ?? []).map((s) => s.loadout)).filter(Boolean));
   const edited = [...used].filter((ref) => m.kitEdits[ref] && Object.keys(m.kitEdits[ref]).length);
   if (!edited.length) return [];
-  const file = await loadKitFile(m.playableFaction);
-  if (!file) return [];
-  const lookup = kitLookup(file, await loadPoolItems(file.set));
+  const data = await loadKitData(m.playableFaction, m.mods);
+  if (!data) return [];
+  const { file } = data;
+  const lookup = kitLookup(file, data.pool);
   const out: (KitPlan & { base: string })[] = [];
   for (const ref of edited) {
     if (!kitEditable(file, ref)) continue;
-    if (isNoopKitEdit(file, ref, m.kitEdits[ref])) continue;
-    const plan = kitEmission(file, ref, m.kitEdits[ref], lookup);
+    // items of a mod that has been switched off since are left out, as in the Loadouts tab
+    const edit = pruneKitEdit(file, ref, m.kitEdits[ref], lookup);
+    if (isNoopKitEdit(file, ref, edit)) continue;
+    const plan = kitEmission(file, ref, edit, lookup);
     if (plan) out.push({ base: ref, ...plan });
   }
   return out;
@@ -116,7 +153,8 @@ export type KitWeapon = { slot: string; item: KitLine; attachments: KitLine[] };
 export type KitView = {
   gear: { slot: string; item: KitLine }[];
   weapons: KitWeapon[];
-  equipment: KitLine[];
+  /** the character's own equipment slots (binoculars, watch) */
+  equipment: { slot: string; item: KitLine }[];
   totalWeight: number;
 };
 
@@ -190,7 +228,7 @@ export function buildKitView(file: KitFile, kitRef: string, lang: Lang, edit?: K
         view.weapons.push({ slot: slot.k ?? "", item: line(slot), attachments: group(attachments) });
       }
     } else if (isClass(file, st, FIXED_SLOTS)) {
-      view.equipment.push(...group(filled(st)));
+      for (const slot of filled(st)) view.equipment.push({ slot: slot.k ?? "", item: line(slot) });
     }
   }
   return view;
@@ -219,6 +257,15 @@ export function withWeaponSwap(file: KitFile, kitRef: string, edit: KitEdit | un
   const base = kitWeapons(file, kitRef, undefined)?.find((w) => w.slot === slot)?.base ?? "";
   if (option.ref === base) delete next[weaponKey(slot)];
   else next[weaponKey(slot)] = { g: option.ref, ...(option.from ? { from: option.from } : {}) };
+  return Object.keys(next).length ? next : undefined;
+}
+
+/** Change what one of the character's own equipment slots holds (option.ref "" = nothing). */
+export function withEquipmentSwap(file: KitFile, kitRef: string, edit: KitEdit | undefined, slot: string, option: KitGearOption): KitEdit | undefined {
+  const next: KitEdit = { ...(edit ?? {}) };
+  const base = kitEquipment(file, kitRef, undefined)?.find((x) => x.slot === slot)?.base ?? "";
+  if (option.ref === base) delete next[equipmentKey(slot)];
+  else next[equipmentKey(slot)] = { g: option.ref, ...(option.from ? { from: option.from } : {}) };
   return Object.keys(next).length ? next : undefined;
 }
 

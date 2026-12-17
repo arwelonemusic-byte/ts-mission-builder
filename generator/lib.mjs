@@ -14,8 +14,8 @@ export { layoutSpawnBundle, rotateLocal, itemWorldCorners, vehicleWorldOutline, 
 export { ZONE_NAME_MAX, zoneNameError, defaultZoneEntityName } from "./entityNames.mjs";
 export { MISSION_YEAR_MIN, MISSION_YEAR_MAX, DEFAULT_MISSION_TIME, daysInMonth, clampMissionTime } from "./missionTime.mjs";
 export { SLOT_TEAMS, SLOT_ROLES, MAX_SLOTS, ROLE_LOADOUTS, SLOT_PRESETS, resolveRoleLoadout } from "./slotPresets.mjs";
-export { kitContainers, baselineContents, effectiveContents, isNoopEdit, isNoopKitEdit, slotAccepts, checkContainer, canAdd, hangingWeight, checkKit, kitEmission, expectedContents, resolveKit, kitGear, kitGearOptions, gearKey, kitWeapons, kitWeaponOptions, weaponKey, WEAPON_SLOTS } from "./kitModel.mjs";
-import { WEAPON_SLOTS as KIT_WEAPON_SLOTS } from "./kitModel.mjs";
+export { kitContainers, baselineContents, effectiveContents, isNoopEdit, isNoopKitEdit, slotAccepts, checkContainer, canAdd, hangingWeight, checkKit, kitEmission, expectedContents, resolveKit, withArsenals, withArsenalItems, pruneKitEdit, kitGear, kitGearOptions, gearKey, kitWeapons, kitWeaponOptions, weaponKey, WEAPON_SLOTS, kitEquipment, kitEquipmentOptions, equipmentKey, EQUIPMENT_SLOTS } from "./kitModel.mjs";
+import { WEAPON_SLOTS as KIT_WEAPON_SLOTS, EQUIPMENT_SLOTS as KIT_EQUIPMENT_SLOTS, EQUIPMENT_STORAGE as KIT_EQUIPMENT_STORAGE } from "./kitModel.mjs";
 
 let guidCounter = 0;
 export function mintGuid() {
@@ -278,10 +278,23 @@ export function editedKitPrefabs(kits, seed) {
         return `  ${slot.cls} "{${slot.guid}}" {\n   WeaponTemplate "${w.prefab ?? ""}"\n  }\n`;
       })
       .join("");
+    // the character's own equipment slots (binoculars, watch): the slot's Prefab inside the equipment
+    // storage nested in the character's inventory storage, the way the faction base loadouts set them
+    const equipmentSlots = (kit.equipment ?? [])
+      .map((e) => {
+        if (!KIT_EQUIPMENT_SLOTS[e?.slot]) throw new Error(`Kit ${baseName}: unknown equipment slot "${e?.slot}"`);
+        // Enabled 1: a kit can ship the slot switched off (the RHS helicopter crews' BinocularSlot), and a
+        // prefab set on a disabled slot never appears
+        return `      ${KIT_EQUIPMENT_STORAGE.slotCls} ${e.slot} {\n${e.prefab ? "       Enabled 1\n" : ""}       Prefab "${e.prefab ?? ""}"\n      }\n`;
+      })
+      .join("");
+    const equipment = equipmentSlots
+      ? `  ${KIT_EQUIPMENT_STORAGE.parentCls} "{${KIT_EQUIPMENT_STORAGE.parentGuid}}" {\n   components {\n    ${KIT_EQUIPMENT_STORAGE.cls} "{${KIT_EQUIPMENT_STORAGE.guid}}" {\n     InitialStorageSlots {\n${equipmentSlots}     }\n    }\n   }\n  }\n`
+      : "";
     const content = `SCR_ChimeraCharacter : "${kit.base}" {
  ID "${id("entity")}"
  components {
-${weapons}${gear}  SCR_InventoryStorageManagerComponent "${K.CMP_CHAR_INVENTORY}" {
+${weapons}${equipment}${gear}  SCR_InventoryStorageManagerComponent "${K.CMP_CHAR_INVENTORY}" {
    InitialInventoryItems {
 ${blanks}${entries}   }
   }
@@ -289,7 +302,7 @@ ${blanks}${entries}   }
 }
 `;
     const guid = id("prefab");
-    out.push({ base: kit.base, ref: `{${guid}}${path}`, path, guid, content, items: [...(kit.entries ?? []).flatMap((e) => e.items ?? []), ...(kit.gear ?? []).map((g) => g.prefab).filter(Boolean), ...(kit.weapons ?? []).map((w) => w.prefab).filter(Boolean)] });
+    out.push({ base: kit.base, ref: `{${guid}}${path}`, path, guid, content, items: [...(kit.entries ?? []).flatMap((e) => e.items ?? []), ...(kit.gear ?? []).map((g) => g.prefab).filter(Boolean), ...(kit.weapons ?? []).map((w) => w.prefab).filter(Boolean), ...(kit.equipment ?? []).map((e) => e.prefab).filter(Boolean)] });
   }
   return out;
 }

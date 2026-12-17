@@ -49,12 +49,12 @@ const MEASURE_BASE = "{26A9756790131354}Prefabs/Characters/Factions/BLUFOR/US_Ar
 const MEASURE_PACK = "{06B68C58B72EAAC6}Prefabs/Items/Equipment/Backpacks/Backpack_ALICE_Medium.et";
 const MEASURE_TARGET = "Back/Backpack_ALICE_Medium.et";
 const MEASURE_BLANK = ["5D7CAAFB9235E902", "5D7CAAFB9235E903", "7A13C0A0F1A85003", "7A13C0A0F1A85004", "54A49B42D138207E", "5538C040738A83D1", "5538C040737C0BE0"];
-const DUMPS = { vanilla: [], rhs: RHS_DUMPS, uk: ["British Forces"], bundeswehr: ["Bundeswehr Mod"], arma2: [...RHS_DUMPS, "Arma II Factions"], sfs: [...RHS_DUMPS, "SFS US Loadout"], sfsrf: [...RHS_DUMPS, "SFS RF Loadout"], sfsfia: [...RHS_DUMPS, "SFS FIA Loadout"] };
+const DUMPS = { vanilla: [], rhs: RHS_DUMPS, uk: ["British Forces"], bundeswehr: ["Bundeswehr Mod"], arma2: [...RHS_DUMPS, "Arma II Factions"], sfs: [...RHS_DUMPS, "SFS US Loadout"], sfsrf: [...RHS_DUMPS, "SFS RF Loadout"], sfsfia: [...RHS_DUMPS, "SFS FIA Loadout"], tfturrets: ["Tactical Flava - Core", "Tactical Flava - Turrets"] };
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
-const positional = args.filter((a, i) => !a.startsWith("--") && !["--note", "--fuzz", "--show", "--gear", "--weapons"].includes(args[i - 1]));
+const positional = args.filter((a, i) => !a.startsWith("--") && !["--note", "--fuzz", "--show", "--gear", "--weapons", "--with"].includes(args[i - 1]));
 const [CMD, SET, LOG] = positional;
 const guidOf = (ref) => (String(ref).match(/^\{([0-9A-Fa-f]{16})\}/) ?? [])[1]?.toUpperCase() ?? null;
 const fileOf = (ref) => String(ref).split("/").pop();
@@ -72,10 +72,12 @@ function harvestSets() {
     if (!sets.has(id)) sets.set(id, { id, factions: [], modDeps: F.mod ? cat.MODS[F.mod].dependencies : [] });
     sets.get(id).factions.push(key);
   }
+  // an equipment mod has an item pool and no faction: its set measures the pool only (no kits)
+  for (const [id, em] of Object.entries(cat.EQUIPMENT_MODS ?? {})) if (cat.MOD_ARSENAL_POOLS[id] && !sets.has(id)) sets.set(id, { id, factions: [], modDeps: em.dependencies });
   return { sets, aliases };
 }
 const { sets: SETS, aliases: ALIASES } = harvestSets();
-const readIndex = () => (existsSync(join(OUT, "index.json")) ? JSON.parse(readFileSync(join(OUT, "index.json"), "utf8")) : { version: 1, factions: {}, sets: {} });
+const readIndex = () => (existsSync(join(OUT, "index.json")) ? JSON.parse(readFileSync(join(OUT, "index.json"), "utf8")) : { version: 1, factions: {}, sets: {}, arsenals: {} });
 const kitRefsOf = (set) => [...new Set(set.factions.flatMap((k) => rosterOf(cat.FACTIONS[k]).map((l) => l.prefab)))];
 const depsOf = (set) => [BASE_GAME, ...(flag("--bare") ? [] : [cat.K.TOOLKIT, ...cat.CORE_ADDONS.map((a) => a.guid)]), ...set.modDeps];
 
@@ -246,9 +248,24 @@ function parseRun(source) {
   for (const root of measured.values()) if ((root.s ?? []).some((st) => /(Universal|Filtered)InventoryStorageComponent$|EquipmentStorageComponent$|NodeStorageComponent$/.test(classes[st.c]))) items[root.i].g = 1;
   return { characters, measured, items, itemIdx, classes, unresolved, spawnFails, cargoSeen };
 }
-/** ref → the WeaponSlotType its prefab chain declares (the engine's own attribute: which weapon slot the
- * weapon goes in), read from prefab text across the extraction roots; null when the chain has none. */
-function makeSlotTyper(roots) {
+/** ref → the first capture of `pattern` found up the prefab's parent chain, read from prefab text across
+ * the extraction roots; null when the chain has none. Used for two attributes the engine itself decides
+ * by: a weapon's WeaponSlotType (which weapon slot it goes in) and a piece of clothing's loadout AreaType
+ * (which worn slot it goes in). */
+function makeSlotTyper(roots, pattern = /^\s*WeaponSlotType\s+"([^"]*)"/m, depthOnly = null) {
+  // depthOnly: accept the attribute only at that brace depth. A piece of gear names its own loadout area on
+  // its cloth component (entity > components > component = depth 3); the patch and pouch slots it carries
+  // name THEIR areas deeper down, and a prefab that inherits its own area lists only those.
+  const find = (text) => {
+    if (depthOnly === null) return text.match(pattern)?.[1] ?? null;
+    let depth = 0;
+    for (const line of text.split(/\r?\n/)) {
+      if (depth === depthOnly) { const m = line.match(pattern); if (m) return m[1]; }
+      const bare = line.replace(/"[^"]*"/g, "");
+      depth += (bare.match(/\{/g)?.length ?? 0) - (bare.match(/\}/g)?.length ?? 0);
+    }
+    return null;
+  };
   const cache = new Map();
   const typeOf = (ref, depth = 0) => {
     const path = String(ref).replace(/^\{[0-9A-Fa-f]{16}\}/, ""); const key = path.toLowerCase();
@@ -258,7 +275,7 @@ function makeSlotTyper(roots) {
     for (const root of depth > 25 ? [] : [...roots].reverse()) {
       const file = join(root, path); if (!existsSync(file)) continue;
       const text = readFileSync(file, "utf8");
-      const m = text.match(/^\s*WeaponSlotType\s+"([^"]*)"/m); if (m) { out = m[1]; break; }
+      const m = find(text); if (m !== null) { out = m; break; }
       parent ??= text.match(/^\s*\w+\s*:\s*"([^"]+)"\s*\{/m)?.[1] ?? null;
     }
     if (out === null && parent) out = typeOf(parent, depth + 1);
@@ -333,6 +350,31 @@ function collect(set, logPath, fromArchive) {
     const type = slotType(ref); if (!SLOT_TYPES.has(type)) continue;
     poolWeapons[`${type}|${ref}`] = root; poolWeaponCount++;
   }
+  // Arsenal gear: every pool piece of clothing, vest or pack the run measured on its own, under the worn
+  // slot its loadout area belongs to. It arrives as the engine spawned it alone: its pouches, slots and
+  // what its own prefab puts in them, and nothing a character's entries would add.
+  const AREA_SLOT = { LoadoutHeadCoverArea: "Hat", LoadoutJacketArea: "Jacket", LoadoutArmoredVestSlotArea: "ArmoredVest", LoadoutPantsArea: "Pants", LoadoutBootsArea: "Boots", LoadoutBackpackArea: "Back", LoadoutVestArea: "Vest", LoadoutHandwearSlotArea: "HandWear" };
+  const areaOf = makeSlotTyper(roots, /^\s*AreaType\s+(\w+)/, 3);
+  const wornSlotOf = (ref) => AREA_SLOT[areaOf(ref)] ?? null;
+  const CARGO_RE = /(Universal|Filtered)InventoryStorageComponent$/, PARTS_RE = /NodeStorageComponent$/;
+  // what the gear is by itself: storages, capacities, slots, pouches and prefilled items — not the loose
+  // contents a character's entries put in
+  const shapeOf = (node) => (node.s ?? []).map((st) => { const parts = PARTS_RE.test(run.classes[st.c]); return [run.classes[st.c], st.cap, st.p, st.n.filter((x) => parts || x.k !== undefined || x.pf).map((x) => [x.k ?? "", x.f ?? null, x.pf ?? 0, (parts || x.pf) && x.i !== undefined ? run.items[x.i].r : "", parts && x.i !== undefined ? shapeOf(x) : null])]; });
+  const looseIn = (node) => (node.s ?? []).flatMap((st) => { const parts = PARTS_RE.test(run.classes[st.c]); return st.n.flatMap((x) => (x.i === undefined ? [] : parts ? looseIn(x) : x.pf ? [] : [run.items[x.i].r])); });
+  const poolGear = {}; let poolGearCount = 0; const gearOwnLoose = [];
+  for (const [ref, root] of run.measured) {
+    if (!poolEntry.has(ref)) continue;
+    const slot = wornSlotOf(ref); if (!slot) continue;
+    const loose = looseIn(root); if (loose.length) { gearOwnLoose.push(`${fileOf(ref)} (${loose.map(fileOf).join(", ")})`); continue; }
+    poolGear[`@${slot}|${ref}`] = root; poolGearCount++;
+  }
+  const gearChecks = { slotted: 0, slotDiffers: [], same: 0, shapeDiffers: [] };
+  // Arsenal equipment: pool items of a type one of the character's own equipment slots allows (the slot's
+  // type filter as the engine reports it on the kits: binoculars and rangefinders, watches).
+  const equipTypes = new Map();
+  for (const root of run.characters.values()) for (const st of root.s ?? []) { if (run.classes[st.c] !== "SCR_EquipmentStorageComponent") continue; for (const x of st.n) if (lib.EQUIPMENT_SLOTS[x.k] && x.f?.length) { if (!equipTypes.has(x.k)) equipTypes.set(x.k, new Set()); for (const t of x.f) equipTypes.get(x.k).add(t); } }
+  const poolEquipment = {}; let poolEquipmentCount = 0;
+  for (const [ref, root] of run.measured) { if (!poolEntry.has(ref)) continue; for (const [slot, types] of equipTypes) if (types.has(run.items[root.i].t)) { poolEquipment[`%${slot}|${ref}`] = root; poolEquipmentCount++; } }
   const deepRefs = (node) => (node.s ?? []).flatMap((st) => st.n.filter((x) => x.i !== undefined).flatMap((x) => [run.items[x.i].r, ...deepRefs(x)])).sort().join("\n");
   const weaponChecks = { typed: 0, typeDiffers: [], same: 0, treeDiffers: [] };
   let total = 0, withEntries = 0;
@@ -346,10 +388,19 @@ function collect(set, logPath, fromArchive) {
       if (text !== null) { weaponChecks.typed++; if (text !== want && !weaponChecks.typeDiffers.includes(`${fileOf(ref)}: text ${text}, slot ${want}`)) weaponChecks.typeDiffers.push(`${fileOf(ref)}: text ${text}, slot ${want}`); }
       const alone = run.measured.get(ref); if (alone) { if (deepRefs(alone) === deepRefs(x)) weaponChecks.same++; else if (!weaponChecks.treeDiffers.includes(fileOf(ref))) weaponChecks.treeDiffers.push(fileOf(ref)); }
     } }
-    const { table, out } = pack(run, { ...kits, ...poolWeapons });
-    const weapons = {};
+    // the same two cross-checks for worn gear: text slot vs the slot a kit wears the piece in, and the
+    // piece's own make-up on a character vs measured alone
+    for (const root of Object.values(kits)) for (const st of root.s ?? []) { if (run.classes[st.c] !== "SCR_CharacterInventoryStorageComponent") continue; for (const x of st.n) {
+      if (x.i === undefined) continue; const ref = run.items[x.i].r; const text = wornSlotOf(ref);
+      if (text !== null) { gearChecks.slotted++; const d = `${fileOf(ref)}: text ${text}, slot ${x.k}`; if (text !== x.k && !gearChecks.slotDiffers.includes(d)) gearChecks.slotDiffers.push(d); }
+      const alone = run.measured.get(ref); if (alone) { if (JSON.stringify(shapeOf(alone)) === JSON.stringify(shapeOf(x))) gearChecks.same++; else if (!gearChecks.shapeDiffers.includes(fileOf(ref))) gearChecks.shapeDiffers.push(fileOf(ref)); }
+    } }
+    const { table, out } = pack(run, { ...kits, ...poolWeapons, ...poolGear, ...poolEquipment });
+    const weapons = {}; const gear = {}; const equipment = {};
+    for (const k of Object.keys(poolEquipment)) { (equipment[k.slice(1, k.indexOf("|"))] ??= []).push(out[k]); delete out[k]; }
     for (const k of Object.keys(poolWeapons)) { (weapons[k.slice(0, k.indexOf("|"))] ??= []).push(out[k]); delete out[k]; }
-    writeFileSync(join(OUT, `${key}.json`), JSON.stringify({ version: 1, faction: key, set: set.id, harvested: today, classes: run.classes, items: table, kits: out, ...(poolWeaponCount ? { weapons } : {}) }));
+    for (const k of Object.keys(poolGear)) { (gear[k.slice(1, k.indexOf("|"))] ??= []).push(out[k]); delete out[k]; }
+    writeFileSync(join(OUT, `${key}.json`), JSON.stringify({ version: 1, faction: key, set: set.id, harvested: today, classes: run.classes, items: table, kits: out, ...(poolWeaponCount ? { weapons } : {}), ...(poolGearCount ? { gear } : {}), ...(poolEquipmentCount ? { equipment } : {}) }));
     index.factions[key] = { file: `${key}.json`, set: set.id, kits: Object.keys(kits).length, ...(missing.length ? { missing } : {}) };
     total += Object.keys(kits).length;
     console.log(`${key}: ${Object.keys(kits).length}/${new Set(roster.map((l) => l.prefab)).size} kits${missing.length ? `, MISSING: ${missing.join(", ")}` : ""}`);
@@ -358,19 +409,64 @@ function collect(set, logPath, fromArchive) {
   // every pool item measured on its own: the flat table the editor adds items from
   if (run.measured.size) writeFileSync(join(OUT, `items-${set.id}.json`), JSON.stringify({ version: 1, set: set.id, harvested: today, items: [...run.measured.values()].map((root) => run.items[root.i]) }));
   index.sets[set.id] = { harvested: today, factions: set.factions, kits: total, items: run.measured.size, editable: withEntries, ...(note ? { note } : {}) };
+  // The mod's arsenal as a file of its own, for kits of OTHER sets (the Loadouts tab adds it when the mod is
+  // ticked): the mod's own pool items and pieces, plus what differs from the vanilla run once the mod is
+  // loaded: item records (overrides) and the make-up of base-game pieces. lib.withArsenals merges it.
+  let arsenalNote = "";
+  if (cat.MOD_ARSENAL_POOLS[set.id] && run.measured.size) {
+    // by GUID throughout: a mod that overrides a base-game prefab may spell the path differently (RHS has
+    // the vanilla RPG-7 with sight as "…_pgo7.et"), and the engine reports the mod's spelling
+    const id = (ref) => guidOf(ref) ?? ref;
+    const baseIds = new Set([...ARSENAL_POOL, ...cat.CORE_ARSENAL_POOL].map((i) => id(i.ref)));
+    const owned = (ref) => poolEntry.has(ref) && !baseIds.has(id(ref));
+    const sigOf = (classes, items) => { const sig = (node) => [node.k ?? "", node.f ?? null, node.pf ?? 0, node.en ?? 1, node.i !== undefined ? id(items[node.i].r) : "", (node.s ?? []).map((st) => [classes[st.c], st.cap, st.p, st.n.map(sig)])]; return (node) => JSON.stringify(sig(node)); };
+    const bare = (it) => { const { r, n, nr, ...rest } = it; return JSON.stringify(rest); };
+    // the vanilla run is the yardstick; without it only the mod's own items are written
+    const vanillaFile = index.sets.vanilla?.factions?.[0] && existsSync(join(OUT, index.sets.vanilla.factions[0] + ".json")) ? JSON.parse(readFileSync(join(OUT, index.sets.vanilla.factions[0] + ".json"), "utf8")) : null;
+    const vanillaItems = existsSync(join(OUT, "items-vanilla.json")) ? new Map(JSON.parse(readFileSync(join(OUT, "items-vanilla.json"), "utf8")).items.map((it) => [id(it.r), bare(it)])) : null;
+    const baseSig = new Map();
+    if (vanillaFile) { const sig = sigOf(vanillaFile.classes, vanillaFile.items); for (const name of ["weapons", "gear", "equipment"]) for (const [group, nodes] of Object.entries(vanillaFile[name] ?? {})) for (const node of nodes) baseSig.set(`${name}|${group}|${id(vanillaFile.items[node.i].r)}`, sig(node)); }
+    const runSig = sigOf(run.classes, run.items);
+    const roots = {}; const counts = { weapons: 0, gear: 0, equipment: 0, changed: 0 };
+    for (const [name, table, skip] of [["weapons", poolWeapons, 0], ["gear", poolGear, 1], ["equipment", poolEquipment, 1]]) for (const [k, node] of Object.entries(table)) {
+      const group = k.slice(skip, k.indexOf("|")); const ref = k.slice(k.indexOf("|") + 1);
+      const changed = !owned(ref) && vanillaFile && baseSig.get(`${name}|${group}|${id(ref)}`) !== runSig(node);
+      if (!owned(ref) && !changed) continue;
+      roots[`S|${name}|${group}|${ref}`] = node; counts[name]++; if (changed) counts.changed++;
+    }
+    const poolRefs = []; const overrideRefs = [];
+    for (const [ref, node] of run.measured) {
+      if (!poolEntry.has(ref)) continue;
+      if (owned(ref)) { roots["P|" + ref] = { i: node.i }; poolRefs.push(ref); }
+      else if (vanillaItems?.has(id(ref)) && vanillaItems.get(id(ref)) !== bare(run.items[node.i])) { roots["O|" + ref] = { i: node.i }; overrideRefs.push(ref); }
+    }
+    const { table, out } = pack(run, roots);
+    const sections = { weapons: {}, gear: {}, equipment: {} };
+    for (const k of Object.keys(roots)) { if (k[0] !== "S") continue; const [, name, group] = k.split("|", 3); (sections[name][group] ??= []).push(out[k]); }
+    const file = `arsenal-${set.id}.json`;
+    writeFileSync(join(OUT, file), JSON.stringify({ version: 1, set: set.id, harvested: today, classes: run.classes, items: table, pool: poolRefs.map((r) => out["P|" + r].i), overrides: overrideRefs.map((r) => out["O|" + r].i), ...sections }));
+    (index.arsenals ??= {})[set.id] = { file, harvested: today, items: poolRefs.length, weapons: counts.weapons, gear: counts.gear, equipment: counts.equipment, overrides: overrideRefs.length };
+    arsenalNote = `  arsenal file for other factions' kits: ${poolRefs.length} own items, ${counts.weapons} weapons, ${counts.gear} worn pieces, ${counts.equipment} equipment-slot items; changed against the vanilla run: ${overrideRefs.length} item records, ${counts.changed} base-game pieces${vanillaFile && vanillaItems ? "" : " (NO vanilla data to compare with: collect vanilla first)"}`;
+  }
   writeFileSync(join(OUT, "index.json"), JSON.stringify(index, null, 1) + "\n");
   console.log(`  arsenal weapons: ${poolWeaponCount} (${Object.entries(Object.keys(poolWeapons).reduce((n, k) => { const t = k.slice(0, k.indexOf("|")); n[t] = (n[t] ?? 0) + 1; return n; }, {})).map(([t, n]) => `${t} ${n}`).join(", ")}); kit weapons: slot type from text agrees for ${weaponChecks.typed - weaponChecks.typeDiffers.length}/${weaponChecks.typed} sightings${weaponChecks.typeDiffers.length ? ` — DIFFERS: ${weaponChecks.typeDiffers.join("; ")}` : ""}; tree in a slot = tree measured alone for ${weaponChecks.same} sightings${weaponChecks.treeDiffers.length ? `, DIFFERS for ${weaponChecks.treeDiffers.join(", ")}` : ""}`);
+  console.log(`  arsenal equipment: ${Object.entries(Object.keys(poolEquipment).reduce((n, k) => { const t = k.slice(1, k.indexOf("|")); n[t] = (n[t] ?? 0) + 1; return n; }, {})).map(([t, n]) => `${t} ${n}`).join(", ") || "none"} (types ${[...equipTypes].map(([k, v]) => `${k}: ${[...v].join("/")}`).join("; ")})`);
+  console.log(`  arsenal gear: ${poolGearCount} (${Object.entries(Object.keys(poolGear).reduce((n, k) => { const t = k.slice(1, k.indexOf("|")); n[t] = (n[t] ?? 0) + 1; return n; }, {})).map(([t, n]) => `${t} ${n}`).join(", ")}); kit gear: slot from text agrees for ${gearChecks.slotted - gearChecks.slotDiffers.length}/${gearChecks.slotted} sightings${gearChecks.slotDiffers.length ? ` — DIFFERS: ${gearChecks.slotDiffers.slice(0, 8).join("; ")}` : ""}; make-up on a character = measured alone for ${gearChecks.same} sightings${gearChecks.shapeDiffers.length ? `, DIFFERS for ${gearChecks.shapeDiffers.length}: ${gearChecks.shapeDiffers.slice(0, 10).join(", ")}` : ""}${gearOwnLoose.length ? `; left out (the piece brings loose contents of its own): ${gearOwnLoose.slice(0, 6).join("; ")}${gearOwnLoose.length > 6 ? ` … +${gearOwnLoose.length - 6}` : ""}` : ""}`);
+  if (arsenalNote) console.log(arsenalNote);
   if (unverified.length) console.log(`  entry GUIDs NOT verified (kit stays view-only): ${unverified.slice(0, 12).join(", ")}${unverified.length > 12 ? ` … +${unverified.length - 12}` : ""}`);
   console.log(`set ${set.id}: ${total} kits (${withEntries} editable: entry GUIDs verified against the engine), ${run.measured.size} measured items, ${measuredIn + refused ? `${measuredIn} measured in a pack + ${refused} that do not go in, ` : ""}${run.spawnFails} spawn failures, ${run.unresolved.size} unresolved item names — from ${source.path}`);
   if (flag("--names") && run.unresolved.size) console.log("  unresolved: " + [...run.unresolved].slice(0, 40).join(" | "));
 }
 
 // ---------- verification of the kit model + emission against the engine ----------
-const loadKitFiles = (set) => set.factions.map((k) => JSON.parse(readFileSync(join(OUT, `${k}.json`), "utf8")));
-function lookupFor(set, files) {
+// --with a,b: the arsenals of other mods merged in, as the Loadouts tab does for the mods ticked on the
+// Mission tab. The run then loads those mods too, and the swap cases use THEIR pieces only.
+const loadArsenals = (ids) => ids.map((id) => { const p = join(OUT, `arsenal-${id}.json`); if (!existsSync(p)) { console.error(`no arsenal file for "${id}" (collect that set first)`); process.exit(1); } return JSON.parse(readFileSync(p, "utf8")); });
+const loadKitFiles = (set, arsenals = []) => set.factions.map((k) => lib.withArsenals(JSON.parse(readFileSync(join(OUT, `${k}.json`), "utf8")), arsenals));
+function lookupFor(set, files, arsenals = []) {
   const table = new Map();
   const pool = join(OUT, `items-${set.id}.json`);
-  if (existsSync(pool)) for (const it of JSON.parse(readFileSync(pool, "utf8")).items) table.set(it.r, it);
+  if (existsSync(pool)) for (const it of lib.withArsenalItems(JSON.parse(readFileSync(pool, "utf8")).items, arsenals)) table.set(it.r, it);
   // what the web editor offers (kits.ts loadPoolItems): measured pool items only, never an item known
   // just from a kit (a pouch with its radio inside has no standalone record)
   table.addable = [...table.values()].filter((it) => it.v >= 0 && !it.nc && !it.g);
@@ -401,13 +497,14 @@ function fuzzEdit(file, kitRef, table, rnd, gear = {}) {
 }
 /** Swap cases for worn gear or weapons. Every distinct (slot, piece) of a file is used in turn, so each
  * piece gets carried by several different kits; random = up to three slots swapped at once. */
-const gearCycler = (file) => swapCycler(file, lib.kitGearOptions, lib.gearKey, (slot) => slot);
+const gearCycler = (file, keep) => swapCycler(file, lib.kitGearOptions, lib.gearKey, (slot) => slot, keep);
 // a weapon is tried once per slot TYPE, the two long-gun slots taking turns (they differ only in where the
 // weapon hangs), so every weapon of a large pool gets a turn in one run
-const weaponCycler = (file) => swapCycler(file, lib.kitWeaponOptions, lib.weaponKey, (slot) => lib.WEAPON_SLOTS[slot].type);
-function swapCycler(file, optionsOf, keyOf, groupOf) {
+const weaponCycler = (file, keep) => swapCycler(file, lib.kitWeaponOptions, lib.weaponKey, (slot) => lib.WEAPON_SLOTS[slot].type, keep);
+const equipmentCycler = (file, keep) => swapCycler(file, lib.kitEquipmentOptions, lib.equipmentKey, (slot) => slot, keep);
+function swapCycler(file, optionsOf, keyOf, groupOf, keep = () => true) {
   const byKey = new Map();
-  for (const kitRef of Object.keys(file.kits)) for (const s of optionsOf(file, kitRef)) for (const o of s.options) { const k = groupOf(s.slot) + "|" + o.ref; if (!byKey.has(k)) byKey.set(k, { option: o, slots: [] }); const e = byKey.get(k); if (!e.slots.includes(s.slot)) e.slots.push(s.slot); }
+  for (const kitRef of Object.keys(file.kits)) for (const s of optionsOf(file, kitRef)) for (const o of s.options) { if (!keep(o)) continue; const k = groupOf(s.slot) + "|" + o.ref; if (!byKey.has(k)) byKey.set(k, { option: o, slots: [] }); const e = byKey.get(k); if (!e.slots.includes(s.slot)) e.slots.push(s.slot); }
   const pairs = [...byKey.values()].map((e, n) => ({ slot: e.slots[n % e.slots.length], option: e.option }));
   let at = 0;
   const swap = (o) => ({ g: o.ref, ...(o.from ? { from: o.from } : {}) });
@@ -421,14 +518,18 @@ function swapCycler(file, optionsOf, keyOf, groupOf) {
     random(kitRef, rnd) {
       const slots = optionsOf(file, kitRef).filter((s) => s.options.length > 1); if (!slots.length) return null;
       const edit = {}; const count = 1 + Math.floor(rnd() * Math.min(3, slots.length));
-      for (const s of slots.map((x) => [rnd(), x]).sort((a, b) => a[0] - b[0]).slice(0, count).map((x) => x[1])) { const opts = s.options.filter((o) => o.ref !== s.base); edit[keyOf(s.slot)] = swap(opts[Math.floor(rnd() * opts.length)]); }
+      for (const s of slots.map((x) => [rnd(), x]).sort((a, b) => a[0] - b[0]).slice(0, count).map((x) => x[1])) { const other = s.options.filter((o) => o.ref !== s.base); const kept = other.filter(keep); const opts = kept.length ? kept : other; edit[keyOf(s.slot)] = swap(opts[Math.floor(rnd() * opts.length)]); }
       return edit;
     },
   };
 }
 function verifyBuild(set) {
-  const files = loadKitFiles(set); const table = lookupFor(set, files); const lookup = (ref) => table.get(ref);
-  const fuzz = Number(opt("--fuzz") ?? 2); const gearCases = Number(opt("--gear") ?? 3); const weaponOpt = opt("--weapons"); const rnd = mulberry32(20261217);
+  const withIds = (opt("--with") ?? "").split(",").filter(Boolean); const arsenals = loadArsenals(withIds);
+  // with other mods: only their pieces get swap turns (the set's own were verified in its own run)
+  const foreign = new Set(arsenals.flatMap((a) => ["weapons", "gear", "equipment"].flatMap((name) => Object.values(a[name] ?? {}).flat().map((node) => a.items[node.i].r))));
+  const keep = withIds.length ? (o) => foreign.has(o.ref) : undefined;
+  const files = loadKitFiles(set, arsenals); const table = lookupFor(set, files, arsenals); const lookup = (ref) => table.get(ref);
+  const fuzz = Number(opt("--fuzz") ?? 2); const gearOpt = opt("--gear"); const weaponOpt = opt("--weapons"); const rnd = mulberry32(20261217);
   const cases = []; const prefabs = new Map(); let skipped = 0;
   const add = (file, kitRef, kind, edit) => {
     const plan = lib.kitEmission(file, kitRef, edit, lookup);
@@ -437,34 +538,43 @@ function verifyBuild(set) {
     prefabs.set(path, kit.content); prefabs.set(path + ".meta", lib.meta("EntityTemplateResourceClass", kit.guid, path));
     cases.push({ ref: `{${kit.guid}}${path}`, faction: file.faction, base: kitRef, kind, edit });
   };
-  for (const file of files) { const cycler = gearCycler(file); const weapons = weaponCycler(file);
+  for (const file of files) { const cycler = gearCycler(file, keep); const weapons = weaponCycler(file, keep); const equipment = equipmentCycler(file, keep);
     // default: as many weapon swaps per kit as it takes to give every weapon of the file a turn (3 at least)
     const editableKits = Object.values(file.kits).filter((k) => k.e).length;
     const weaponCases = weaponOpt !== null ? Number(weaponOpt) : Math.max(3, Math.ceil(weapons.pairs / Math.max(1, editableKits)));
+    const equipCases = Math.max(withIds.length ? 1 : 2, Math.ceil(equipment.pairs / Math.max(1, editableKits)));
+    const gearCases = gearOpt !== null ? Number(gearOpt) : Math.max(3, Math.ceil(cycler.pairs / Math.max(1, editableKits)));
     for (const kitRef of Object.keys(file.kits)) {
     if (!file.kits[kitRef].e) { skipped++; continue; }
     // weapon = one weapon slot swapped; mixed = up to three weapon slots and up to three gear slots swapped
     // at once and every container then edited at random
+    // equip = one of the character's own equipment slots (binoculars, watch) changed or emptied
+    for (let n = 0; n < equipCases; n++) { const e = equipment.next(kitRef); if (e) add(file, kitRef, "equip", e); }
     for (let n = 0; n < weaponCases; n++) { const w = weapons.next(kitRef); if (w) add(file, kitRef, "weapon", w); }
-    if (weaponCases > 0) { const w = weapons.random(kitRef, rnd); if (w) add(file, kitRef, "mixed", fuzzEdit(file, kitRef, table, rnd, { ...w, ...(cycler.random(kitRef, rnd) ?? {}) })); }
+    if (weaponCases > 0) { const w = weapons.random(kitRef, rnd); if (w) add(file, kitRef, "mixed", fuzzEdit(file, kitRef, table, rnd, { ...w, ...(cycler.random(kitRef, rnd) ?? {}), ...(equipment.random(kitRef, rnd) ?? {}) })); }
     // gear = one slot swapped, the new piece packed as its donor carries it; gearfuzz = up to three slots
     // swapped at once and every container then edited at random
-    for (let n = 0; n < gearCases; n++) { const g = cycler.next(kitRef); if (g) add(file, kitRef, "gear", g); }
+    // an arsenal piece (no donor kit) arrives empty, so its case also packs it at random: that is the only
+    // run in which the engine sees contents in a piece no kit wears
+    for (let n = 0; n < gearCases; n++) { const g = cycler.next(kitRef); if (!g) continue; if (Object.values(g)[0].from || !Object.values(g)[0].g) add(file, kitRef, "gear", g); else add(file, kitRef, "gearfuzz", fuzzEdit(file, kitRef, table, rnd, g)); }
     if (gearCases > 0) { const g = cycler.random(kitRef, rnd); if (g) add(file, kitRef, "gearfuzz", fuzzEdit(file, kitRef, table, rnd, g)); }
     // no-op = re-emit what the game gives; empty = every container emptied (any inherited entry that was
     // NOT blanked shows up); then the random edits
     const emptied = Object.fromEntries(lib.kitContainers(file, kitRef).map((c) => [c.path, { c: [], s: [] }]));
     for (let n = -1; n <= fuzz; n++) add(file, kitRef, n === -1 ? "empty" : n === 0 ? "no-op" : "fuzz", n === -1 ? emptied : n === 0 ? {} : fuzzEdit(file, kitRef, table, rnd));
   } }
-  writeAddon(set, cases.map((c) => c.ref), [], prefabs);
+  const modOf = (id) => cat.MODS[id] ?? cat.EQUIPMENT_MODS[id];
+  writeAddon({ ...set, modDeps: [...new Set([...set.modDeps, ...withIds.flatMap((id) => modOf(id).dependencies)])] }, cases.map((c) => c.ref), [], prefabs);
+  if (withIds.length) console.log(`also junction: ${withIds.join(", ")}`);
   mkdirSync(ARCHIVE, { recursive: true });
-  writeFileSync(join(ARCHIVE, `verify-${set.id}.json`), JSON.stringify(cases));
-  console.log(`set ${set.id}: ${cases.length} edited prefabs (${cases.filter((c) => c.kind === "no-op").length} no-op, ${cases.filter((c) => c.kind === "empty").length} emptied, ${cases.filter((c) => c.kind === "fuzz").length} random, ${cases.filter((c) => c.kind === "gear").length} gear swaps, ${cases.filter((c) => c.kind === "gearfuzz").length} gear swaps with random contents, ${cases.filter((c) => c.kind === "weapon").length} weapon swaps, ${cases.filter((c) => c.kind === "mixed").length} weapon + gear swaps with random contents)${skipped ? `, ${skipped} kits skipped (no entry GUIDs — re-harvest first)` : ""}`);
+  writeFileSync(join(ARCHIVE, `verify-${set.id}.json`), JSON.stringify(withIds.length ? { with: withIds, cases } : cases));
+  console.log(`set ${set.id}${withIds.length ? ` + ${withIds.join(" + ")}` : ""}: ${cases.length} edited prefabs (${cases.filter((c) => c.kind === "no-op").length} no-op, ${cases.filter((c) => c.kind === "empty").length} emptied, ${cases.filter((c) => c.kind === "fuzz").length} random, ${cases.filter((c) => c.kind === "gear").length} gear swaps, ${cases.filter((c) => c.kind === "gearfuzz").length} gear swaps with random contents, ${cases.filter((c) => c.kind === "weapon").length} weapon swaps, ${cases.filter((c) => c.kind === "mixed").length} weapon + gear swaps with random contents, ${cases.filter((c) => c.kind === "equip").length} equipment slot changes)${skipped ? `, ${skipped} kits skipped (no entry GUIDs — re-harvest first)` : ""}`);
 }
 function verifyCollect(set, logPath) {
   const source = readRun(logPath); const run = parseRun(source);
-  const cases = JSON.parse(readFileSync(join(ARCHIVE, `verify-${set.id}.json`), "utf8"));
-  const files = new Map(loadKitFiles(set).map((f) => [f.faction, f]));
+  const stored = JSON.parse(readFileSync(join(ARCHIVE, `verify-${set.id}.json`), "utf8"));
+  const cases = Array.isArray(stored) ? stored : stored.cases; const withIds = Array.isArray(stored) ? [] : stored.with;
+  const files = new Map(loadKitFiles(set, loadArsenals(withIds)).map((f) => [f.faction, f]));
   const byGuid = new Map([...run.characters].map(([ref, root]) => [guidOf(ref), root]));
   const g = (refs) => refs.map((r) => guidOf(r) ?? r).sort();
   const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -475,9 +585,10 @@ function verifyCollect(set, logPath) {
     const deep = (node) => { for (const st of node.s ?? []) for (const x of st.n) if (x.i !== undefined) { out.push(file.items[x.i].r); deep(x); } };
     const gear = (node) => { for (const st of node.s ?? []) { if (/(Universal|Filtered)InventoryStorageComponent$|EquipmentStorageComponent$/.test(cls(st))) continue; for (const x of st.n) if (x.i !== undefined) { out.push(file.items[x.i].r); gear(x); } } };
     for (const st of root.s ?? []) for (const x of st.n) if (x.i !== undefined) { out.push(file.items[x.i].r); if (cls(st) === "SCR_CharacterInventoryStorageComponent") gear(x); else deep(x); }
-    return g(out);
+    return out;
   };
-  const tally = { "no-op": [0, 0], empty: [0, 0], fuzz: [0, 0], gear: [0, 0], gearfuzz: [0, 0], weapon: [0, 0], mixed: [0, 0] }; const badGear = new Map(); const missingItems = new Map(); const problems = []; let missing = 0; let addedItems = 0, removedItems = 0;
+  const names = new Map(); const nameOf = (id) => names.get(id) ?? id;
+  const tally = { "no-op": [0, 0], empty: [0, 0], fuzz: [0, 0], gear: [0, 0], gearfuzz: [0, 0], weapon: [0, 0], mixed: [0, 0], equip: [0, 0] }; const badGear = new Map(); const missingItems = new Map(); const problems = []; let missing = 0; let addedItems = 0, removedItems = 0;
   for (const cs of cases) {
     const root = byGuid.get(guidOf(cs.ref)); if (!root) { missing++; continue; }
     const file = files.get(cs.faction);
@@ -488,6 +599,9 @@ function verifyCollect(set, logPath) {
     // worn gear, slot by slot (a swap the engine did not honour shows here first)
     const wornNow = new Map(lib.kitGear(actualFile, cs.ref, undefined).map((x) => [x.slot, x.ref]));
     for (const x of lib.kitGear(file, cs.base, cs.edit)) if ((guidOf(x.ref) ?? "") !== (guidOf(wornNow.get(x.slot) ?? "") ?? "")) { diffs.push(`worn ${x.slot}: expected ${fileOf(x.ref) || "(nothing)"}, engine ${fileOf(wornNow.get(x.slot) ?? "") || "(nothing)"}`); if (x.swapped) badGear.set(`${x.slot} → ${fileOf(x.ref) || "(nothing)"}`, (badGear.get(`${x.slot} → ${fileOf(x.ref) || "(nothing)"}`) ?? 0) + 1); }
+    // the character's own equipment slots
+    const equipNow = new Map(lib.kitEquipment(actualFile, cs.ref, undefined).map((x) => [x.slot, x.ref]));
+    for (const x of lib.kitEquipment(file, cs.base, cs.edit)) if ((guidOf(x.ref) ?? "") !== (guidOf(equipNow.get(x.slot) ?? "") ?? "")) { const what = `${x.slot} → ${fileOf(x.ref) || "(nothing)"}`; diffs.push(`equipment ${x.slot}: expected ${fileOf(x.ref) || "(nothing)"}, engine ${fileOf(equipNow.get(x.slot) ?? "") || "(nothing)"}`); if (x.swapped) badGear.set(what, (badGear.get(what) ?? 0) + 1); }
     // weapons, slot by slot
     const heldNow = new Map(lib.kitWeapons(actualFile, cs.ref, undefined).map((x) => [x.slot, x.ref]));
     for (const x of lib.kitWeapons(file, cs.base, cs.edit)) if ((guidOf(x.ref) ?? "") !== (guidOf(heldNow.get(x.slot) ?? "") ?? "")) { const what = `${lib.WEAPON_SLOTS[x.slot]?.kind ?? x.slot} → ${fileOf(x.ref) || "(nothing)"}`; diffs.push(`weapon ${lib.WEAPON_SLOTS[x.slot]?.kind ?? x.slot}: expected ${fileOf(x.ref) || "(nothing)"}, engine ${fileOf(heldNow.get(x.slot) ?? "") || "(nothing)"}`); if (x.swapped) badGear.set(what, (badGear.get(what) ?? 0) + 1); }
@@ -496,12 +610,14 @@ function verifyCollect(set, logPath) {
       if (!same(g(e.c), g(a.c))) { const left = [...a.c]; const miss = e.c.filter((r) => { const i = left.findIndex((x) => guidOf(x) === guidOf(r)); if (i >= 0) { left.splice(i, 1); return false; } return true; }); for (const r of miss) missingItems.set(fileOf(r), (missingItems.get(fileOf(r)) ?? 0) + 1); diffs.push(`${path} cargo: expected ${e.c.length}, engine ${a.c.length} — dropped: ${miss.map(fileOf).join(", ")}${left.length ? ` | unexpected: ${left.map(fileOf).join(", ")}` : ""}`); }
       if (!same(g(e.s), g(a.s))) diffs.push(`${path} slots: expected ${e.s.map(fileOf).sort().join(",")} | engine ${a.s.map(fileOf).sort().join(",")}`);
     }
-    if (!same(outside(file, lib.resolveKit(file, cs.base, cs.edit)), outside(actualFile, root))) diffs.push("items outside the containers differ");
+    { const want = outside(file, lib.resolveKit(file, cs.base, cs.edit)), got = outside(actualFile, root);
+      for (const r of [...want, ...got]) names.set(guidOf(r) ?? r, fileOf(r));
+      if (!same(g(want), g(got))) { const left = g(got); const miss = g(want).filter((x) => { const i = left.indexOf(x); if (i >= 0) { left.splice(i, 1); return false; } return true; }); diffs.push(`items outside the containers differ: expected but absent ${miss.map(nameOf).join(", ") || "-"} | present but not expected ${left.map(nameOf).join(", ") || "-"}`); } }
     tally[cs.kind][diffs.length ? 1 : 0]++;
     if (cs.kind === "fuzz") for (const c of lib.kitContainers(file, cs.base, cs.edit)) { const b = lib.baselineContents(c), e = lib.effectiveContents(c, cs.edit); addedItems += Math.max(0, e.c.length + e.s.length - b.c.length - b.s.length); removedItems += Math.max(0, b.c.length + b.s.length - e.c.length - e.s.length); }
     if (diffs.length && problems.length < Number(opt("--show") ?? 12)) problems.push(`${cs.kind} ${fileOf(cs.base)}\n    ${diffs.slice(0, 4).join("\n    ")}`);
   }
-  console.log(`set ${set.id}: no-op edits ${tally["no-op"][0]} match / ${tally["no-op"][1]} differ; emptied kits ${tally.empty[0]} match / ${tally.empty[1]} differ; random edits ${tally.fuzz[0]} match / ${tally.fuzz[1]} differ (+${addedItems} / -${removedItems} items net per container); gear swaps ${tally.gear[0]} match / ${tally.gear[1]} differ; gear swaps with random contents ${tally.gearfuzz[0]} match / ${tally.gearfuzz[1]} differ; weapon swaps ${tally.weapon[0]} match / ${tally.weapon[1]} differ; weapon + gear swaps with random contents ${tally.mixed[0]} match / ${tally.mixed[1]} differ; ${missing} prefabs not spawned; ${run.spawnFails} spawn failures — from ${source.path}`);
+  console.log(`set ${set.id}${withIds.length ? ` + ${withIds.join(" + ")}` : ""}: no-op edits ${tally["no-op"][0]} match / ${tally["no-op"][1]} differ; emptied kits ${tally.empty[0]} match / ${tally.empty[1]} differ; random edits ${tally.fuzz[0]} match / ${tally.fuzz[1]} differ (+${addedItems} / -${removedItems} items net per container); gear swaps ${tally.gear[0]} match / ${tally.gear[1]} differ; gear swaps with random contents ${tally.gearfuzz[0]} match / ${tally.gearfuzz[1]} differ; weapon swaps ${tally.weapon[0]} match / ${tally.weapon[1]} differ; weapon + gear swaps with random contents ${tally.mixed[0]} match / ${tally.mixed[1]} differ; equipment slot changes ${tally.equip[0]} match / ${tally.equip[1]} differ; ${missing} prefabs not spawned; ${run.spawnFails} spawn failures — from ${source.path}`);
   if (missingItems.size) console.log("dropped by the engine (item × times): " + [...missingItems].sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ×${v}`).join(", "));
   if (badGear.size) console.log("gear or weapons the engine did not give as asked (slot → piece × times): " + [...badGear].sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ×${v}`).join(", "));
   if (problems.length) console.log(problems.join("\n"));
@@ -517,7 +633,7 @@ if (CMD === "sets") {
   for (const s of SETS.values()) { if (SET && s.id !== SET) continue; const a = join(ARCHIVE, s.id + ".txt.gz"); if (existsSync(a)) collect(s, a, true); else console.log(s.id + ": no archived run"); }
 } else {
   const set = SETS.get(SET);
-  if (!set || !["build", "collect", "verify-build", "verify-collect"].includes(CMD)) { console.error("usage: harvest.mjs sets | build <set> [--bare] | collect <set> [log] [--note text] | recollect [set] | verify-build <set> [--fuzz N] [--gear N] [--weapons N] | verify-collect <set> [log]\nsets: " + [...SETS.keys()].join(", ")); process.exit(1); }
+  if (!set || !["build", "collect", "verify-build", "verify-collect"].includes(CMD)) { console.error("usage: harvest.mjs sets | build <set> [--bare] | collect <set> [log] [--note text] | recollect [set] | verify-build <set> [--with mod,mod] [--fuzz N] [--gear N] [--weapons N] | verify-collect <set> [log]\nsets: " + [...SETS.keys()].join(", ")); process.exit(1); }
   if (CMD === "build") {
     const kits = kitRefsOf(set); const items = [...new Set([...ARSENAL_POOL, ...cat.CORE_ARSENAL_POOL, ...(cat.MOD_ARSENAL_POOLS[set.id] ?? [])].map((i) => i.ref))];
     // Measure characters: one per pool item — a US rifleman with an ALICE medium pack (77 l, items up to

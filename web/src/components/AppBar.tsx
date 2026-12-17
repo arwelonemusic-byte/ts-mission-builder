@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useT, type Lang } from "@/lib/i18n";
 
-export type StepId = "mission" | "players" | "enemy" | "spawn" | "zones" | "objectives" | "props" | "markers" | "briefing";
+export type StepId = "mission" | "players" | "loadouts" | "enemy" | "spawn" | "zones" | "objectives" | "props" | "markers" | "briefing";
 
 /** 24×24 single-path stroke icons (rendered 16×16), from the v2 design. */
 const STEPS: { id: StepId; label: string; icon: string }[] = [
@@ -12,6 +12,12 @@ const STEPS: { id: StepId; label: string; icon: string }[] = [
     id: "players",
     label: "Players",
     icon: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75M13 7a4 4 0 1 1-8 0a4 4 0 0 1 8 0",
+  },
+  {
+    // backpack: what the seats carry (full-screen editor, enabled once a squad exists)
+    id: "loadouts",
+    label: "Loadouts",
+    icon: "M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2ZM9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M8 22v-5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v5M8 10h8",
   },
   { id: "spawn", label: "Spawn", icon: "M22 12a10 10 0 1 1-20 0a10 10 0 0 1 20 0M22 12h-4M6 12H2M12 6V2M12 22v-4" },
   {
@@ -109,6 +115,7 @@ export default function AppBar({
   onGenerate,
   busy,
   dots,
+  disabled,
   lang,
   onLang,
   buildRoomAvailable,
@@ -122,6 +129,8 @@ export default function AppBar({
   busy?: boolean;
   /** Steps that should show the yellow "needs attention" dot */
   dots: Partial<Record<StepId, boolean>>;
+  /** Steps that cannot be opened yet, with the reason shown as the tab's tooltip */
+  disabled?: Partial<Record<StepId, string>>;
   lang: Lang;
   onLang: (lang: Lang) => void;
   buildRoomAvailable?: boolean;
@@ -137,7 +146,8 @@ export default function AppBar({
       <div className="flex items-center gap-[10px] min-w-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icons/ts-logo.svg" alt="TS" className="shrink-0" style={{ width: 31, height: 24 }} />
-        <span className="font-slab text-[16px] font-medium text-white whitespace-nowrap">
+        {/* ten tabs need the room on mid-width screens: the wordmark goes first */}
+        <span className="font-slab text-[16px] font-medium text-white whitespace-nowrap max-[1599px]:hidden">
           {t("Mission Builder")}
         </span>
       </div>
@@ -146,15 +156,18 @@ export default function AppBar({
         <div className="h-[40px] rounded-[8px] bg-[#14181a] p-1 flex items-center gap-1">
           {STEPS.map((s) => {
             const active = step === s.id;
+            const off = !active ? disabled?.[s.id] : undefined;
             return (
               <button
                 key={s.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                disabled={!!off}
+                title={off ?? t(s.label)}
                 onClick={() => onStep(s.id)}
-                className={`relative h-full px-3 rounded-[6px] text-[12px] leading-[20px] font-medium flex items-center gap-[6px] transition-[background-color,color,transform] duration-150 active:scale-[0.97] ${
-                  active ? "bg-[#2e3439] text-white" : "text-white/60 hover:text-white hover:bg-white/5"
+                className={`relative h-full px-3 max-[1599px]:px-2 rounded-[6px] text-[12px] leading-[20px] font-medium flex items-center gap-[6px] transition-[background-color,color,transform] duration-150 ${
+                  active ? "bg-[#2e3439] text-white" : off ? "text-white/25 cursor-default" : "text-white/60 hover:text-white hover:bg-white/5 active:scale-[0.97]"
                 }`}
               >
                 <svg
@@ -171,7 +184,8 @@ export default function AppBar({
                 >
                   <path d={s.icon} />
                 </svg>
-                {t(s.label)}
+                {/* narrow desktops: only the open tab keeps its label, the rest are icons with a tooltip */}
+                <span className={active ? "" : "max-[1339px]:hidden"}>{t(s.label)}</span>
                 {!active && dots[s.id] && (
                   <span className="absolute top-[3px] right-[3px] w-[5px] h-[5px] rounded-full bg-[#f4db50]" />
                 )}
@@ -343,6 +357,7 @@ export default function AppBar({
     >
       {STEPS.map((s) => {
         const active = step === s.id;
+        const off = !active ? disabled?.[s.id] : undefined;
         return (
           <button
             key={s.id}
@@ -350,12 +365,13 @@ export default function AppBar({
             role="tab"
             aria-selected={active}
             aria-label={t(s.label)}
+            disabled={!!off}
             onClick={() => onStep(s.id)}
-            className="flex-1 flex items-center justify-center active:scale-[0.97] transition-transform"
+            className="flex-1 min-w-0 flex items-center justify-center active:scale-[0.97] transition-transform"
           >
             <span
-              className={`relative w-10 h-10 rounded-[8px] flex items-center justify-center ${
-                active ? "bg-[#2e3439] text-white" : "text-white/60"
+              className={`relative w-9 h-10 rounded-[8px] flex items-center justify-center ${
+                active ? "bg-[#2e3439] text-white" : off ? "text-white/25" : "text-white/60"
               }`}
             >
               <svg

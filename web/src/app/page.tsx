@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { FACTIONS, MOD_VEHICLES, ZONE_MODULES } from "mission-gen";
+import { FACTIONS, MOD_VEHICLES, ZONE_MODULES, type KitEdit } from "mission-gen";
 import {
   DEFAULT_DELIVER_VEHICLE,
   DEFAULT_DESTROY_OBJECT,
@@ -85,6 +85,7 @@ import { XButton } from "@/components/ui";
 import type { MapApi } from "@/components/MissionMap";
 import MissionPanel from "@/components/panels/MissionPanel";
 import PlayersPanel from "@/components/panels/PlayersPanel";
+import LoadoutsView from "@/components/LoadoutsView";
 import EnemyPanel from "@/components/panels/EnemyPanel";
 import SpawnPanel from "@/components/panels/SpawnPanel";
 import ZonesPanel from "@/components/panels/ZonesPanel";
@@ -102,6 +103,7 @@ const freshId = () => `z${Date.now().toString(36)}${(idCounter++).toString(36)}`
 const STEP_TITLES: Record<StepId, string> = {
   mission: "Mission setup",
   players: "Players & loadouts",
+  loadouts: "Loadouts",
   enemy: "Enemy forces",
   spawn: "Spawn",
   zones: "AI Zones",
@@ -113,13 +115,14 @@ const STEP_TITLES: Record<StepId, string> = {
 const STEP_NUMS: Record<StepId, string> = {
   mission: "01",
   players: "02",
-  spawn: "03",
-  enemy: "04",
-  zones: "05",
-  objectives: "06",
-  props: "07",
-  markers: "08",
-  briefing: "09",
+  loadouts: "03",
+  spawn: "04",
+  enemy: "05",
+  zones: "06",
+  objectives: "07",
+  props: "08",
+  markers: "09",
+  briefing: "10",
 };
 
 // Mobile bottom-sheet sizing per tab: these fill the whole height (their
@@ -154,6 +157,8 @@ export default function Editor() {
   const [mission, setMission] = useState<Mission | null>(null);
   const [lang, setLangState] = useState<Lang>("en");
   const [step, setStep] = useState<StepId>("mission");
+  // Loadouts tab: the loadout being edited (null = the first one the seats use)
+  const [loadoutKit, setLoadoutKit] = useState<string | null>(null);
   const [placeMode, setPlaceMode] = useState<PlaceMode>(null);
   // Which objective type an armed "objective" placement creates (type picker)
   const [pendingObjectiveType, setPendingObjectiveType] = useState<ObjectiveType | null>(null);
@@ -1608,6 +1613,15 @@ export default function Editor() {
     update(patch);
   };
 
+  // An edit belongs to the LOADOUT: every seat carrying that kit gets it (undefined = back to the default)
+  const setKitEdit = (prefab: string, edit: KitEdit | undefined) => {
+    if (!mission) return;
+    const next = { ...mission.kitEdits };
+    if (edit) next[prefab] = edit;
+    else delete next[prefab];
+    update({ kitEdits: next });
+  };
+
   const goStep = (s: StepId) => {
     setPlaceMode(null);
     setOriginTarget(null);
@@ -2423,6 +2437,7 @@ export default function Editor() {
         onGenerate={doGenerate}
         busy={busy}
         dots={{ spawn: !mission.spawn.placed, players: squadIssue(mission) !== null }}
+        disabled={{ loadouts: mission.groups.length === 0 ? t("Add a squad on the Players tab first") : undefined }}
         lang={lang}
         onLang={setLang}
         buildRoomAvailable={buildAvailable}
@@ -2434,7 +2449,21 @@ export default function Editor() {
       {/* hidden-layers pill: a persistent reminder at the bottom of the map
           that some overlays are filtered out (the yellow HUD button alone was
           too easy to forget — user feedback 2026-09-22) */}
-      {hiddenLayerNames.length > 0 && (
+      {/* Loadouts tab: a full-screen editor over the map (the map stays mounted underneath, so its view
+          survives; the left column below keeps only its status toast) */}
+      {step === "loadouts" && (
+        <LoadoutsView
+          mission={mission}
+          stepNum={STEP_NUMS.loadouts}
+          kitRef={loadoutKit}
+          onKit={setLoadoutKit}
+          onEdit={setKitEdit}
+          onOpenPlayers={() => goStep("players")}
+          dockRight={!!buildSession}
+        />
+      )}
+
+      {hiddenLayerNames.length > 0 && step !== "loadouts" && (
         <div className="absolute bottom-4 max-md:bottom-[calc(var(--mb-map-bottom)+16px)] left-1/2 -translate-x-1/2 z-[1700] flex items-center gap-[10px] bg-[rgba(32,36,39,0.95)] rounded-[8px] pl-4 pr-2 py-[6px] shadow-[0px_16px_32px_0px_rgba(0,0,0,0.4)] animate-[mbFadeSlide_0.25s_ease] max-md:max-w-[calc(100vw-24px)]">
           <span className="w-2 h-2 rounded-full bg-[#f4db50] shrink-0" />
           <span className="text-[12px] leading-[1.4] text-white whitespace-nowrap max-md:whitespace-normal">
@@ -2489,6 +2518,7 @@ export default function Editor() {
           FILL_STEPS.has(step) ? "max-md:top-[56px]" : "max-md:top-auto max-md:max-h-[50dvh]"
         }`}
       >
+        {step !== "loadouts" && (
         <div
           className={`pointer-events-auto min-h-0 bg-[#202427] rounded-[12px] p-5 flex flex-col gap-4 overflow-y-auto ts-thin-scrollbar [&>*]:shrink-0 shadow-[0px_16px_32px_0px_rgba(0,0,0,0.4)] max-md:grow max-md:rounded-b-none`}
         >
@@ -2552,6 +2582,10 @@ export default function Editor() {
                 update={update}
                 factionKeys={playableFactionKeys}
                 onPlayableFaction={setPlayableFaction}
+                onEditLoadout={(prefab) => {
+                  setLoadoutKit(prefab);
+                  goStep("loadouts");
+                }}
               />
             )}
             {step === "enemy" && (
@@ -2671,6 +2705,7 @@ export default function Editor() {
             {step === "briefing" && <BriefingPanel mission={mission} update={update} />}
           </div>
         </div>
+        )}
 
         {status && (
           <div
