@@ -187,7 +187,7 @@ Turrets:
   - `Part_BGM-71D_Launcher` "AP" → "TOW-2A RF Missile". The resolver hit the
     nested ammo-type key `#TF-Weapon-ATGM_AP` before the literal
     ItemDisplayName "TOW-2A RF".
-- **Item thumbnails: none yet** (glyph fallback for all 18). Capture
+- **Item thumbnails**: captured 2026-12-17 with the all-missing spike (`--thumbs-missing`, see CLAUDE.md). Capture
   spike: `--thumbs-tfturrets` (18 items in one crate + TS Capture Arsenal
   UI) → `ts-arsenal-capture.py` → `tooltip-thumbs.py`.
 - **Compositions**: none. Turrets ships no emplacement compositions, and

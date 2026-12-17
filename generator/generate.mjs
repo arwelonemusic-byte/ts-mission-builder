@@ -49,6 +49,13 @@
 //   --tfturrets build the Tactical Flava Turrets equipment-mod variant
 //               (TS_WebSpikeTFTurrets: US crate + every TF turret part/ammo)
 //   --thumbs-tfturrets  same 18 items alone + TS Capture Arsenal UI (thumbs)
+//   --koket     build the Koket Camera equipment-mod variant
+//               (TS_WebSpikeKoket: US crate + the camera kit)
+//   --thumbs-koket  same 13 items alone + TS Capture Arsenal UI (thumbs)
+//   --thumbs-missing  EVERY item the Builder displays without a thumbnail
+//               (tools/missing-item-thumbs.mjs), one crate, mod by mod, all
+//               their mods as deps + TS Capture Arsenal UI; writes the crate
+//               order to input/thumb-shots/Missing-ts/manifest.json
 //   --wcs       build the WCS vehicle-mods variant (TS_WebSpikeWCS: US vs USSR
 //               using all eight WCS mods at once — JLTV/FMTV/Stryker/MRZR/T-72A
 //               spawn vehicles (light + heavy slots), a BMP-1/BMP-3/T-72B
@@ -111,6 +118,7 @@
 
 import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { missingItemThumbs } from "./tools/missing-item-thumbs.mjs";
 import { buildMissionFiles, FACTIONS, ARSENAL_POOL, MOD_ARSENAL_POOLS, CORE_ARSENAL_ITEMS, kitContainers, kitGearOptions, gearKey, kitWeaponOptions, weaponKey, WEAPON_SLOTS, baselineContents, kitEmission } from "./lib.mjs";
 
 const ADDONS_ROOT = String.raw`C:\Users\djdav\Documents\My Games\ArmaReforgerWorkbench\addons`;
@@ -963,6 +971,27 @@ const TF_TURRETS_MISSION = {
   ],
 };
 
+// Koket Camera spike (2026-12-17): US crate + the 13 camera-kit items, so the
+// .gproj lists 6B0A9C5285C74BA3 once (usage-derived equipment-mod dep).
+const KOKET_MISSION = {
+  ...MISSION,
+  addonId: "TSWebSpikeKoket",
+  dirName: "TS_WebSpikeKoket",
+  addonTitle: "TS Web Spike Koket Mission",
+  name: "TS_WebSpikeKoket",
+  displayName: "TS Web Spike Koket",
+  guids: {
+    addon: "02AFFCF5648ADAA3",
+    world: "7FC776945B302AF8",
+    missionConf: "C60DDB84D354B5A3",
+  },
+  arsenal: [
+    ...FACTIONS.US.arsenalItems.map((i) => i.ref),
+    ...MOD_ARSENAL_POOLS.koket.map((i) => i.ref),
+    ...CORE_ARSENAL_ITEMS.map((i) => i.ref),
+  ],
+};
+
 // WCS spike (2026-09-10, +T-72 2026-09-22): all eight Worst Case Scenario
 // vehicle mods in one mission — every mod contributes through at least one
 // usage path so the .gproj lists each of the 8 GUIDs exactly once
@@ -1379,6 +1408,50 @@ const THUMBS_TF_TURRETS_MISSION = {
   arsenal: MOD_ARSENAL_POOLS.tfturrets.map((i) => ({ ref: i.ref, mode: i.mode })),
   extraDependencies: [CAPTURE_UI_ADDON],
 };
+
+const THUMBS_KOKET_MISSION = {
+  ...MISSION,
+  addonId: "TSWebSpikeThumbsKoket",
+  dirName: "TS_WebSpikeThumbsKoket",
+  addonTitle: "TS Web Spike Thumbs Koket Mission",
+  name: "TS_WebSpikeThumbsKoket",
+  displayName: "TS Web Spike Thumbs Koket",
+  guids: {
+    addon: "782FC02423777C11",
+    world: "EB58ABF1C7D65932",
+    missionConf: "B23914BF6B3A8A91",
+  },
+  arsenal: MOD_ARSENAL_POOLS.koket.map((i) => ({ ref: i.ref, mode: i.mode })),
+  extraDependencies: [CAPTURE_UI_ADDON],
+};
+
+// All-missing thumbnail-harvest mock (2026-12-17): every item the Arsenal
+// Builder or the Loadouts tab shows with the glyph placeholder, in one crate,
+// grouped by source mod. Computed when the spike is generated, so it shrinks as
+// thumbnails land. Mod deps are listed explicitly: most refs are kit-only
+// pieces outside every pool, which the usage-derived rule doesn't see.
+const THUMBS_MISSING_MISSION = (() => {
+  if (!process.argv.includes("--thumbs-missing")) return null;
+  const { items, dependencies } = missingItemThumbs();
+  const dir = join(import.meta.dirname, "..", "input", "thumb-shots", "Missing-ts");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "manifest.json"), JSON.stringify(items, null, 1) + "\n");
+  return {
+    ...MISSION,
+    addonId: "TSWebSpikeThumbsMissing",
+    dirName: "TS_WebSpikeThumbsMissing",
+    addonTitle: "TS Web Spike Thumbs Missing Mission",
+    name: "TS_WebSpikeThumbsMissing",
+    displayName: "TS Web Spike Thumbs Missing",
+    guids: {
+      addon: "ED43832F0DA72D56",
+      world: "9EAC8D7E1754D786",
+      missionConf: "B8C9BDDD2AEA7984",
+    },
+    arsenal: items.map((i) => ({ ref: i.ref, mode: i.mode })),
+    extraDependencies: [...dependencies, CAPTURE_UI_ADDON],
+  };
+})();
 
 // Arma II Factions spike: CDF playable vs ChDKZ enemy — exercises the mod's
 // conf-ref FactionManager members on both sides (playable/callsign block on
@@ -2563,6 +2636,12 @@ const BUILT = process.argv.includes("--kit-edit")
                   ? UH60_MISSION
                 : process.argv.includes("--tigr")
                   ? TIGR_MISSION
+                : process.argv.includes("--thumbs-missing")
+                  ? THUMBS_MISSING_MISSION
+                : process.argv.includes("--thumbs-koket")
+                  ? THUMBS_KOKET_MISSION
+                : process.argv.includes("--koket")
+                  ? KOKET_MISSION
                 : process.argv.includes("--thumbs-tfturrets")
                   ? THUMBS_TF_TURRETS_MISSION
                 : process.argv.includes("--tfturrets")
