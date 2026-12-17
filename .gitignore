@@ -17,3 +17,6 @@ toolkit
 
 # Raw EnfusionMapMaker nadir captures (hundreds of GB, never committed)
 satellite-raw-capture/
+
+# Loadout verification cases (scratch between harvest.mjs verify-build and verify-collect)
+input/loadout-harvest/verify-*.json

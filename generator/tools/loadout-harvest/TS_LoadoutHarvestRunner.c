@@ -3,10 +3,16 @@
 // addon. In play mode it measures every listed item prefab, then spawns every listed
 // character, and logs each storage, slot and stored item as the ENGINE reports them.
 // Output = "TSLS|..." lines in console.log, parsed by harvest.mjs collect.
-//   A|idx|<item info>                      one per measured item
+//   A|idx|<item info>                      one per measured item, a few frames after it spawned
+//   B|idx|<item info>                      the same item in its spawn frame, before it settled
+//   PD|k|probe prefab|max item size|capacity   one per probe storage
+//   P|idx|how many of the PREFAB the engine says fit the carrier's cargo|one 0/1 per probe: an empty
+//         probe storage accepts the prefab (resource-level checks: what starting items go through)
 //   C|idx|pass|prefab   ...   CE|idx|pass  one block per character
 //   S|tag|path|class|k|slots|maxVolume|occupied|maxDims|maxLoad|purpose|priority
 //   L|tag|path|k|slot index|slot name|<item info, empty for an empty slot>
+//   F|tag|path|k|slot name|enabled|pre-fill prefab|allowed types|compatible types   (slot SOURCE data, right after its S line)
+//   E|idx|entry GUID|TargetStorage|TargetPurpose|item count   +   EI|idx|entry GUID|prefab   (the prefab's effective InitialInventoryItems)
 //   item info = prefab|ownVolume|ownWeight|dims|totalVolume|totalWeight|commonType|rawName
 
 [EntityEditorProps(category: "TS/Harvest", description: "Loadout harvest runner")]
@@ -21,6 +27,9 @@ class TS_LoadoutHarvestRunner : GenericEntity
 
 	[Attribute("", UIWidgets.ResourceNamePicker, "Items to measure", "et")]
 	protected ref array<ResourceName> m_aItems;
+
+	[Attribute("", UIWidgets.ResourceNamePicker, "Gear with a cargo storage: one per distinct max item size, asked whether each item fits", "et")]
+	protected ref array<ResourceName> m_aProbes;
 
 	[Attribute("4")]
 	protected int m_iBatch;
@@ -39,6 +48,15 @@ class TS_LoadoutHarvestRunner : GenericEntity
 	protected bool m_bDone;
 	protected ref array<IEntity> m_aLive;
 	protected ref array<int> m_aLiveIdx;
+	protected IEntity m_Carrier;
+	protected InventoryStorageManagerComponent m_CarrierManager;
+	protected BaseInventoryStorageComponent m_CarrierStorage;
+	protected ref array<IEntity> m_aProbeEntities;
+	protected ref array<BaseInventoryStorageComponent> m_aProbeStorages;
+	protected ref array<float> m_aLiveItemVolume;
+	protected ref array<string> m_aLiveItemFits;
+	protected ref array<IEntity> m_aLiveItems;
+	protected ref array<int> m_aLiveItemIdx;
 	protected ref set<IEntity> m_Visited;
 
 	//------------------------------------------------------------------------------------------------
@@ -56,8 +74,25 @@ class TS_LoadoutHarvestRunner : GenericEntity
 
 		m_aLive = {};
 		m_aLiveIdx = {};
+		m_aLiveItems = {};
+		m_aLiveItemIdx = {};
+		m_aLiveItemVolume = {};
+		m_aLiveItemFits = {};
+		m_aProbeEntities = {};
+		m_aProbeStorages = {};
+
+		if (m_aProbes)
+		{
+			foreach (int probeIdx, ResourceName probePrefab : m_aProbes)
+			{
+				m_aProbeEntities.Insert(SpawnAt(probePrefab, -45 - probeIdx));
+			}
+		}
 		m_Visited = new set<IEntity>();
 		m_bStarted = true;
+
+		// carrier for the item measurements: a transport truck (cargo bed 1 m3, items up to 2 m, 4.5 t)
+		m_Carrier = SpawnAt("{F1FBD0972FA5FE09}Prefabs/Vehicles/Wheeled/M923A1/M923A1_transport.et", -40);
 
 		int chars = 0;
 		if (m_aCharacters)
@@ -80,18 +115,84 @@ class TS_LoadoutHarvestRunner : GenericEntity
 		if (m_iFrame < 90)
 			return;
 
-		// Phase 1: item measurements
+		// Phase 1: item measurements, a batch at a time.
+		// The engine places a character's starting items in the very frame they are created, and
+		// in that frame an item whose size comes from its mesh or its dimensions has not settled
+		// yet (an armour plate books 204 or 0 cm3 instead of the 100 it reports later, and fails
+		// size checks it would pass a few frames on). So the engine's verdicts are taken HERE,
+		// in the spawn frame: which probe storages accept the item's size, and how much cargo
+		// space the carrier books for it. The A line (settled attributes) follows a few frames later.
+		if (!m_aLiveItems.IsEmpty())
+		{
+			if (m_iFrame < m_iDumpAt)
+				return;
+
+			foreach (int i, IEntity item : m_aLiveItems)
+			{
+				if (!item)
+					continue;
+
+				Print("TSLS|P|" + m_aLiveItemIdx[i] + "|" + m_aLiveItemVolume[i] + "|" + m_aLiveItemFits[i]);
+				MeasureItem(m_aLiveItemIdx[i], item);
+			}
+
+			m_aLiveItems.Clear();
+			m_aLiveItemIdx.Clear();
+			return;
+		}
+
 		if (m_aItems && m_iNextItem < m_aItems.Count())
 		{
+			ResolveCarrier();
+			m_aLiveItemVolume.Clear();
+			m_aLiveItemFits.Clear();
+
 			for (int n = 0; n < 20; n++)
 			{
 				if (m_iNextItem >= m_aItems.Count())
 					break;
 
-				MeasureItem(m_iNextItem);
+				int itemIdx = m_iNextItem;
 				m_iNextItem++;
+
+				IEntity item = SpawnAt(m_aItems[itemIdx], -1 - n);
+				if (!item)
+				{
+					Print("TSLS|A|" + itemIdx + "|" + m_aItems[itemIdx] + "|SPAWNFAIL");
+					continue;
+				}
+
+				// B = the item as it is in its spawn frame
+				Print("TSLS|B|" + itemIdx + "|" + ItemInfo(item));
+
+				// The engine validates a character's starting items from the PREFAB, before anything
+				// is spawned (the resource variants of the checks) — and for an item whose size comes
+				// from its mesh that answer differs from what a spawned instance reports. So these
+				// are the verdicts to harvest: does an EMPTY probe storage accept the prefab (volume
+				// and item size together), and how many of it fit the carrier's 1 m3 (= its volume).
+				ResourceName itemPrefab = m_aItems[itemIdx];
+				string fits = "";
+				foreach (BaseInventoryStorageComponent probe : m_aProbeStorages)
+				{
+					if (probe && probe.PerformVolumeValidationForResource(itemPrefab, true))
+						fits += "1";
+					else
+						fits += "0";
+				}
+
+				float taken = -1;
+				if (m_CarrierManager && m_CarrierStorage)
+				{
+					taken = m_CarrierStorage.GetEstimatedCountFitForResource(itemPrefab); // the carrier stays empty
+				}
+
+				m_aLiveItems.Insert(item);
+				m_aLiveItemIdx.Insert(itemIdx);
+				m_aLiveItemVolume.Insert(taken);
+				m_aLiveItemFits.Insert(fits);
 			}
 
+			m_iDumpAt = m_iFrame + 4;
 			return;
 		}
 
@@ -171,21 +272,104 @@ class TS_LoadoutHarvestRunner : GenericEntity
 	}
 
 	//------------------------------------------------------------------------------------------------
-	protected void MeasureItem(int idx)
+	//! Z|idx|strategy|volume|dimensions - the size the prefab DECLARES (defaults included). An item sized
+	//! by its dimensions reports either this volume or the product of its dimensions, depending on the moment.
+	protected void DeclaredSize(int idx, IEntity ent)
 	{
-		ResourceName prefab = m_aItems[idx];
-		IEntity ent = SpawnAt(prefab, 0);
-		if (!ent)
-		{
-			Print("TSLS|A|" + idx + "|" + prefab + "|SPAWNFAIL");
+		InventoryItemComponent itemComponent = InventoryItemComponent.Cast(ent.FindComponent(InventoryItemComponent));
+		if (!itemComponent)
 			return;
-		}
 
+		BaseContainer source = itemComponent.GetComponentSource(ent);
+		if (!source)
+			return;
+
+		BaseContainer attributes = source.GetObject("Attributes");
+		if (!attributes)
+			return;
+
+		BaseContainer physical = attributes.GetObject("ItemPhysAttributes");
+		if (!physical)
+			return;
+
+		int strategy = -1;
+		float volume = -1;
+		vector dims = vector.Zero;
+		physical.Get("SizeSetupStrategy", strategy);
+		physical.Get("ItemVolume", volume);
+		physical.Get("ItemDimensions", dims);
+		Print("TSLS|Z|" + idx + "|" + strategy + "|" + volume + "|" + dims.ToString());
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void MeasureItem(int idx, IEntity ent)
+	{
 		Print("TSLS|A|" + idx + "|" + ItemInfo(ent));
+		DeclaredSize(idx, ent);
 
 		m_Visited.Clear();
 		DumpEntity("A" + idx, ent, "", 0);
 		SCR_EntityHelper.DeleteEntityAndChildren(ent);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! The carrier's biggest cargo storage (a truck bed: 1 m3, items up to 2 m)
+	protected void ResolveCarrier()
+	{
+		if (m_CarrierStorage || !m_Carrier)
+			return;
+
+		m_CarrierManager = InventoryStorageManagerComponent.Cast(m_Carrier.FindComponent(InventoryStorageManagerComponent));
+		if (!m_CarrierManager)
+			return;
+
+		array<BaseInventoryStorageComponent> storages = {};
+		m_CarrierManager.GetStorages(storages);
+
+		float best = 0;
+		foreach (BaseInventoryStorageComponent storage : storages)
+		{
+			float capacity = storage.GetMaxVolumeCapacity();
+			if (capacity > best)
+			{
+				best = capacity;
+				m_CarrierStorage = storage;
+			}
+		}
+
+		Print("TSLS|CARRIER|" + storages.Count() + "|" + best);
+
+		// probes: the first real cargo storage of each probe entity
+		foreach (int probeIdx, IEntity probeEntity : m_aProbeEntities)
+		{
+			BaseInventoryStorageComponent found;
+			if (probeEntity)
+			{
+				array<Managed> comps = {};
+				probeEntity.FindComponents(SCR_UniversalInventoryStorageComponent, comps);
+				foreach (Managed managed : comps)
+				{
+					BaseInventoryStorageComponent candidate = BaseInventoryStorageComponent.Cast(managed);
+					if (candidate && candidate.GetMaxVolumeCapacity() > 1)
+					{
+						found = candidate;
+						break;
+					}
+				}
+			}
+
+			m_aProbeStorages.Insert(found);
+
+			string dims = "";
+			float volume = -1;
+			if (found)
+			{
+				dims = found.GetMaxDimensionCapacity().ToString();
+				volume = found.GetMaxVolumeCapacity();
+			}
+
+			Print("TSLS|PD|" + probeIdx + "|" + m_aProbes[probeIdx] + "|" + dims + "|" + volume);
+		}
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -200,7 +384,118 @@ class TS_LoadoutHarvestRunner : GenericEntity
 
 		m_Visited.Clear();
 		DumpEntity("C" + idx + "." + pass, ent, "", 0);
+		DumpEntries(idx, ent);
 		Print("TSLS|CE|" + idx + "|" + pass);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! The prefab's effective InitialInventoryItems (inherited members included): the edited-kit
+	//! emission has to blank every one of them by GUID before appending its own.
+	protected void DumpEntries(int idx, IEntity ent)
+	{
+		SCR_InventoryStorageManagerComponent manager = SCR_InventoryStorageManagerComponent.Cast(ent.FindComponent(SCR_InventoryStorageManagerComponent));
+		if (!manager)
+			return;
+
+		BaseContainer source = manager.GetComponentSource(ent);
+		if (!source)
+			return;
+
+		BaseContainerList entries = source.GetObjectArray("InitialInventoryItems");
+		if (!entries)
+			return;
+
+		for (int i = 0; i < entries.Count(); i++)
+		{
+			BaseContainer entry = entries.Get(i);
+			if (!entry)
+				continue;
+
+			string target;
+			entry.Get("TargetStorage", target);
+
+			int purpose;
+			entry.Get("TargetPurpose", purpose);
+
+			array<ResourceName> prefabs = {};
+			entry.Get("PrefabsToSpawn", prefabs);
+
+			string guid = entry.GetName();
+			Print("TSLS|E|" + idx + "|" + guid + "|" + target + "|" + purpose + "|" + prefabs.Count());
+			foreach (ResourceName prefab : prefabs)
+			{
+				Print("TSLS|EI|" + idx + "|" + guid + "|" + prefab);
+			}
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Slot definitions as authored (type filters, pre-fill prefab, enabled flag) — not readable
+	//! from the slot instances.
+	protected void DumpSlotSources(string tag, string path, int k, IEntity ent, BaseInventoryStorageComponent storage)
+	{
+		BaseContainer source = storage.GetComponentSource(ent);
+		if (!source)
+			return;
+
+		BaseContainerList slots = source.GetObjectArray("InitialStorageSlots");
+		if (!slots)
+			return;
+
+		for (int i = 0; i < slots.Count(); i++)
+		{
+			BaseContainer slot = slots.Get(i);
+			if (!slot)
+				continue;
+
+			bool enabled = true;
+			slot.Get("Enabled", enabled);
+
+			ResourceName prefill;
+			slot.Get("Prefab", prefill);
+
+			string allowed = JoinTypes(slot, "AllowedItemTypes");
+			string compatible = JoinTypes(slot, "m_aCompatibleItemTypes");
+
+			Print("TSLS|F|" + tag + "|" + path + "|" + k + "|" + slot.GetName() + "|" + enabled + "|" + prefill + "|" + allowed + "|" + compatible);
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Item-type list of a slot as comma-separated ECommonItemType names; "?" when unreadable
+	protected string JoinTypes(BaseContainer slot, string varName)
+	{
+		string result = "";
+
+		array<string> names = {};
+		if (slot.Get(varName, names))
+		{
+			foreach (string name : names)
+			{
+				if (!result.IsEmpty())
+					result += ",";
+
+				result += name;
+			}
+
+			return result;
+		}
+
+		array<int> values = {};
+		if (slot.Get(varName, values))
+		{
+			foreach (int value : values)
+			{
+				if (!result.IsEmpty())
+					result += ",";
+
+				result += typename.EnumToString(ECommonItemType, value);
+			}
+
+			return result;
+		}
+
+		return "?";
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -237,6 +532,7 @@ class TS_LoadoutHarvestRunner : GenericEntity
 			string maxDims = storage.GetMaxDimensionCapacity().ToString();
 
 			Print("TSLS|S|" + tag + "|" + path + "|" + storage.Type().ToString() + "|" + k + "|" + slots + "|" + maxVolume + "|" + occupied + "|" + maxDims + "|" + maxLoad + "|" + purpose + "|" + priority);
+			DumpSlotSources(tag, path, k, ent, storage);
 
 			for (int i = 0; i < slots; i++)
 			{

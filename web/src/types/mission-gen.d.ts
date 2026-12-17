@@ -236,6 +236,53 @@ declare module "mission-gen" {
   export const ZONE_NAME_MAX: number;
   export function defaultZoneEntityName(index: number): string;
   export function zoneNameError(name: string, index: number, otherNames: string[]): "chars" | "length" | "reserved" | "duplicate" | null;
+  /** Loadout editor — generator/kitModel.mjs over the harvested kit data
+   * (web/public/data/kits, written by generator/tools/loadout-harvest). */
+  /** Measured through the real spawn path (one test character per pool item): ev = cargo space a pack
+   * booked for the item, cd = the size it reports inside a pack, nc = it did not go into the pack;
+   * g = gear with its own storage (never offered as loose cargo) */
+  export type KitItemRecord = { r: string; v: number; w: number; d: number[] | null; t: string; n?: string; nr?: string; tw?: number; tv?: number; ev?: number; rv?: number; cd?: number[]; nc?: 1; g?: 1 };
+  export type KitSlotNode = { k?: string; i?: number; f?: string[]; pf?: 1; en?: 0; s?: KitStorageNode[] };
+  /** cap = [max volume cm³, dim x, dim y, dim z, max weight kg (-1 = none)], p = purpose flags */
+  export type KitStorageNode = { c: number; cap: [number, number, number, number, number]; p: number; n: KitSlotNode[] };
+  export type KitDataFile = {
+    version: 1;
+    faction: string;
+    set: string;
+    harvested: string;
+    classes: string[];
+    items: KitItemRecord[];
+    /** e = GUIDs of the prefab's inherited InitialInventoryItems members; absent = view only */
+    kits: Record<string, { s?: KitStorageNode[]; e?: string[] }>;
+  };
+  /** c = loose cargo refs, s = refs held by fixed slots; an absent key keeps the game's contents */
+  export type KitContainerEdit = { c?: string[]; s?: string[] };
+  export type KitEdit = Record<string, KitContainerEdit>;
+  export type KitContainerSlot = { name: string; types: string[] | null; prefilled: boolean; item: string | null; mode: "64" | "default" | null; group: number };
+  export type KitContainerInfo = {
+    path: string;
+    wornSlot: string;
+    item: string;
+    bag: { volume: number; dims: number[]; weight: number; items: string[]; fixed: string[] } | null;
+    slots: KitContainerSlot[];
+    nestCap: number | null;
+    stray: string[];
+  };
+  export type KitContents = { c: string[]; s: string[] };
+  export type KitIssue = { kind: "unknown" | "no-cargo" | "too-big" | "volume" | "weight" | "no-slot" | "stray"; ref?: string };
+  export type KitLookup = (ref: string) => KitItemRecord | undefined;
+  /** extraWeight = kg hanging on this gear besides its cargo (its pouches and what they hold) */
+  export type KitContainerCheck = { container: KitContainerInfo; contents: KitContents; extraWeight: number; usedVolume: number; usedWeight: number; issues: KitIssue[]; assignment: number[] };
+  export type KitPlan = { base?: string; blank: string[]; entries: { target: string; purpose?: number; items: string[] }[] };
+  export function kitContainers(file: KitDataFile, kitRef: string): KitContainerInfo[] | null;
+  export function baselineContents(container: KitContainerInfo): KitContents;
+  export function effectiveContents(container: KitContainerInfo, edit: KitEdit | undefined): KitContents;
+  export function isNoopEdit(containers: KitContainerInfo[], edit: KitEdit | undefined): boolean;
+  export function slotAccepts(container: KitContainerInfo, slot: KitContainerSlot, item: KitItemRecord, ref: string): boolean;
+  export function checkContainer(container: KitContainerInfo, contents: KitContents, lookup: KitLookup, extraWeight?: number): Omit<KitContainerCheck, "container" | "contents" | "extraWeight">;
+  export function canAdd(container: KitContainerInfo, contents: KitContents, where: "c" | "s", ref: string, lookup: KitLookup, extraWeight?: number): boolean;
+  export function checkKit(file: KitDataFile, kitRef: string, edit: KitEdit | undefined, lookup: KitLookup): { ok: boolean; containers: KitContainerCheck[] } | null;
+  export function kitEmission(file: KitDataFile, kitRef: string, edit: KitEdit | undefined, lookup: KitLookup): KitPlan | null;
   /** Mission start time + date — generator/missionTime.mjs */
   export type MissionTimeInput = { hours: number; minutes: number; day: number; month: number; year: number };
   export const MISSION_YEAR_MIN: number;

@@ -12,6 +12,9 @@
 //               base mission with both Areas renamed, QRF anchor groups follow)
 //   --time      build the start time + date variant (TS_WebSpikeTime: the base
 //               mission at 04:45 on 29 Feb 1988 — SCR_TimeAndWeatherHandlerComponent)
+//   --kit-edit  build the loadout-editor variant (TS_WebSpikeKitEdit: the pre-game
+//               mission with the Rifleman kit edited — one mission-local child prefab
+//               shared by every Rifleman seat, the crate list and the lobby version)
 //   --pregame   build the pre-game lobby variant (TS_WebSpikePreGame: the slots
 //               mission + TS_PreGameComponent enabled, auto-start after 240 s —
 //               toolkit SPIKE on branch feature/pregame-lobby)
@@ -106,7 +109,7 @@
 
 import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { buildMissionFiles, FACTIONS, ARSENAL_POOL, MOD_ARSENAL_POOLS, CORE_ARSENAL_ITEMS } from "./lib.mjs";
+import { buildMissionFiles, FACTIONS, ARSENAL_POOL, MOD_ARSENAL_POOLS, CORE_ARSENAL_ITEMS, kitContainers, baselineContents, kitEmission } from "./lib.mjs";
 
 const ADDONS_ROOT = String.raw`C:\Users\djdav\Documents\My Games\ArmaReforgerWorkbench\addons`;
 
@@ -2407,6 +2410,39 @@ const PREGAME_MISSION = {
   preGame: { autoStartSeconds: 240 },
 };
 
+// --kit-edit: loadout editor (2026-12-17). The pre-game mission with the Rifleman
+// kit edited the way the web editor does it: the plan comes from the harvested
+// kit data (web/public/data/kits) through kitModel.kitEmission, lib.mjs writes
+// Prefabs/TS_Kits/Character_US_Rifleman_Edited.et and points the Rifleman seats,
+// the crate list and the lobby version at it. Edit: two smoke grenades and a
+// magazine into the empty jacket, the two parachute flares out of the trousers.
+function kitEditMission() {
+  const dir = join(import.meta.dirname, "..", "web", "public", "data", "kits");
+  const file = JSON.parse(readFileSync(join(dir, "US.json"), "utf8"));
+  const table = new Map(JSON.parse(readFileSync(join(dir, "items-vanilla.json"), "utf8")).items.map((i) => [i.r, i]));
+  for (const it of file.items) if (!table.has(it.r)) table.set(it.r, it);
+  const base = SLOTS_LOADOUT("Rifleman");
+  if (!file.kits[base]?.e) throw new Error("--kit-edit: the US kit data has no entry GUIDs — re-harvest the vanilla set first (generator/tools/loadout-harvest)");
+  const ref = (re) => file.items.find((i) => re.test(i.r)).r;
+  const containers = kitContainers(file, base);
+  const jacket = containers.find((c) => c.wornSlot === "Jacket" && c.bag);
+  const pants = containers.find((c) => c.wornSlot === "Pants" && c.bag);
+  const edit = {
+    [jacket.path]: { c: [ref(/Smoke_ANM8HC\.et$/), ref(/Smoke_ANM8HC\.et$/), ref(/Magazine_556x45_STANAG_30rnd/)] },
+    [pants.path]: { c: baselineContents(pants).c.filter((r) => !/FlareStarParachute/.test(r)) },
+  };
+  return {
+    ...PREGAME_MISSION,
+    addonId: "TSWebSpikeKitEdit",
+    dirName: "TS_WebSpikeKitEdit",
+    addonTitle: "TS Web Spike Kit Edit Mission",
+    name: "TS_WebSpikeKitEdit",
+    displayName: "TS Web Spike Kit Edit",
+    guids: { addon: "A4C1E7730B5D29F8", world: "3F9B06D1C8E2A457", missionConf: "D07A5C92E41B38F6" },
+    kits: [{ base, ...kitEmission(file, base, edit, (r) => table.get(r)) }],
+  };
+}
+
 // "VRT Smooth Camera" (66B52E4F5BA970BC, 2026-09-27): client-side GM Photo-mode
 // smooth mouse-look. Default mission + the mod as an extra dependency + our
 // smooth-camera work (Photo camera override, glide/look/zoom components, an
@@ -2429,7 +2465,9 @@ const SMOOTHCAM_MISSION = {
   cliExtraDir: SMOOTHCAM_DIR,
 };
 
-const BUILT = process.argv.includes("--smoothcam")
+const BUILT = process.argv.includes("--kit-edit")
+  ? kitEditMission()
+  : process.argv.includes("--smoothcam")
   ? SMOOTHCAM_MISSION
   : process.argv.includes("--advanced")
   ? ADVANCED_MISSION

@@ -1,14 +1,40 @@
 "use client";
 
-// Read-only kit view (loadout editing, stage 1): what a seat's loadout carries
-// when the game spawns it — weapons, worn gear and every container with its
-// contents and fill level. Data = the engine harvest in /public/data/kits
-// (lib/kits.ts); nothing here is derived from the prefab text, so dead entries
-// a prefab lists but the game drops never show up.
+// Kit view + editor (loadout editing, stages 1–2): what a loadout carries when
+// the game spawns it — weapons, worn gear and every container with its
+// contents and fill level — and, for kits whose harvest carries the prefab's
+// entry GUIDs, editing of the items inside the existing containers.
+//
+// Data = the engine harvest in /public/data/kits (lib/kits.ts); the fit rules =
+// generator/kitModel.mjs. The editor can only produce contents the engine will
+// accept: the item picker lists what still fits, nothing else. An edit belongs
+// to the LOADOUT, so every seat using it gets the edited kit.
 import { useEffect, useMemo, useState } from "react";
-import { buildKitView, loadKitFile, type KitContainer, type KitFile, type KitLine } from "@/lib/kits";
-import { useLang, useT } from "@/lib/i18n";
-import { XButton } from "@/components/ui";
+import {
+  baselineContents,
+  canAdd,
+  checkKit,
+  type KitContainerCheck,
+  type KitEdit,
+  type KitLookup,
+} from "mission-gen";
+import {
+  buildKitView,
+  carriedVolume,
+  carriedWeight,
+  kitEditable,
+  kitItemName,
+  kitLookup,
+  loadKitFile,
+  loadPoolItems,
+  withContainerEdit,
+  type KitFile,
+  type KitItem,
+  type KitLine,
+} from "@/lib/kits";
+import { arsenalPoolByRef } from "@/lib/mission";
+import { useLang, useT, type Lang } from "@/lib/i18n";
+import { GhostButton, PlusIcon, TextInput, XButton } from "@/components/ui";
 
 /** Worn-slot names as the engine reports them → UI label (translated via t()). */
 const SLOT_LABELS: Record<string, string> = {
@@ -49,7 +75,18 @@ function Thumb({ refStr }: { refStr: string }) {
   );
 }
 
-function Row({ line, caption, sub }: { line: KitLine; caption?: string; sub?: string }) {
+function Row({
+  line,
+  caption,
+  sub,
+  onRemove,
+}: {
+  line: KitLine;
+  caption?: string;
+  sub?: string;
+  /** removes ONE of this item; absent = read-only row */
+  onRemove?: () => void;
+}) {
   const t = useT();
   return (
     <div className="flex items-center gap-2 min-w-0">
@@ -69,6 +106,19 @@ function Row({ line, caption, sub }: { line: KitLine; caption?: string; sub?: st
       <span className="shrink-0 text-[11px] text-white/40 tabular-nums">
         {fmtKg(line.weight)} {t("kg")}
       </span>
+      {onRemove && (
+        <button
+          type="button"
+          aria-label={`${t("Remove one")}: ${line.name}`}
+          title={t("Remove one")}
+          onClick={onRemove}
+          className="size-[24px] shrink-0 flex items-center justify-center rounded-[4px] hover:bg-[#2e3439] transition-colors"
+        >
+          <svg width="10" height="2" viewBox="0 0 10 2" aria-hidden>
+            <path d="M0 1h10" stroke="#fafafa" strokeWidth="1.6" opacity="0.8" />
+          </svg>
+        </button>
+      )}
     </div>
   );
 }
@@ -82,75 +132,138 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function ContainerCard({ c, slotLabel }: { c: KitContainer; slotLabel: string }) {
+/** Identical prefabs collapse into "3 × …" rows, first-seen order. */
+function groupRefs(refs: string[], lookup: KitLookup, lang: Lang): KitLine[] {
+  const out = new Map<string, KitLine>();
+  for (const ref of refs) {
+    const item = lookup(ref);
+    const prev = out.get(ref);
+    if (prev) {
+      prev.count++;
+      prev.weight += carriedWeight(item);
+    } else out.set(ref, { ref, name: kitItemName(item, ref, lang), count: 1, weight: carriedWeight(item) });
+  }
+  return [...out.values()];
+}
+
+function CapacityBar({ used, max }: { used: number; max: number }) {
   const t = useT();
-  const cap = c.capacity;
-  const pct = cap ? Math.min(100, Math.round((cap.usedVolume / cap.maxVolume) * 100)) : 0;
-  const empty = c.items.length === 0 && c.attached.length === 0;
+  const pct = Math.min(100, Math.round((used / max) * 100));
   return (
-    <div className="rounded-[8px] bg-[#14181a] p-2 flex flex-col gap-2 break-inside-avoid mb-2">
-      <div className="flex items-baseline gap-2 min-w-0">
-        <div className="flex-1 min-w-0">
-          <div className="text-[10px] uppercase tracking-[0.04em] text-white/40 leading-tight">{slotLabel}</div>
-          <div className="text-[12px] text-white truncate" title={c.item.name}>
-            {c.item.name}
-          </div>
-        </div>
-        {cap && (
-          <span className="shrink-0 text-[11px] text-white/40 tabular-nums" title={t("Volume used / capacity, cm³")}>
-            {Math.round(cap.usedVolume)} / {Math.round(cap.maxVolume)} {t("cm³")}
-          </span>
-        )}
-      </div>
-      {cap && (
-        <div
-          className="h-[4px] rounded-full bg-[#2e3439] overflow-hidden"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={pct}
-          aria-label={t("Volume used")}
-        >
-          <div className={`h-full rounded-full ${pct >= 100 ? "bg-[#f4db50]" : "bg-white/50"}`} style={{ width: `${pct}%` }} />
-        </div>
-      )}
-      {c.attached.map((l) => (
-        <Row key={`a:${l.ref}`} line={l} sub={t("In its own slot")} />
-      ))}
-      {c.items.map((l) => (
-        <Row key={`i:${l.ref}`} line={l} />
-      ))}
-      {empty && <div className="text-[11px] text-white/40">{t("Empty")}</div>}
+    <div
+      className="h-[4px] rounded-full bg-[#2e3439] overflow-hidden"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+      aria-label={t("Volume used")}
+    >
+      <div
+        className={`h-full rounded-full ${used > max + 0.5 ? "bg-[#f26f63]" : pct >= 100 ? "bg-[#f4db50]" : "bg-white/50"}`}
+        style={{ width: `${pct}%` }}
+      />
     </div>
   );
 }
 
-export default function KitViewModal({
-  faction,
-  kitRef,
-  kitName,
+const withoutOne = (refs: string[], ref: string) => {
+  const i = refs.indexOf(ref);
+  return i < 0 ? refs : [...refs.slice(0, i), ...refs.slice(i + 1)];
+};
+
+function ContainerCard({
+  row,
+  slotLabel,
+  lookup,
+  editable,
+  canAddMore,
+  onContents,
+  onAdd,
+}: {
+  row: KitContainerCheck;
+  slotLabel: string;
+  lookup: KitLookup;
+  editable: boolean;
+  canAddMore: boolean;
+  onContents: (next: { c: string[]; s: string[] }) => void;
+  onAdd: () => void;
+}) {
+  const t = useT();
+  const lang = useLang();
+  const { container: c, contents } = row;
+  const fixed = groupRefs([...c.slots.filter((s) => s.item && s.prefilled).map((s) => s.item!), ...(c.bag?.fixed ?? [])], lookup, lang);
+  const slotted = groupRefs(contents.s, lookup, lang);
+  const cargo = groupRefs(contents.c, lookup, lang);
+  const empty = !fixed.length && !slotted.length && !cargo.length;
+  const name = kitItemName(lookup(c.item), c.item, lang);
+  return (
+    <div className={`rounded-[8px] bg-[#14181a] p-2 flex flex-col gap-2 break-inside-avoid mb-2 ${row.issues.length ? "ring-1 ring-[#f26f63]/70" : ""}`}>
+      <div className="flex items-baseline gap-2 min-w-0">
+        <div className="flex-1 min-w-0">
+          <div className="text-[10px] uppercase tracking-[0.04em] text-white/40 leading-tight">{slotLabel}</div>
+          <div className="text-[12px] text-white truncate" title={name}>
+            {name}
+          </div>
+        </div>
+        {c.bag && (
+          <span className="shrink-0 text-[11px] text-white/40 tabular-nums" title={t("Volume used / capacity, cm³")}>
+            {Math.round(row.usedVolume)} / {Math.round(c.bag.volume)} {t("cm³")}
+          </span>
+        )}
+      </div>
+      {c.bag && <CapacityBar used={row.usedVolume} max={c.bag.volume} />}
+      {row.issues.length > 0 && <div className="text-[11px] text-[#f26f63]">{t("These contents no longer fit — remove something.")}</div>}
+      {fixed.map((l) => (
+        <Row key={`f:${l.ref}`} line={l} sub={t("Comes with the gear")} />
+      ))}
+      {slotted.map((l) => (
+        <Row
+          key={`s:${l.ref}`}
+          line={l}
+          sub={t("In its own slot")}
+          onRemove={editable ? () => onContents({ c: contents.c, s: withoutOne(contents.s, l.ref) }) : undefined}
+        />
+      ))}
+      {cargo.map((l) => (
+        <Row
+          key={`c:${l.ref}`}
+          line={l}
+          onRemove={editable ? () => onContents({ c: withoutOne(contents.c, l.ref), s: contents.s }) : undefined}
+        />
+      ))}
+      {empty && <div className="text-[11px] text-white/40">{t("Empty")}</div>}
+      {editable && canAddMore && (
+        <GhostButton small onClick={onAdd}>
+          <PlusIcon />
+          {t("Add item")}
+        </GhostButton>
+      )}
+    </div>
+  );
+}
+
+/** Lists every pool item that still fits the container; a click adds one and
+ * the list re-filters. An item goes to a free fixed slot when one takes it
+ * (canteen, flashlight, a typed magazine pouch), otherwise into the cargo space. */
+function ItemPicker({
+  row,
+  pool,
+  lookup,
+  title,
+  onAdd,
   onClose,
 }: {
-  faction: string;
-  kitRef: string;
-  kitName: string;
+  row: KitContainerCheck;
+  pool: KitItem[];
+  lookup: KitLookup;
+  title: string;
+  onAdd: (ref: string, where: "c" | "s") => void;
   onClose: () => void;
 }) {
   const t = useT();
   const lang = useLang();
-  // undefined = loading, null = this faction has no harvested data
-  const [file, setFile] = useState<KitFile | null | undefined>(undefined);
-
-  useEffect(() => {
-    let alive = true;
-    loadKitFile(faction).then((f) => {
-      if (alive) setFile(f);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [faction]);
-
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -161,9 +274,193 @@ export default function KitViewModal({
     return () => window.removeEventListener("keydown", onKey, { capture: true });
   }, [onClose]);
 
+  const fitting = useMemo(() => {
+    const out: { item: KitItem; where: "c" | "s"; name: string; category: string }[] = [];
+    for (const item of pool) {
+      const where = canAdd(row.container, row.contents, "s", item.r, lookup, row.extraWeight)
+        ? "s"
+        : canAdd(row.container, row.contents, "c", item.r, lookup, row.extraWeight)
+          ? "c"
+          : null;
+      if (!where) continue;
+      const entry = arsenalPoolByRef.get(item.r) as { category?: string } | undefined;
+      out.push({ item, where, name: kitItemName(item, item.r, lang), category: entry?.category ?? "Other" });
+    }
+    return out.sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
+  }, [pool, row, lookup, lang]);
+  const categories = useMemo(() => [...new Set(fitting.map((f) => f.category))], [fitting]);
+  const tokens = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = fitting.filter(
+    (f) =>
+      (!category || f.category === category) &&
+      tokens.every((tok) => f.name.toLowerCase().includes(tok) || f.item.r.toLowerCase().includes(tok)),
+  );
+  const bag = row.container.bag;
+
+  return (
+    <div className="fixed inset-0 z-[3100] bg-black/60 flex items-start justify-center p-4 pt-[8vh]" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("Add item")}
+        className="bg-[#202427] rounded-[12px] p-4 flex flex-col gap-3 w-full max-w-[520px] max-h-[80dvh] shadow-[0px_16px_32px_0px_rgba(0,0,0,0.4)] animate-[mbFadeSlide_0.2s_ease]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="flex-1 min-w-0">
+            <h2 className="font-slab text-[16px] font-medium text-white truncate">{t("Add item")}</h2>
+            <div className="text-[11px] text-white/40 truncate">{title}</div>
+          </div>
+          <XButton ariaLabel={t("Dismiss")} onClick={onClose} />
+        </div>
+        {bag && (
+          <div className="shrink-0 flex flex-col gap-1">
+            <div className="text-[11px] text-white/40 tabular-nums">
+              {Math.round(row.usedVolume)} / {Math.round(bag.volume)} {t("cm³")}
+            </div>
+            <CapacityBar used={row.usedVolume} max={bag.volume} />
+          </div>
+        )}
+        <div className="relative shrink-0">
+          <TextInput
+            type="text"
+            autoFocus
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t("Search items…")}
+            className="!h-[36px] text-[12px] w-full"
+          />
+        </div>
+        {categories.length > 1 && (
+          <div className="flex flex-wrap gap-1 shrink-0">
+            {["", ...categories].map((cat) => (
+              <button
+                key={cat || "all"}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`px-2 h-[24px] rounded-full text-[11px] transition-colors ${
+                  category === cat ? "bg-[#f4db50] text-black" : "bg-[#14181a] text-white/70 hover:bg-[#2e3439]"
+                }`}
+              >
+                {cat ? t(cat) : t("All")}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="flex flex-col gap-1 overflow-y-auto min-h-0">
+          {shown.map((f) => (
+            <button
+              key={f.item.r}
+              type="button"
+              onClick={() => onAdd(f.item.r, f.where)}
+              className="w-full text-left rounded-[6px] hover:bg-[#2e3439] transition-colors px-1 py-1 flex items-center gap-2 min-w-0"
+            >
+              <Thumb refStr={f.item.r} />
+              <div className="flex-1 min-w-0">
+                <div className="text-[12px] text-white truncate" title={f.name}>
+                  {f.name}
+                </div>
+                <div className="text-[11px] text-white/40 tabular-nums">
+                  {f.where === "s" ? `${t("In its own slot")} · ` : `${Math.round(carriedVolume(f.item))} ${t("cm³")} · `}
+                  {fmtKg(carriedWeight(f.item))} {t("kg")}
+                </div>
+              </div>
+              <PlusIcon />
+            </button>
+          ))}
+          {shown.length === 0 && (
+            <div className="text-[12px] text-white/40 py-4 text-center">
+              {fitting.length === 0 ? t("Nothing else fits here.") : t("No matching items")}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function KitViewModal({
+  faction,
+  kitRef,
+  kitName,
+  seats,
+  edit,
+  onEdit,
+  onClose,
+}: {
+  faction: string;
+  kitRef: string;
+  kitName: string;
+  /** seats using this loadout — the edit applies to all of them */
+  seats: number;
+  edit: KitEdit | undefined;
+  onEdit: (next: KitEdit | undefined) => void;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const lang = useLang();
+  // undefined = loading, null = this faction has no harvested data
+  const [file, setFile] = useState<KitFile | null | undefined>(undefined);
+  const [pool, setPool] = useState<KitItem[] | null>(null);
+  const [picker, setPicker] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    loadKitFile(faction).then((f) => {
+      if (!alive) return;
+      setFile(f);
+      if (f) loadPoolItems(f.set).then((p) => alive && setPool(p));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [faction]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // the item picker sits on top and owns Escape while it is open
+      if (e.key !== "Escape" || picker !== null) return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  }, [onClose, picker]);
+
   const view = useMemo(() => (file ? buildKitView(file, kitRef, lang) : null), [file, kitRef, lang]);
+  const lookup = useMemo(() => (file ? kitLookup(file, pool ?? []) : () => undefined), [file, pool]);
+  const check = useMemo(() => (file ? checkKit(file, kitRef, edit, lookup) : null), [file, kitRef, edit, lookup]);
+  const editable = !!pool && kitEditable(file, kitRef);
   const slotLabel = (slot: string) => (SLOT_LABELS[slot] ? t(SLOT_LABELS[slot]) : humanizeSlot(slot));
-  const carried = view ? view.containers.reduce((n, c) => n + [...c.items, ...c.attached].reduce((m, l) => m + l.count, 0), 0) : 0;
+
+  const rows = check?.containers ?? [];
+  const sumWeight = (refs: string[]) => refs.reduce((n, ref) => n + carriedWeight(lookup(ref)), 0);
+  // the harvested total already counts the game's contents; swap in the edited ones
+  const delta = rows.reduce((n, r) => {
+    const base = baselineContents(r.container);
+    return n + sumWeight([...r.contents.c, ...r.contents.s]) - sumWeight([...base.c, ...base.s]);
+  }, 0);
+  const carried = rows.reduce(
+    (n, r) => n + r.contents.c.length + r.contents.s.length + r.container.slots.filter((s) => s.item && s.prefilled).length + (r.container.bag?.fixed.length ?? 0),
+    0,
+  );
+  const edited = !!edit && Object.keys(edit).length > 0;
+  const setContents = (row: KitContainerCheck, next: { c: string[]; s: string[] }) =>
+    onEdit(withContainerEdit(edit, row.container.path, baselineContents(row.container), next));
+  const pickerRow = picker ? rows.find((r) => r.container.path === picker) ?? null : null;
+  // containers something from the pool still fits into (drives the Add button; a
+  // container that is empty AND can never take anything — an assembled vest's
+  // root — is not shown at all)
+  const addable = useMemo(() => {
+    const out = new Set<string>();
+    if (!editable || !pool) return out;
+    for (const r of rows) {
+      if (pool.some((it) => canAdd(r.container, r.contents, "s", it.r, lookup, r.extraWeight) || canAdd(r.container, r.contents, "c", it.r, lookup, r.extraWeight))) out.add(r.container.path);
+    }
+    return out;
+  }, [editable, pool, rows, lookup]);
+  const hasContents = (r: KitContainerCheck) => r.contents.c.length + r.contents.s.length + r.container.slots.filter((s) => s.item && s.prefilled).length + (r.container.bag?.fixed.length ?? 0) > 0;
+  const shownRows = rows.filter((r) => hasContents(r) || r.container.bag || addable.has(r.container.path));
 
   return (
     <div className="fixed inset-0 z-[3000] bg-black/60 flex items-start justify-center p-4 pt-[6vh]" onClick={onClose}>
@@ -176,13 +473,21 @@ export default function KitViewModal({
       >
         <div className="flex items-center gap-2 shrink-0">
           <div className="flex-1 min-w-0">
-            <h2 className="font-slab text-[16px] font-medium text-white truncate">{kitName}</h2>
+            <h2 className="font-slab text-[16px] font-medium text-white truncate">
+              {kitName}
+              {edited && <span className="ml-2 align-middle text-[11px] font-sans font-normal text-[#f4db50]">{t("Edited")}</span>}
+            </h2>
             {view && (
               <div className="text-[11px] text-white/40 tabular-nums">
-                {t("Total weight")} {fmtKg(view.totalWeight)} {t("kg")} · {t("{n} carried items").replace("{n}", String(carried))}
+                {t("Total weight")} {fmtKg(view.totalWeight + delta)} {t("kg")} · {t("{n} carried items").replace("{n}", String(carried))}
               </div>
             )}
           </div>
+          {edited && editable && (
+            <GhostButton small onClick={() => onEdit(undefined)}>
+              {t("Reset to default")}
+            </GhostButton>
+          )}
           <XButton ariaLabel={t("Dismiss")} onClick={onClose} />
         </div>
 
@@ -216,8 +521,17 @@ export default function KitViewModal({
             <div className="flex-1 min-w-0 flex flex-col gap-2 sm:overflow-y-auto sm:pr-1">
               <h3 className="text-[12px] text-white/60 shrink-0">{t("Carried")}</h3>
               <div className="columns-1 md:columns-2 gap-2">
-                {view.containers.map((c) => (
-                  <ContainerCard key={c.key} c={c} slotLabel={slotLabel(c.parentSlot ?? "")} />
+                {shownRows.map((r) => (
+                  <ContainerCard
+                    key={r.container.path}
+                    row={r}
+                    slotLabel={slotLabel(r.container.wornSlot)}
+                    lookup={lookup}
+                    editable={editable}
+                    canAddMore={addable.has(r.container.path)}
+                    onContents={(next) => setContents(r, next)}
+                    onAdd={() => setPicker(r.container.path)}
+                  />
                 ))}
               </div>
             </div>
@@ -226,10 +540,30 @@ export default function KitViewModal({
 
         {file && (
           <div className="text-[11px] text-white/40 shrink-0">
-            {t("As the game spawns this loadout. Read from the engine on {date}.").replace("{date}", file.harvested)}
+            {editable
+              ? t("Changes apply to every seat with this loadout ({n}).").replace("{n}", String(seats))
+              : t("As the game spawns this loadout. Read from the engine on {date}.").replace("{date}", file.harvested)}
           </div>
         )}
       </div>
+
+      {pickerRow && pool && (
+        <div onClick={(e) => e.stopPropagation()}>
+          <ItemPicker
+            row={pickerRow}
+            pool={pool}
+            lookup={lookup}
+            title={kitItemName(lookup(pickerRow.container.item), pickerRow.container.item, lang)}
+            onAdd={(ref, where) =>
+              setContents(pickerRow, {
+                c: where === "c" ? [...pickerRow.contents.c, ref] : pickerRow.contents.c,
+                s: where === "s" ? [...pickerRow.contents.s, ref] : pickerRow.contents.s,
+              })
+            }
+            onClose={() => setPicker(null)}
+          />
+        </div>
+      )}
     </div>
   );
 }

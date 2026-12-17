@@ -1,29 +1,30 @@
-// Kit data: what each playable loadout REALLY carries, as the engine spawns it.
-// Files in /public/data/kits are written by generator/tools/loadout-harvest
-// (Workbench run per faction mod; see that tool's header). They are fetched on
-// demand — the data is ~100 KB per faction and only the kit view needs it.
+// Kit data: what each playable loadout REALLY carries, as the engine spawns it,
+// plus the helpers of the loadout editor. Files in /public/data/kits are
+// written by generator/tools/loadout-harvest (one Workbench run per faction
+// mod; see that tool's header). They are fetched on demand — ~100 KB per
+// faction, and only the kit view / export need them.
 //
 // Why harvested and not read from the prefab: entries that do not fit are
 // dropped at spawn, slots pre-fill themselves, and sizes/capacities have engine
-// defaults the prefab text does not show (spike 2026-12-17).
-import { arsenalPoolByRef } from "@/lib/mission";
+// defaults the prefab text does not show (spike 2026-12-17). The fit rules
+// themselves live in generator/kitModel.mjs (shared with the generator tools).
+import {
+  isNoopEdit,
+  kitContainers,
+  kitEmission,
+  type KitDataFile,
+  type KitEdit,
+  type KitItemRecord,
+  type KitLookup,
+  type KitPlan,
+  type KitSlotNode,
+  type KitStorageNode,
+} from "mission-gen";
+import { arsenalPoolByRef, type Mission } from "@/lib/mission";
 import type { Lang } from "@/lib/i18n";
 
-/** One prefab seen in a kit. v = volume cm³, w = own weight kg, tw/tv = weight /
- * volume of a full leaf instance when it differs (a loaded magazine). */
-export type KitItem = { r: string; v: number; w: number; d: number[] | null; t: string; n?: string; nr?: string; tw?: number; tv?: number };
-export type KitSlot = { k?: string; i?: number; s?: KitStorage[] };
-/** cap = [max volume, dim x, dim y, dim z, max weight (-1 = no limit)], p = purpose flags */
-export type KitStorage = { c: number; cap: [number, number, number, number, number]; p: number; n: KitSlot[] };
-export type KitFile = {
-  version: 1;
-  faction: string;
-  set: string;
-  harvested: string;
-  classes: string[];
-  items: KitItem[];
-  kits: Record<string, { s?: KitStorage[] }>;
-};
+export type KitFile = KitDataFile;
+export type KitItem = KitItemRecord;
 type KitIndex = {
   version: 1;
   factions: Record<string, { file: string; set: string; kits: number; aliasOf?: string }>;
@@ -32,6 +33,7 @@ type KitIndex = {
 
 let indexPromise: Promise<KitIndex | null> | null = null;
 const filePromises = new Map<string, Promise<KitFile | null>>();
+const poolPromises = new Map<string, Promise<KitItem[]>>();
 const fetchJson = <T,>(url: string): Promise<T | null> =>
   fetch(url)
     .then((r) => (r.ok ? (r.json() as Promise<T>) : null))
@@ -47,28 +49,65 @@ export async function loadKitFile(faction: string): Promise<KitFile | null> {
   return filePromises.get(entry.file)!;
 }
 
+/** Every item the editor may add to this faction's kits: the vanilla + core
+ * pool and the faction mod's own pool, measured by the engine with that mod
+ * loaded (a mod can change a vanilla item's type, so tables are per set). */
+export function loadPoolItems(set: string): Promise<KitItem[]> {
+  if (!poolPromises.has(set)) {
+    poolPromises.set(
+      set,
+      fetchJson<{ items: KitItem[] }>(`/data/kits/items-${set}.json`)// never offered: nc = the engine did not put the item into a large pack at all; g = gear with its
+      // own storage (pouches, vests, packs, clothing), which the engine does not place reliably as loose cargo
+      .then((f) => (f?.items ?? []).filter((i) => i.v >= 0 && !i.nc && !i.g)),
+    );
+  }
+  return poolPromises.get(set)!;
+}
+
+/** ref → item record over the kit file's own items and the addable pool. */
+export function kitLookup(file: KitFile, pool: KitItem[]): KitLookup {
+  const table = new Map<string, KitItem>();
+  for (const it of pool) table.set(it.r, it);
+  for (const it of file.items) if (!table.has(it.r)) table.set(it.r, it);
+  return (ref) => table.get(ref);
+}
+
+/** A kit is editable once its harvest carries the prefab's entry GUIDs (the
+ * edited prefab has to blank every inherited entry by GUID). */
+export const kitEditable = (file: KitFile | null | undefined, kitRef: string) => !!file?.kits[kitRef]?.e;
+
+/** Generator input for every edited kit a seat uses: { base, blank, entries }.
+ * Throws with a readable message when an edit no longer fits (e.g. the kit data
+ * was re-harvested after a mod update and a pouch shrank). */
+export async function editedKitPlans(m: Mission): Promise<(KitPlan & { base: string })[]> {
+  const used = new Set(m.groups.flatMap((g) => (g.slots ?? []).map((s) => s.loadout)).filter(Boolean));
+  const edited = [...used].filter((ref) => m.kitEdits[ref] && Object.keys(m.kitEdits[ref]).length);
+  if (!edited.length) return [];
+  const file = await loadKitFile(m.playableFaction);
+  if (!file) return [];
+  const lookup = kitLookup(file, await loadPoolItems(file.set));
+  const out: (KitPlan & { base: string })[] = [];
+  for (const ref of edited) {
+    if (!kitEditable(file, ref)) continue;
+    const containers = kitContainers(file, ref);
+    if (!containers || isNoopEdit(containers, m.kitEdits[ref])) continue;
+    const plan = kitEmission(file, ref, m.kitEdits[ref], lookup);
+    if (plan) out.push({ base: ref, ...plan });
+  }
+  return out;
+}
+
 // ---- view model -------------------------------------------------------------
 
 export type KitLine = { ref: string; name: string; count: number; weight: number };
 export type KitWeapon = { item: KitLine; attachments: KitLine[] };
-export type KitContainer = {
-  key: string;
-  /** the container itself (jacket, pouch, backpack…) */
-  item: KitLine;
-  /** worn slot the container belongs to ("Vest" for the vest and for each of its pouches) */
-  parentSlot: string | null;
-  /** cargo capacity, null when the container only has fixed slots */
-  capacity: { usedVolume: number; maxVolume: number; usedWeight: number; maxWeight: number } | null;
-  /** loose cargo */
-  items: KitLine[];
-  /** items held by fixed slots (canteen, flashlight, a typed magazine pouch) */
-  attached: KitLine[];
-};
+/** The read-only half of the kit view: what the character wears and wields.
+ * Containers and their contents come from the kit model (kitContainers /
+ * checkKit), which also applies the mission's edits. */
 export type KitView = {
   gear: { slot: string; item: KitLine }[];
   weapons: KitWeapon[];
   equipment: KitLine[];
-  containers: KitContainer[];
   totalWeight: number;
 };
 
@@ -77,39 +116,41 @@ const humanize = (ref: string) => basename(ref).replace(/_/g, " ").replace(/\s+/
 
 /** Arsenal-pool name first (weapon variants are disambiguated there), then the
  * harvested in-game name, then the prefab file name. */
-export function kitItemName(item: KitItem, lang: Lang): string {
-  const pool = arsenalPoolByRef.get(item.r) as { name: string; nameRu?: string } | undefined;
+export function kitItemName(item: KitItem | undefined, ref: string, lang: Lang): string {
+  const pool = arsenalPoolByRef.get(ref) as { name: string; nameRu?: string } | undefined;
   if (pool) return (lang === "ru" && pool.nameRu) || pool.name;
-  return (lang === "ru" && item.nr) || item.n || humanize(item.r);
+  return (lang === "ru" && item?.nr) || item?.n || humanize(ref);
 }
 
-const isClass = (file: KitFile, st: KitStorage, re: RegExp) => re.test(file.classes[st.c] ?? "");
+/** Weight of one carried instance (a loaded magazine weighs more than its shell). */
+export const carriedWeight = (item: KitItem | undefined) => (item ? Math.max(0, item.tw ?? item.w) : 0);
+export const carriedVolume = (item: KitItem | undefined) => (item ? Math.max(0, item.v, item.ev ?? 0, item.tv ?? 0, item.rv ?? 0) : 0);
+
+const isClass = (file: KitFile, st: KitStorageNode, re: RegExp) => re.test(file.classes[st.c] ?? "");
 const WORN = /^SCR_CharacterInventoryStorageComponent$/;
 const WEAPONS = /^EquipedWeaponStorageComponent$/;
 const ATTACHMENTS = /WeaponAttachmentsStorageComponent$/;
-const PARTS = /NodeStorageComponent$/;
 const FIXED_SLOTS = /EquipmentStorageComponent$/;
-const CARGO = /(Universal|Filtered)InventoryStorageComponent$/;
 
 export function buildKitView(file: KitFile, kitRef: string, lang: Lang): KitView | null {
   const root = file.kits[kitRef];
   if (!root) return null;
-  const filled = (st: KitStorage) => st.n.filter((x) => x.i !== undefined);
-  const isLeaf = (node: KitSlot) => !node.s || node.s.every((st) => filled(st).length === 0);
+  const filled = (st: KitStorageNode) => st.n.filter((x) => x.i !== undefined);
+  const isLeaf = (node: KitSlotNode) => !node.s || node.s.every((st) => filled(st).length === 0);
   /** Weight of one node with everything inside it. */
-  const weightOf = (node: KitSlot): number => {
-    const own = node.i === undefined ? 0 : file.items[node.i];
-    if (own && isLeaf(node)) return Math.max(0, own.tw ?? own.w);
+  const weightOf = (node: KitSlotNode): number => {
+    const own = node.i === undefined ? undefined : file.items[node.i];
+    if (own && isLeaf(node)) return carriedWeight(own);
     let sum = own ? Math.max(0, own.w) : 0;
     for (const st of node.s ?? []) for (const x of filled(st)) sum += weightOf(x);
     return sum;
   };
-  const line = (node: KitSlot): KitLine => {
+  const line = (node: KitSlotNode): KitLine => {
     const it = file.items[node.i!];
-    return { ref: it.r, name: kitItemName(it, lang), count: 1, weight: weightOf(node) };
+    return { ref: it.r, name: kitItemName(it, it.r, lang), count: 1, weight: weightOf(node) };
   };
   /** Collapse identical prefabs into "3 × …" rows, keeping first-seen order. */
-  const group = (nodes: KitSlot[]): KitLine[] => {
+  const group = (nodes: KitSlotNode[]): KitLine[] => {
     const out = new Map<string, KitLine>();
     for (const n of nodes) {
       const l = line(n);
@@ -122,41 +163,12 @@ export function buildKitView(file: KitFile, kitRef: string, lang: Lang): KitView
     return [...out.values()];
   };
 
-  const view: KitView = { gear: [], weapons: [], equipment: [], containers: [], totalWeight: weightOf(root) };
-
-  const collect = (node: KitSlot, parentSlot: string | null, key: string) => {
-    const cargo: KitSlot[] = [];
-    const attached: KitSlot[] = [];
-    let capacity: KitContainer["capacity"] = null;
-    for (const st of node.s ?? []) {
-      if (isClass(file, st, PARTS)) continue;
-      if (isClass(file, st, CARGO)) {
-        const items = filled(st);
-        cargo.push(...items);
-        // capacity 1 = "no cargo space" (an assembled vest's root); skip the bar
-        if (st.cap[0] > 1) {
-          const usedVolume = items.reduce((s, x) => s + (file.items[x.i!].tv ?? Math.max(0, file.items[x.i!].v)), 0);
-          capacity = { usedVolume, maxVolume: st.cap[0], usedWeight: items.reduce((s, x) => s + weightOf(x), 0), maxWeight: st.cap[4] };
-        }
-      } else if (isClass(file, st, FIXED_SLOTS)) attached.push(...filled(st));
-    }
-    if (capacity || cargo.length || attached.length) {
-      view.containers.push({ key, item: line(node), parentSlot, capacity, items: group(cargo), attached: group(attached) });
-    }
-    // pouches and other parts the clothing is built from
-    for (const st of node.s ?? []) {
-      if (!isClass(file, st, PARTS)) continue;
-      filled(st).forEach((part, n) => collect(part, parentSlot, `${key}/${part.k ?? n}`));
-    }
-  };
-
+  const view: KitView = { gear: [], weapons: [], equipment: [], totalWeight: weightOf(root) };
   for (const st of root.s ?? []) {
     if (isClass(file, st, WORN)) {
       for (const slot of filled(st)) {
-        const slotName = slot.k ?? "";
         // worn rows show the garment's own weight; its contents are listed under Carried
-        view.gear.push({ slot: slotName, item: { ...line(slot), weight: Math.max(0, file.items[slot.i!].w) } });
-        collect(slot, slotName, slotName);
+        view.gear.push({ slot: slot.k ?? "", item: { ...line(slot), weight: Math.max(0, file.items[slot.i!].w) } });
       }
     } else if (isClass(file, st, WEAPONS)) {
       for (const slot of filled(st)) {
@@ -172,4 +184,20 @@ export function buildKitView(file: KitFile, kitRef: string, lang: Lang): KitView
     }
   }
   return view;
+}
+
+/** Tidy a container's edited contents back into the kit's sparse edit map:
+ * contents equal to what the game gives are dropped, an empty map becomes undefined. */
+export function withContainerEdit(
+  edit: KitEdit | undefined,
+  path: string,
+  baseline: { c: string[]; s: string[] },
+  next: { c: string[]; s: string[] },
+): KitEdit | undefined {
+  const same = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join("\n") === [...b].sort().join("\n");
+  const out: KitEdit = { ...(edit ?? {}) };
+  const entry = { ...(same(baseline.c, next.c) ? {} : { c: next.c }), ...(same(baseline.s, next.s) ? {} : { s: next.s }) };
+  if (Object.keys(entry).length) out[path] = entry;
+  else delete out[path];
+  return Object.keys(out).length ? out : undefined;
 }

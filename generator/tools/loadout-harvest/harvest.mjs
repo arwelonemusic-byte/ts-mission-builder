@@ -1,5 +1,5 @@
 // Loadout harvest: reads every playable kit (and every arsenal-pool item) out of
-// the ENGINE and writes the data the web kit view uses.
+// the ENGINE and writes the data the web kit view / editor uses.
 //
 // Why the engine: what a character actually carries is decided at spawn time —
 // entries that do not fit are dropped, slots pre-fill themselves, capacities and
@@ -10,9 +10,16 @@
 //                                              (--bare = without toolkit + core addons)
 //   node harvest.mjs collect <set> [log] [--note "..."]
 //                                              parse a Workbench console.log (default: newest
-//                                              one containing a finished run) → web/public/data/kits,
-//                                              and archive the raw run in input/loadout-harvest
+//                                              finished run) → web/public/data/kits, and archive
+//                                              the raw run in input/loadout-harvest
 //   node harvest.mjs recollect [set]           rebuild the data from the archived runs (no Workbench)
+//   node harvest.mjs verify-build <set> [--fuzz N]
+//                                              write the same addon with EDITED kit prefabs instead:
+//                                              per kit one no-op edit (re-emits what the game gives)
+//                                              and N random valid edits (default 2)
+//   node harvest.mjs verify-collect <set> [log]
+//                                              compare what the engine spawned for those prefabs
+//                                              with what the kit model predicted
 //
 // One run: build → (mod sets: audit.mjs junction <id>) → open the addon's world
 // Worlds/TS_LoadoutHarvest.ent in Workbench → Play → wait for "TSLS|END" in
@@ -33,12 +40,24 @@ const BASE_GAME = "58D0FB3206B6F859";
 const lib = await import(pathToFileURL(join(REPO, "generator", "lib.mjs")).href);
 const cat = await import(pathToFileURL(join(REPO, "generator", "catalogue.mjs")).href);
 const { ARSENAL_POOL } = await import(pathToFileURL(join(REPO, "generator", "arsenal-pool.mjs")).href);
+const { makeFlattener } = await import(pathToFileURL(join(HERE, "prefabText.mjs")).href);
+// Extraction folders (under REF) a set's kit prefabs and their parents can live in, besides the base game.
+const RHS_DUMPS = ["RHS Status Quo", "RHS Status Quo - Content Pack 01", "RHS Status Quo - Content Pack 02"];
+// Measure characters (see the build command): vanilla US rifleman + ALICE medium pack; the GUIDs are the
+// rifleman's inherited InitialInventoryItems members (ACE Medical adds none to it).
+const MEASURE_BASE = "{26A9756790131354}Prefabs/Characters/Factions/BLUFOR/US_Army/Character_US_Rifleman.et";
+const MEASURE_PACK = "{06B68C58B72EAAC6}Prefabs/Items/Equipment/Backpacks/Backpack_ALICE_Medium.et";
+const MEASURE_TARGET = "Back/Backpack_ALICE_Medium.et";
+const MEASURE_BLANK = ["5D7CAAFB9235E902", "5D7CAAFB9235E903", "7A13C0A0F1A85003", "7A13C0A0F1A85004", "54A49B42D138207E", "5538C040738A83D1", "5538C040737C0BE0"];
+const DUMPS = { vanilla: [], rhs: RHS_DUMPS, uk: ["British Forces"], bundeswehr: ["Bundeswehr Mod"], arma2: [...RHS_DUMPS, "Arma II Factions"], sfs: [...RHS_DUMPS, "SFS US Loadout"], sfsrf: [...RHS_DUMPS, "SFS RF Loadout"], sfsfia: [...RHS_DUMPS, "SFS FIA Loadout"] };
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
-const positional = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--note");
+const positional = args.filter((a, i) => !a.startsWith("--") && !["--note", "--fuzz", "--show"].includes(args[i - 1]));
 const [CMD, SET, LOG] = positional;
+const guidOf = (ref) => (String(ref).match(/^\{([0-9A-Fa-f]{16})\}/) ?? [])[1]?.toUpperCase() ?? null;
+const fileOf = (ref) => String(ref).split("/").pop();
 
 // ---------- sets ----------
 const rosterOf = (F) => (F.loadoutSets ? Object.values(F.loadoutSets).flat() : []);
@@ -57,37 +76,23 @@ function harvestSets() {
 }
 const { sets: SETS, aliases: ALIASES } = harvestSets();
 const readIndex = () => (existsSync(join(OUT, "index.json")) ? JSON.parse(readFileSync(join(OUT, "index.json"), "utf8")) : { version: 1, factions: {}, sets: {} });
+const kitRefsOf = (set) => [...new Set(set.factions.flatMap((k) => rosterOf(cat.FACTIONS[k]).map((l) => l.prefab)))];
+const depsOf = (set) => [BASE_GAME, ...(flag("--bare") ? [] : [cat.K.TOOLKIT, ...cat.CORE_ADDONS.map((a) => a.guid)]), ...set.modDeps];
 
-if (CMD === "sets") {
-  const index = readIndex();
-  for (const s of SETS.values()) console.log(`${s.id.padEnd(12)} ${s.factions.join(", ").padEnd(40)} ${index.sets[s.id] ? `harvested ${index.sets[s.id].harvested}${index.sets[s.id].note ? ` (${index.sets[s.id].note})` : ""}` : "NOT HARVESTED"}`);
-  console.log("aliases:", Object.entries(ALIASES).map(([a, b]) => `${a} → ${b}`).join(", ") || "none");
-  process.exit(0);
-}
-const set = SETS.get(SET);
-if (CMD !== "recollect" && (!set || (CMD !== "build" && CMD !== "collect"))) { console.error("usage: harvest.mjs sets | build <set> [--bare] | collect <set> [log] [--note text] | recollect [set]\nsets: " + [...SETS.keys()].join(", ")); process.exit(1); }
-
-const guidOf = (ref) => (String(ref).match(/^\{([0-9A-Fa-f]{16})\}/) ?? [])[1]?.toUpperCase() ?? null;
-const fileOf = (ref) => String(ref).split("/").pop();
-
-// ---------- build ----------
-if (CMD === "build") {
-  const kitRefs = [...new Set(set.factions.flatMap((k) => rosterOf(cat.FACTIONS[k]).map((l) => l.prefab)))];
-  const itemRefs = [...new Set([...ARSENAL_POOL, ...cat.CORE_ARSENAL_POOL, ...(cat.MOD_ARSENAL_POOLS[set.id] ?? [])].map((i) => i.ref))];
-  const deps = [BASE_GAME, ...(flag("--bare") ? [] : [cat.K.TOOLKIT, ...cat.CORE_ADDONS.map((a) => a.guid)]), ...set.modDeps];
-  const files = new Map();
+// ---------- the throwaway addon ----------
+function writeAddon(set, characters, items, extraFiles = new Map(), probes = []) {
+  const deps = depsOf(set);
+  const files = new Map(extraFiles);
   const list = (arr) => arr.map((r) => `  "${r}"`).join("\n");
   files.set("addon.gproj", `GameProject {\n ID "TSLoadoutHarvest"\n GUID "7A10AD0057EEEE01"\n TITLE "TS Loadout Harvest"\n Dependencies {\n${deps.map((d) => `  "${d}"`).join("\n")}\n }\n Configurations {\n${["PC", "XBOX_ONE", "XBOX_SERIES", "PS4", "PS5", "HEADLESS"].map((p) => `  GameProjectConfig ${p} {\n  }`).join("\n")}\n }\n}\n`);
   files.set("Worlds/TS_LoadoutHarvest.ent", `SubScene {\n Parent "${cat.TERRAINS.arland.parent}"\n}\n`);
   files.set("Worlds/TS_LoadoutHarvest.ent.meta", lib.meta("ENTResourceClass", "7A10AD0057EEEE02", "Worlds/TS_LoadoutHarvest.ent"));
-  files.set("Worlds/TS_LoadoutHarvest_Layers/default.layer", `TS_LoadoutHarvestRunner Runner {\n coords 1500 40 2500\n m_aCharacters {\n${list(kitRefs)}\n }\n m_aItems {\n${list(itemRefs)}\n }\n}\n`);
+  files.set("Worlds/TS_LoadoutHarvest_Layers/default.layer", `TS_LoadoutHarvestRunner Runner {\n coords 1500 40 2500\n m_iBatch 12\n m_iWaitFrames 4\n m_aCharacters {\n${list(characters)}\n }\n${items.length ? ` m_aItems {\n${list(items)}\n }\n` : ""}${probes.length ? ` m_aProbes {\n${list(probes)}\n }\n` : ""}}\n`);
   files.set("scripts/Game/TS_LoadoutHarvest/TS_LoadoutHarvestRunner.c", readFileSync(join(HERE, "TS_LoadoutHarvestRunner.c"), "utf8"));
   if (existsSync(ADDON)) rmSync(ADDON, { recursive: true, force: true });
   for (const [rel, text] of files) { const p = join(ADDON, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text.replace(/\r\n/g, "\n")); }
-  console.log(`set ${set.id}: ${kitRefs.length} kits (${set.factions.join(", ")}), ${itemRefs.length} items`);
   console.log(`addon → ${ADDON}\ndependencies: ${deps.join(" ")}`);
   if (set.modDeps.length) console.log(`mod set: run  node .claude/skills/addon-audit/scripts/audit.mjs junction ${set.id}  before launching Workbench (and --remove afterwards)`);
-  process.exit(0);
 }
 
 // ---------- item names ----------
@@ -128,124 +133,321 @@ function resolverFor(locale) {
   });
 }
 
-// ---------- collect ----------
-function newestFinishedLog() {
+// ---------- run parsing ----------
+function readRun(path) {
+  if (path) { const buf = readFileSync(path); return { path, text: (path.endsWith(".gz") ? gunzipSync(buf) : buf).toString("utf8") }; }
   const dir = join(WB, "logs");
   const cands = readdirSync(dir).map((d) => join(dir, d, "console.log")).filter((p) => existsSync(p)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
   for (const p of cands.slice(0, 6)) { const t = readFileSync(p, "utf8"); if (t.includes("TSLS|END")) return { path: p, text: t }; }
   throw new Error("no recent console.log with a finished run (TSLS|END)");
 }
-function collect(set, LOG, fromArchive) {
-let source;
-if (LOG) { const buf = readFileSync(LOG); source = { path: LOG, text: (LOG.endsWith(".gz") ? gunzipSync(buf) : buf).toString("utf8") }; } else source = newestFinishedLog();
-
-const metaLine = source.text.match(/TSLSMETA\|([^|\r\n]*)\|([^\r\n]*)/);
-const en = resolverFor("en_us"), ru = resolverFor("ru_ru");
+const UTILITY = /^(SCR_HandSlotStorageComponent|SCR_IdentityItemStorageComponent|SCR_SalineStorageComponent|SCR_TourniquetStorageComponent)$/;
 const r3 = (n) => Math.round(n * 1000) / 1000;
 const vecOf = (s) => (s ? s.replace(/[<>]/g, "").split(",").map((x) => r3(+x)) : null);
-// item table shared by the whole set; nodes reference it by index
-const items = []; const itemIdx = new Map(); const classes = []; const classIdx = new Map(); const unresolved = new Set();
-const cls = (name) => { if (!classIdx.has(name)) { classIdx.set(name, classes.length); classes.push(name); } return classIdx.get(name); };
-function item(f, at) { // f = split line, at = index of the prefab field
-  const ref = f[at]; let i = itemIdx.get(ref);
-  if (i === undefined) {
-    i = items.length; itemIdx.set(ref, i);
-    const rec = { r: ref, v: r3(+f[at + 1]), w: r3(+f[at + 2]), d: vecOf(f[at + 3]), t: f[at + 6] || "NONE" };
-    const raw = f.slice(at + 7).join("|"); const nameEn = en(raw), nameRu = ru(raw);
-    if (nameEn) rec.n = nameEn; else if (raw) unresolved.add(raw);
-    if (nameRu && nameRu !== nameEn) rec.nr = nameRu;
-    items.push(rec);
-  }
-  return { i, totVol: r3(+f[at + 4]), totW: r3(+f[at + 5]) };
-}
-const UTILITY = /^(SCR_HandSlotStorageComponent|SCR_IdentityItemStorageComponent|SCR_SalineStorageComponent|SCR_TourniquetStorageComponent)$/;
-const owners = new Map(); // tag → { root, nodes: Map(path → node), storages: Map(path#k → storage) }
-const characters = new Map(); const measured = new Map(); let finished = false; let spawnFails = 0;
-for (const raw of source.text.split(/\r?\n/)) {
-  const at = raw.indexOf("TSLS|"); if (at < 0) continue; const f = raw.slice(at).split("|");
-  if (f[1] === "END") { finished = true; continue; }
-  if (f[1] === "A") {
-    if (f[4] === "SPAWNFAIL") { spawnFails++; continue; }
-    const it = item(f, 3); const root = { i: it.i }; const o = { root, nodes: new Map([["", root]]), storages: new Map() };
-    owners.set("A" + f[2], o); measured.set(f[3], root); continue;
-  }
-  if (f[1] === "C") {
-    if (f[5] === "SPAWNFAIL") { spawnFails++; continue; }
-    if (f[3] !== "1") continue;
-    const root = {}; owners.set(`C${f[2]}.1`, { root, nodes: new Map([["", root]]), storages: new Map() }); characters.set(f[4], root); continue;
-  }
-  if (f[1] !== "S" && f[1] !== "L") continue;
-  const o = owners.get(f[2]); if (!o) continue;
-  if (f[1] === "S") {
-    const node = o.nodes.get(f[3]); if (!node) continue;
-    const st = { c: cls(f[4]), cap: [r3(+f[7]), ...(vecOf(f[9]) ?? [0, 0, 0]), r3(+f[10])], p: +f[11], n: [] };
-    (node.s ??= []).push(st); o.storages.set(f[3] + "#" + f[5], st); continue;
-  }
-  const st = o.storages.get(f[3] + "#" + f[4]); if (!st) continue;
-  const slot = {}; if (f[6]) slot.k = f[6];
-  if (f[7]) {
-    const it = item(f, 7); slot.i = it.i; slot.tw = it.totW; slot.tv = it.totVol;
-    o.nodes.set((f[3] ? f[3] + "/" : "") + f[6] + "/" + fileOf(f[7]), slot);
-  }
-  st.n.push(slot);
-}
-if (!finished) throw new Error(`${source.path}: run did not finish (no TSLS|END)`);
-// tidy: drop empty utility storages; leaf totals move to the item table when they differ from the item's own
-function tidy(node) {
-  if (node.s) {
-    node.s = node.s.filter((st) => !(UTILITY.test(classes[st.c]) && st.n.every((x) => x.i === undefined)));
-    for (const st of node.s) for (const x of st.n) tidy(x);
-    if (!node.s.length) delete node.s;
-  }
-  if (node.i !== undefined) {
-    const leaf = !node.s || node.s.every((st) => st.n.every((x) => x.i === undefined));
-    const rec = items[node.i];
-    if (leaf && node.tw !== undefined) { if (Math.abs(node.tw - rec.w) > 0.0005) rec.tw = node.tw; if (Math.abs(node.tv - rec.v) > 0.05) rec.tv = node.tv; }
-    delete node.tw; delete node.tv;
-  }
-}
-for (const root of [...characters.values(), ...measured.values()]) tidy(root);
+/** → { characters: Map(ref → tree root), measured: Map(ref → node), items, classes, unresolved, spawnFails }.
+ * The runner prints depth-first (a slot's L line, then that item's own S/F/L lines), so a path
+ * always refers to the most recent item logged under it — duplicates (two flares in one bag) stay apart. */
+function parseRun(source) {
+  const en = resolverFor("en_us"), ru = resolverFor("ru_ru");
+  const items = []; const itemIdx = new Map(); const classes = []; const classIdx = new Map(); const unresolved = new Set();
+  const cls = (name) => { if (!classIdx.has(name)) { classIdx.set(name, classes.length); classes.push(name); } return classIdx.get(name); };
+  // An item reports its real size only while it sits in a storage (standalone, a size derived from
+  // dimensions or the mesh is the raw 100 cm3 / 10x10x10 default). A record measured outside a
+  // storage carries u: 1 and is replaced by the first in-storage sighting.
+  const item = (f, at, inStorage) => { // f = split line, at = index of the prefab field
+    const ref = f[at]; let i = itemIdx.get(ref);
+    if (i !== undefined && items[i].u && inStorage) { const rec = items[i]; rec.v = r3(+f[at + 1]); rec.w = r3(+f[at + 2]); rec.d = vecOf(f[at + 3]); rec.t = f[at + 6] || "NONE"; delete rec.u; }
+    if (i === undefined) {
+      i = items.length; itemIdx.set(ref, i);
+      const rec = { r: ref, v: r3(+f[at + 1]), w: r3(+f[at + 2]), d: vecOf(f[at + 3]), t: f[at + 6] || "NONE" };
+      const raw = f.slice(at + 7).join("|"); const nameEn = en(raw), nameRu = ru(raw);
+      if (nameEn) rec.n = nameEn; else if (raw) unresolved.add(raw);
+      if (nameRu && nameRu !== nameEn) rec.nr = nameRu;
+      items.push(rec);
+    }
+    return { i, totVol: r3(+f[at + 4]), totW: r3(+f[at + 5]) };
+  };
+  const declared = new Map(); // measure index → { strategy, volume } the prefab declares (Z lines)
+  const measureIdx = new Map(); // measure index → item index
+  const cargoSeen = new Map(); // character ref → [{ path, ref, booked, dims }] items sitting in a cargo storage, with the space the storage booked
+  const owners = new Map(); // tag → { root, nodes: Map(path → node), storages: Map(path#k → storage) }
+  const characters = new Map(); const measured = new Map(); let finished = false; let spawnFails = 0;
+  for (const raw of source.text.split(/\r?\n/)) {
+    const at = raw.indexOf("TSLS|"); if (at < 0) continue; const f = raw.slice(at).split("|");
+    if (f[1] === "END") { finished = true; continue; }
+    if (f[1] === "A") {
+      if (f[4] === "SPAWNFAIL") { spawnFails++; continue; }
+      const it = item(f, 3, false); const root = { i: it.i, tw: it.totW, tv: it.totVol }; measureIdx.set(f[2], it.i);
 
-const byGuid = new Map([...characters].map(([ref, root]) => [guidOf(ref), root]));
-const today = metaLine?.[1] || (fromArchive ? statSync(LOG).mtime : new Date()).toISOString().slice(0, 10);
-const note = opt("--note") ?? (metaLine?.[2] || null);
-if (!fromArchive) {
-  mkdirSync(ARCHIVE, { recursive: true });
-  const lines = source.text.split(/\r?\n/).filter((l) => l.includes("TSLS|")).map((l) => l.slice(l.indexOf("TSLS|")));
-  writeFileSync(join(ARCHIVE, set.id + ".txt.gz"), gzipSync(["TSLSMETA|" + today + "|" + (note ?? ""), ...lines].join("\n")));
+      owners.set("A" + f[2], { root, nodes: new Map([["", root]]), storages: new Map() }); measured.set(f[3], root); continue;
+    }
+
+    if (f[1] === "Z") { declared.set(f[2], { strategy: +f[3], volume: r3(+f[4]) }); continue; }
+    if (f[1] === "C") {
+      if (f[5] === "SPAWNFAIL") { spawnFails++; continue; }
+      if (f[3] !== "1") continue;
+      const root = {}; owners.set(`C${f[2]}.1`, { root, nodes: new Map([["", root]]), storages: new Map(), ref: f[4] }); characters.set(f[4], root); continue;
+    }
+    if (f[1] === "E") { // an effective InitialInventoryItems member of the prefab: E|idx|guid (always empty)|target|purpose|count
+      const root = owners.get(`C${f[2]}.1`)?.root; if (root) (root.entries ??= []).push({ target: f[4], purpose: +f[5], items: [] }); continue;
+    }
+    if (f[1] === "EI") { const list = owners.get(`C${f[2]}.1`)?.root.entries; if (list?.length) list[list.length - 1].items.push(f[4]); continue; }
+    if (f[1] === "F") { // slot source data: F|tag|path|k|slot|enabled|prefill|allowed|compatible
+      const st = owners.get(f[2])?.storages.get(f[3] + "#" + f[4]); if (!st) continue;
+      const types = [...new Set([f[8], f[9]].flatMap((x) => (x && x !== "?" ? x.split(",") : [])).filter(Boolean))];
+      (st.f ??= new Map()).set(f[5], { enabled: f[6] !== "false" && f[6] !== "0", prefill: !!f[7], types });
+      continue;
+    }
+    if (f[1] !== "S" && f[1] !== "L") continue;
+    const o = owners.get(f[2]); if (!o) continue;
+    if (f[1] === "S") {
+      const node = o.nodes.get(f[3]); if (!node) continue;
+      const st = { c: cls(f[4]), cap: [r3(+f[7]), ...(vecOf(f[9]) ?? [0, 0, 0]), r3(+f[10])], p: +f[11], n: [] };
+      (node.s ??= []).push(st); o.storages.set(f[3] + "#" + f[5], st);
+      if (o.ref && /(Universal|Filtered)InventoryStorageComponent$/.test(f[4]) && +f[7] > 1) st.booked = r3(+f[8]); // occupied space, read back by collect for measure characters
+      continue;
+    }
+    const st = o.storages.get(f[3] + "#" + f[4]); if (!st) continue;
+    const slot = {}; if (f[6]) slot.k = f[6];
+    const def = st.f?.get(f[6]);
+    if (def) { slot.f = def.types; if (def.prefill && def.enabled) slot.pf = 1; if (!def.enabled) slot.en = 0; }
+    if (f[7]) {
+      const it = item(f, 7, true); slot.i = it.i; slot.tw = it.totW; slot.tv = it.totVol;
+      if (o.ref && st.booked !== undefined) { if (!cargoSeen.has(o.ref)) cargoSeen.set(o.ref, []); cargoSeen.get(o.ref).push({ path: f[3], ref: f[7], booked: st.booked, dims: vecOf(f[10]) }); }
+      o.nodes.set((f[3] ? f[3] + "/" : "") + f[6] + "/" + fileOf(f[7]), slot);
+    }
+    st.n.push(slot);
+  }
+  if (!finished) throw new Error(`${source.path}: run did not finish (no TSLS|END)`);
+  // tidy: drop empty utility storages; totals of a full leaf (a loaded magazine) and of an item
+  // measured on its own (a weapon with its default attachments) move to the item table
+  const tidy = (node, standalone) => {
+    if (node.s) {
+      node.s = node.s.filter((st) => !(UTILITY.test(classes[st.c]) && st.n.every((x) => x.i === undefined)));
+      for (const st of node.s) { delete st.f; delete st.booked; }
+      for (const st of node.s) for (const x of st.n) tidy(x, false);
+      if (!node.s.length) delete node.s;
+    }
+    if (node.i !== undefined) {
+      const leaf = !node.s || node.s.every((st) => st.n.every((x) => x.i === undefined));
+      const rec = items[node.i];
+      if ((leaf || standalone) && node.tw !== undefined) { if (Math.abs(node.tw - rec.w) > 0.0005) rec.tw = node.tw; if (Math.abs(node.tv - rec.v) > 0.05) rec.tv = node.tv; }
+      delete node.tw; delete node.tv;
+    }
+  };
+  for (const root of characters.values()) tidy(root, false);
+  for (const root of measured.values()) tidy(root, true);
+  // rv = the volume the prefab declares (the 100 cm3 default included), when larger than what the item
+  // reports. An item sized by its dimensions is booked at either figure when a character spawns (a
+  // 1 cm3 patch took 100 cm3 of a jacket in three random edits), so the validator counts the larger.
+  for (const [m, decl] of declared) { const rec = items[measureIdx.get(m)]; if (!rec) continue; delete rec.rv; if (decl.volume > rec.v + 0.05) rec.rv = decl.volume; }
+  // g = gear with its own cargo space, slots or pouches. The editor never offers it as loose cargo: the
+  // one random edit the engine did not honour had a pouch lying inside another pouch.
+  for (const root of measured.values()) if ((root.s ?? []).some((st) => /(Universal|Filtered)InventoryStorageComponent$|EquipmentStorageComponent$|NodeStorageComponent$/.test(classes[st.c]))) items[root.i].g = 1;
+  return { characters, measured, items, itemIdx, classes, unresolved, spawnFails, cargoSeen };
 }
-mkdirSync(OUT, { recursive: true });
-const index = readIndex();
-// Per-file item tables: only the items a file references, re-indexed.
-function pack(roots) {
+/** Re-indexes trees against a per-file item table holding only what they reference. */
+function pack(run, roots) {
   const map = new Map(); const table = [];
-  const remap = (node) => { if (node.i !== undefined) { if (!map.has(node.i)) { map.set(node.i, table.length); table.push(items[node.i]); } node = { ...node, i: map.get(node.i) }; } if (node.s) node.s = node.s.map((st) => ({ ...st, n: st.n.map(remap) })); return node; };
+  const remap = (node) => { if (node.i !== undefined) { if (!map.has(node.i)) { map.set(node.i, table.length); table.push(run.items[node.i]); } node = { ...node, i: map.get(node.i) }; } if (node.s) node.s = node.s.map((st) => ({ ...st, n: st.n.map(remap) })); return node; };
   const out = Object.fromEntries(Object.entries(roots).map(([k, root]) => [k, remap(root)]));
   return { table, out };
 }
-let total = 0;
-for (const key of set.factions) {
-  const roster = rosterOf(cat.FACTIONS[key]); const kits = {}; const missing = [];
-  for (const l of roster) { const root = byGuid.get(guidOf(l.prefab)); if (root) kits[l.prefab] = root; else missing.push(l.name); }
-  const { table, out } = pack(kits);
-  writeFileSync(join(OUT, `${key}.json`), JSON.stringify({ version: 1, faction: key, set: set.id, harvested: today, classes, items: table, kits: out }));
-  index.factions[key] = { file: `${key}.json`, set: set.id, kits: Object.keys(kits).length, ...(missing.length ? { missing } : {}) };
-  total += Object.keys(kits).length;
-  console.log(`${key}: ${Object.keys(kits).length}/${new Set(roster.map((l) => l.prefab)).size} kits${missing.length ? `, MISSING: ${missing.join(", ")}` : ""}`);
-}
-for (const [alias, base] of Object.entries(ALIASES)) if (index.factions[base]) index.factions[alias] = { ...index.factions[base], aliasOf: base };
-if (measured.size) {
-  const { table, out } = pack(Object.fromEntries(measured));
-  writeFileSync(join(OUT, `items-${set.id}.json`), JSON.stringify({ version: 1, set: set.id, harvested: today, classes, items: table, measured: out }));
-}
-index.sets[set.id] = { harvested: today, factions: set.factions, kits: total, items: measured.size, ...(note ? { note } : {}) };
-writeFileSync(join(OUT, "index.json"), JSON.stringify(index, null, 1) + "\n");
-console.log(`set ${set.id}: ${total} kits, ${measured.size} measured items, ${spawnFails} spawn failures, ${unresolved.size} unresolved item names — from ${source.path}`);
-if (flag("--names") && unresolved.size) console.log("  unresolved: " + [...unresolved].slice(0, 40).join(" | "));
+
+// ---------- collect ----------
+function collect(set, logPath, fromArchive) {
+  const source = readRun(logPath);
+  const run = parseRun(source);
+  const metaLine = source.text.match(/TSLSMETA\|([^|\r\n]*)\|([^\r\n]*)/);
+  const today = metaLine?.[1] || (fromArchive ? statSync(logPath).mtime : new Date()).toISOString().slice(0, 10);
+  const note = opt("--note") ?? (metaLine?.[2] || null);
+  if (!fromArchive) {
+    mkdirSync(ARCHIVE, { recursive: true });
+    const lines = source.text.split(/\r?\n/).filter((l) => l.includes("TSLS|")).map((l) => l.slice(l.indexOf("TSLS|")));
+    writeFileSync(join(ARCHIVE, set.id + ".txt.gz"), gzipSync(["TSLSMETA|" + today + "|" + (note ?? ""), ...lines].join("\n")));
+  }
+  // Measure characters → per pool item: ev = the space the pack booked for it, cd = the size it reports
+  // in there, nc = it did not go into the pack at all (the editor never offers such an item as cargo).
+  const measureFile = join(ARCHIVE, `measure-${set.id}.json`); let measuredIn = 0, refused = 0;
+  if (existsSync(measureFile)) {
+    const seenByGuid = new Map([...run.cargoSeen].map(([ref, list]) => [guidOf(ref), list]));
+    const spawned = new Set([...run.characters.keys()].map(guidOf));
+    const idxByGuid = new Map([...run.itemIdx].map(([ref, i]) => [guidOf(ref), i]));
+    for (const m of JSON.parse(readFileSync(measureFile, "utf8"))) {
+      if (!spawned.has(guidOf(m.ref))) continue;
+      const i = idxByGuid.get(guidOf(m.item)); if (i === undefined) continue;
+      const hit = seenByGuid.get(guidOf(m.ref))?.find((x) => x.path === MEASURE_TARGET && guidOf(x.ref) === guidOf(m.item));
+      const rec = run.items[i]; delete rec.ev; delete rec.cd; delete rec.nc;
+      if (hit) { measuredIn++; if (Math.abs(hit.booked - rec.v) > 0.05) rec.ev = hit.booked; if (hit.dims && JSON.stringify(hit.dims) !== JSON.stringify(rec.d)) rec.cd = hit.dims; } else { refused++; rec.nc = 1; }
+    }
+  }
+  mkdirSync(OUT, { recursive: true });
+  const index = readIndex();
+  const byGuid = new Map([...run.characters].map(([ref, root]) => [guidOf(ref), root]));
+  // Entry GUIDs come from prefab text and count only when the flattened entry list equals the engine's.
+  const roots = ["ReforgerData", ...(DUMPS[set.id] ?? [])].map((d) => join(REF, d));
+  const overlays = flag("--bare") ? [] : ["ACE Core", "ACE Medical Core"].map((d) => join(REF, d)); // + the toolkit, which overrides no character
+  // with and without the overlays: an override applies by GUID, and a loadout pack's prefab that shares a
+  // vanilla path under its own GUID (the SFS medic) does not get ACE's medic override; the engine decides
+  const flatteners = [overlays, []].flatMap((ov) => ["layered", "last"].map((policy) => makeFlattener(roots, policy, ov)));
+  // The engine drops a listed item whose resource does not exist (Bundeswehr's base loadout names one), so a
+  // text-side item no kit of the run reports at all is left out of the comparison.
+  const alive = new Set([...run.characters.values()].flatMap((root) => (root.entries ?? []).flatMap((e) => e.items.map((r) => guidOf(r) ?? r.toLowerCase()))));
+  const entryKey = (e, text) => `${e.target}|${e.purpose}|${e.items.map((r) => guidOf(r) ?? r.toLowerCase()).filter((g) => !text || alive.has(g)).join(",")}`;
+  const sameEntries = (a, b) => a.length === b.length && a.map((e) => entryKey(e, true)).sort().join("\n") === b.map((e) => entryKey(e, false)).sort().join("\n");
+  const unverified = [];
+  const entryGuids = (ref, root) => {
+    const engine = root.entries; delete root.entries; if (!engine) return;
+    for (const flat of flatteners) { const text = flat(ref); if (text && sameEntries(text, engine) && text.every((e) => /^[0-9A-F]{16}$/i.test(e.guid))) { root.e = text.map((e) => e.guid.toUpperCase()); return; } }
+    unverified.push(fileOf(ref));
+  };
+  let total = 0, withEntries = 0;
+  for (const key of set.factions) {
+    const roster = rosterOf(cat.FACTIONS[key]); const kits = {}; const missing = [];
+    for (const l of roster) { const root = byGuid.get(guidOf(l.prefab)); if (root) { if (!kits[l.prefab]) entryGuids(l.prefab, root); kits[l.prefab] = root; if (root.e) withEntries++; } else missing.push(l.name); }
+    const { table, out } = pack(run, kits);
+    writeFileSync(join(OUT, `${key}.json`), JSON.stringify({ version: 1, faction: key, set: set.id, harvested: today, classes: run.classes, items: table, kits: out }));
+    index.factions[key] = { file: `${key}.json`, set: set.id, kits: Object.keys(kits).length, ...(missing.length ? { missing } : {}) };
+    total += Object.keys(kits).length;
+    console.log(`${key}: ${Object.keys(kits).length}/${new Set(roster.map((l) => l.prefab)).size} kits${missing.length ? `, MISSING: ${missing.join(", ")}` : ""}`);
+  }
+  for (const [alias, base] of Object.entries(ALIASES)) if (index.factions[base]) index.factions[alias] = { ...index.factions[base], aliasOf: base };
+  // every pool item measured on its own: the flat table the editor adds items from
+  if (run.measured.size) writeFileSync(join(OUT, `items-${set.id}.json`), JSON.stringify({ version: 1, set: set.id, harvested: today, items: [...run.measured.values()].map((root) => run.items[root.i]) }));
+  index.sets[set.id] = { harvested: today, factions: set.factions, kits: total, items: run.measured.size, editable: withEntries, ...(note ? { note } : {}) };
+  writeFileSync(join(OUT, "index.json"), JSON.stringify(index, null, 1) + "\n");
+  if (unverified.length) console.log(`  entry GUIDs NOT verified (kit stays view-only): ${unverified.slice(0, 12).join(", ")}${unverified.length > 12 ? ` … +${unverified.length - 12}` : ""}`);
+  console.log(`set ${set.id}: ${total} kits (${withEntries} editable: entry GUIDs verified against the engine), ${run.measured.size} measured items, ${measuredIn + refused ? `${measuredIn} measured in a pack + ${refused} that do not go in, ` : ""}${run.spawnFails} spawn failures, ${run.unresolved.size} unresolved item names — from ${source.path}`);
+  if (flag("--names") && run.unresolved.size) console.log("  unresolved: " + [...run.unresolved].slice(0, 40).join(" | "));
 }
 
-// ---------- dispatch (after every helper above is initialised) ----------
-if (CMD === "collect") collect(set, LOG ?? null, false);
-if (CMD === "recollect") {
+// ---------- verification of the kit model + emission against the engine ----------
+const loadKitFiles = (set) => set.factions.map((k) => JSON.parse(readFileSync(join(OUT, `${k}.json`), "utf8")));
+function lookupFor(set, files) {
+  const table = new Map();
+  const pool = join(OUT, `items-${set.id}.json`);
+  if (existsSync(pool)) for (const it of JSON.parse(readFileSync(pool, "utf8")).items) table.set(it.r, it);
+  // what the web editor offers (kits.ts loadPoolItems): measured pool items only, never an item known
+  // just from a kit (a pouch with its radio inside has no standalone record)
+  table.addable = [...table.values()].filter((it) => it.v >= 0 && !it.nc && !it.g);
+  for (const f of files) for (const it of f.items) if (!table.has(it.r)) table.set(it.r, it);
+  return table;
+}
+function mulberry32(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/** A random edit that the model accepts: drop some items, then add whatever random pool items still fit. */
+function fuzzEdit(file, kitRef, table, rnd) {
+  const lookup = (ref) => table.get(ref);
+  const pool = table.addable;
+  const edit = {};
+  const containers = lib.kitContainers(file, kitRef);
+  // pouches before the gear they hang on: a vest's own weight limit counts its pouches' final contents
+  for (const c of [...containers].reverse()) {
+    const base = lib.baselineContents(c);
+    const next = { c: base.c.filter(() => rnd() > 0.4), s: base.s.filter(() => rnd() > 0.4) };
+    const hanging = lib.hangingWeight(containers, c, (p) => edit[p] ?? lib.baselineContents(containers.find((x) => x.path === p)), lookup);
+    if (c.bag) for (let n = 0; n < 14; n++) { const it = pool[Math.floor(rnd() * pool.length)]; if (lib.canAdd(c, next, "c", it.r, lookup, hanging)) next.c.push(it.r); }
+    const typed = c.slots.filter((s) => !s.prefilled && s.mode && s.types !== null);
+    if (typed.length) {
+      const fits = pool.filter((it) => typed.some((s) => lib.slotAccepts(c, s, it, it.r)));
+      for (let n = 0; n < 8 && fits.length; n++) { const it = fits[Math.floor(rnd() * fits.length)]; if (lib.canAdd(c, next, "s", it.r, lookup, hanging)) next.s.push(it.r); }
+    }
+    edit[c.path] = next;
+  }
+  return edit;
+}
+function verifyBuild(set) {
+  const files = loadKitFiles(set); const table = lookupFor(set, files); const lookup = (ref) => table.get(ref);
+  const fuzz = Number(opt("--fuzz") ?? 2); const rnd = mulberry32(20261217);
+  const cases = []; const prefabs = new Map(); let skipped = 0;
+  for (const file of files) for (const kitRef of Object.keys(file.kits)) {
+    if (!file.kits[kitRef].e) { skipped++; continue; }
+    // no-op = re-emit what the game gives; empty = every container emptied (any inherited entry that was
+    // NOT blanked shows up); then the random edits
+    const emptied = Object.fromEntries(lib.kitContainers(file, kitRef).map((c) => [c.path, { c: [], s: [] }]));
+    for (let n = -1; n <= fuzz; n++) {
+      const edit = n === -1 ? emptied : n === 0 ? {} : fuzzEdit(file, kitRef, table, rnd);
+      const plan = lib.kitEmission(file, kitRef, edit, lookup);
+      const [kit] = lib.editedKitPrefabs([{ base: kitRef, ...plan }], `verify-${cases.length}`);
+      const path = `Prefabs/TS_KitVerify/${String(cases.length).padStart(4, "0")}_${fileOf(kit.path)}`;
+      prefabs.set(path, kit.content); prefabs.set(path + ".meta", lib.meta("EntityTemplateResourceClass", kit.guid, path));
+      cases.push({ ref: `{${kit.guid}}${path}`, faction: file.faction, base: kitRef, kind: n === -1 ? "empty" : n === 0 ? "no-op" : "fuzz", edit });
+    }
+  }
+  writeAddon(set, cases.map((c) => c.ref), [], prefabs);
+  mkdirSync(ARCHIVE, { recursive: true });
+  writeFileSync(join(ARCHIVE, `verify-${set.id}.json`), JSON.stringify(cases));
+  console.log(`set ${set.id}: ${cases.length} edited prefabs (${cases.filter((c) => c.kind === "no-op").length} no-op, ${cases.filter((c) => c.kind === "empty").length} emptied, ${cases.filter((c) => c.kind === "fuzz").length} random)${skipped ? `, ${skipped} kits skipped (no entry GUIDs — re-harvest first)` : ""}`);
+}
+function verifyCollect(set, logPath) {
+  const source = readRun(logPath); const run = parseRun(source);
+  const cases = JSON.parse(readFileSync(join(ARCHIVE, `verify-${set.id}.json`), "utf8"));
+  const files = new Map(loadKitFiles(set).map((f) => [f.faction, f]));
+  const byGuid = new Map([...run.characters].map(([ref, root]) => [guidOf(ref), root]));
+  const g = (refs) => refs.map((r) => guidOf(r) ?? r).sort();
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  // everything the tree holds outside the editable containers: worn gear and its pouches, weapons with
+  // their attachments, the character's own equipment slots — never the contents of a bag or gear slot
+  const outside = (file, ref) => {
+    const out = []; const cls = (st) => file.classes[st.c] ?? "";
+    const deep = (node) => { for (const st of node.s ?? []) for (const x of st.n) if (x.i !== undefined) { out.push(file.items[x.i].r); deep(x); } };
+    const gear = (node) => { for (const st of node.s ?? []) { if (/(Universal|Filtered)InventoryStorageComponent$|EquipmentStorageComponent$/.test(cls(st))) continue; for (const x of st.n) if (x.i !== undefined) { out.push(file.items[x.i].r); gear(x); } } };
+    for (const st of file.kits[ref].s ?? []) for (const x of st.n) if (x.i !== undefined) { out.push(file.items[x.i].r); if (cls(st) === "SCR_CharacterInventoryStorageComponent") gear(x); else deep(x); }
+    return g(out);
+  };
+  const tally = { "no-op": [0, 0], empty: [0, 0], fuzz: [0, 0] }; const missingItems = new Map(); const problems = []; let missing = 0; let addedItems = 0, removedItems = 0;
+  for (const cs of cases) {
+    const root = byGuid.get(guidOf(cs.ref)); if (!root) { missing++; continue; }
+    const file = files.get(cs.faction);
+    const actualFile = { classes: run.classes, items: run.items, kits: { [cs.ref]: root } };
+    const expected = lib.expectedContents(file, cs.base, cs.edit);
+    const actual = Object.fromEntries((lib.kitContainers(actualFile, cs.ref) ?? []).map((c) => [c.path, { c: [...(c.bag?.items ?? []), ...(c.bag?.fixed ?? [])], s: c.slots.filter((s) => s.item).map((s) => s.item) }]));
+    const diffs = [];
+    for (const path of new Set([...Object.keys(expected), ...Object.keys(actual)])) {
+      const e = expected[path] ?? { c: [], s: [] }, a = actual[path] ?? { c: [], s: [] };
+      if (!same(g(e.c), g(a.c))) { const left = [...a.c]; const miss = e.c.filter((r) => { const i = left.findIndex((x) => guidOf(x) === guidOf(r)); if (i >= 0) { left.splice(i, 1); return false; } return true; }); for (const r of miss) missingItems.set(fileOf(r), (missingItems.get(fileOf(r)) ?? 0) + 1); diffs.push(`${path} cargo: expected ${e.c.length}, engine ${a.c.length} — dropped: ${miss.map(fileOf).join(", ")}${left.length ? ` | unexpected: ${left.map(fileOf).join(", ")}` : ""}`); }
+      if (!same(g(e.s), g(a.s))) diffs.push(`${path} slots: expected ${e.s.map(fileOf).sort().join(",")} | engine ${a.s.map(fileOf).sort().join(",")}`);
+    }
+    if (!same(outside(file, cs.base), outside(actualFile, cs.ref))) diffs.push("items outside the containers differ");
+    tally[cs.kind][diffs.length ? 1 : 0]++;
+    if (cs.kind === "fuzz") for (const c of lib.kitContainers(file, cs.base)) { const b = lib.baselineContents(c), e = lib.effectiveContents(c, cs.edit); addedItems += Math.max(0, e.c.length + e.s.length - b.c.length - b.s.length); removedItems += Math.max(0, b.c.length + b.s.length - e.c.length - e.s.length); }
+    if (diffs.length && problems.length < Number(opt("--show") ?? 12)) problems.push(`${cs.kind} ${fileOf(cs.base)}\n    ${diffs.slice(0, 4).join("\n    ")}`);
+  }
+  console.log(`set ${set.id}: no-op edits ${tally["no-op"][0]} match / ${tally["no-op"][1]} differ; emptied kits ${tally.empty[0]} match / ${tally.empty[1]} differ; random edits ${tally.fuzz[0]} match / ${tally.fuzz[1]} differ (+${addedItems} / -${removedItems} items net per container); ${missing} prefabs not spawned; ${run.spawnFails} spawn failures — from ${source.path}`);
+  if (missingItems.size) console.log("dropped by the engine (item × times): " + [...missingItems].sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ×${v}`).join(", "));
+  if (problems.length) console.log(problems.join("\n"));
+  return tally;
+}
+
+// ---------- dispatch ----------
+if (CMD === "sets") {
+  const index = readIndex();
+  for (const s of SETS.values()) { const st = index.sets[s.id]; console.log(`${s.id.padEnd(12)} ${s.factions.join(", ").padEnd(40)} ${st ? `harvested ${st.harvested}${st.editable === st.kits ? "" : ` (${st.editable || 0}/${st.kits} editable)`}${st.note ? ` (${st.note})` : ""}` : "NOT HARVESTED"}`); }
+  console.log("aliases:", Object.entries(ALIASES).map(([a, b]) => `${a} → ${b}`).join(", ") || "none");
+} else if (CMD === "recollect") {
   for (const s of SETS.values()) { if (SET && s.id !== SET) continue; const a = join(ARCHIVE, s.id + ".txt.gz"); if (existsSync(a)) collect(s, a, true); else console.log(s.id + ": no archived run"); }
+} else {
+  const set = SETS.get(SET);
+  if (!set || !["build", "collect", "verify-build", "verify-collect"].includes(CMD)) { console.error("usage: harvest.mjs sets | build <set> [--bare] | collect <set> [log] [--note text] | recollect [set] | verify-build <set> [--fuzz N] | verify-collect <set> [log]\nsets: " + [...SETS.keys()].join(", ")); process.exit(1); }
+  if (CMD === "build") {
+    const kits = kitRefsOf(set); const items = [...new Set([...ARSENAL_POOL, ...cat.CORE_ARSENAL_POOL, ...(cat.MOD_ARSENAL_POOLS[set.id] ?? [])].map((i) => i.ref))];
+    // Measure characters: one per pool item — a US rifleman with an ALICE medium pack (77 l, items up to
+    // 45 cm) whose ONLY starting item is that item, aimed at the pack. This is the engine's own spawn path,
+    // so what the pack then holds is the truth the editor needs: did the item go in, how much space did the
+    // pack book for it, what size does it report in there. (Asking the engine indirectly — a spawned
+    // instance, or the prefab-level checks — gave different answers for items sized from their mesh.)
+    const measure = []; const prefabs = new Map();
+    items.forEach((item, n) => {
+      const hex = n.toString(16).toUpperCase().padStart(6, "0");
+      const path = `Prefabs/TS_Measure/M${String(n).padStart(4, "0")}.et`; const guid = `7A10AD0058${hex}`;
+      prefabs.set(path, `SCR_ChimeraCharacter : "${MEASURE_BASE}" {\n ID "7A10AD0059${hex}"\n components {\n  BaseLoadoutManagerComponent "{520EA1D2DB11821E}" {\n   Slots {\n    LoadoutSlotInfo Back {\n     Prefab "${MEASURE_PACK}"\n    }\n   }\n  }\n  SCR_InventoryStorageManagerComponent "${cat.K.CMP_CHAR_INVENTORY}" {\n   InitialInventoryItems {\n${MEASURE_BLANK.map((g) => `    ItemsInitConfigurationItem "{${g}}" {\n     PrefabsToSpawn {\n     }\n    }\n`).join("")}    ItemsInitConfigurationItem "{7A10AD005A${hex}}" {\n     TargetStorage "${MEASURE_TARGET}"\n     PrefabsToSpawn {\n      "${item}"\n     }\n    }\n   }\n  }\n }\n}\n`);
+      prefabs.set(path + ".meta", lib.meta("EntityTemplateResourceClass", guid, path));
+      measure.push({ ref: `{${guid}}${path}`, item });
+    });
+    mkdirSync(ARCHIVE, { recursive: true });
+    writeFileSync(join(ARCHIVE, `measure-${set.id}.json`), JSON.stringify(measure));
+    console.log(`set ${set.id}: ${kits.length} kits (${set.factions.join(", ")}), ${items.length} items, each also as the only starting item of a measure character`);
+    writeAddon(set, [...kits, ...measure.map((m) => m.ref)], items, prefabs);
+  } else if (CMD === "collect") collect(set, LOG ?? null, false);
+  else if (CMD === "verify-build") verifyBuild(set);
+  else verifyCollect(set, LOG ?? null);
 }

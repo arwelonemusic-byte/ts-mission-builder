@@ -82,7 +82,8 @@
     "FIA"
    ],
    "kits": 108,
-   "items": 415
+   "items": 415,
+   "editable": 108
   },
   "rhs": {
    "harvested": "2026-12-17",
@@ -91,7 +92,8 @@
     "RHS_AFRF"
    ],
    "kits": 106,
-   "items": 1938
+   "items": 1938,
+   "editable": 106
   },
   "uk": {
    "harvested": "2026-12-17",
@@ -99,7 +101,8 @@
     "UK"
    ],
    "kits": 61,
-   "items": 618
+   "items": 618,
+   "editable": 61
   },
   "bundeswehr": {
    "harvested": "2026-12-17",
@@ -107,7 +110,8 @@
     "BWAR"
    ],
    "kits": 34,
-   "items": 609
+   "items": 609,
+   "editable": 32
   },
   "arma2": {
    "harvested": "2026-12-17",
@@ -117,7 +121,8 @@
     "Ses_NAPA"
    ],
    "kits": 48,
-   "items": 415
+   "items": 415,
+   "editable": 48
   },
   "sfs": {
    "harvested": "2026-12-17",
@@ -125,7 +130,8 @@
     "SFS_US"
    ],
    "kits": 12,
-   "items": 415
+   "items": 415,
+   "editable": 12
   },
   "sfsrf": {
    "harvested": "2026-12-17",
@@ -133,7 +139,8 @@
     "SFS_USSR"
    ],
    "kits": 13,
-   "items": 415
+   "items": 415,
+   "editable": 13
   },
   "sfsfia": {
    "harvested": "2026-12-17",
@@ -141,7 +148,8 @@
     "SFS_FIA"
    ],
    "kits": 13,
-   "items": 415
+   "items": 415,
+   "editable": 13
   }
  }
 }

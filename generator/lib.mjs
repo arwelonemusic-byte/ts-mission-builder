@@ -14,6 +14,7 @@ export { layoutSpawnBundle, rotateLocal, itemWorldCorners, vehicleWorldOutline, 
 export { ZONE_NAME_MAX, zoneNameError, defaultZoneEntityName } from "./entityNames.mjs";
 export { MISSION_YEAR_MIN, MISSION_YEAR_MAX, DEFAULT_MISSION_TIME, daysInMonth, clampMissionTime } from "./missionTime.mjs";
 export { SLOT_TEAMS, SLOT_ROLES, MAX_SLOTS, ROLE_LOADOUTS, SLOT_PRESETS, resolveRoleLoadout } from "./slotPresets.mjs";
+export { kitContainers, baselineContents, effectiveContents, isNoopEdit, slotAccepts, checkContainer, canAdd, hangingWeight, checkKit, kitEmission, expectedContents } from "./kitModel.mjs";
 
 let guidCounter = 0;
 export function mintGuid() {
@@ -220,6 +221,54 @@ export function lobbyKitPrefabs(kitRefs) {
   return out;
 }
 
+// Edited kits (loadout editor): a mission-local CHILD prefab of the picked kit
+// carrying the edited contents. Inherited InitialInventoryItems members cannot
+// be removed, so every one is blanked by GUID (empty PrefabsToSpawn) and the
+// complete contents are appended as fresh members — the engine then spawns
+// exactly what the entries say (Workbench spike 2026-12-17: hand-written
+// blank-and-append child loads clean, its lobby child too).
+// kits = [{ base: "{GUID}…/Kit.et", blank: [guid…], entries: [{ target, purpose?, items: [ref…] }] }]
+// (the plan comes from kitModel.kitEmission — this function only serialises).
+// seed = the mission addon GUID: resource GUIDs stay stable across re-exports
+// of one mission and differ between missions.
+export function editedKitPrefabs(kits, seed) {
+  const out = [];
+  const usedNames = new Set();
+  for (const kit of kits ?? []) {
+    if (!kit?.base || out.some((k) => k.base === kit.base)) continue;
+    const baseName = String(kit.base).split("/").pop().replace(/\.et$/i, "");
+    let name = `${baseName}_Edited`;
+    for (let n = 2; usedNames.has(name.toLowerCase()); n++) name = `${baseName}_Edited_${n}`;
+    usedNames.add(name.toLowerCase());
+    const path = `${K.KIT_PREFAB_DIR}/${name}.et`;
+    const id = (what) => stableHex(`${seed}|${kit.base}|${what}`);
+    const blanks = (kit.blank ?? [])
+      .map((g) => `    ItemsInitConfigurationItem "{${String(g).replace(/[{}]/g, "")}}" {\n     PrefabsToSpawn {\n     }\n    }\n`)
+      .join("");
+    const entries = (kit.entries ?? [])
+      .filter((e) => e?.items?.length)
+      .map((e, n) => {
+        const purpose = e.purpose ? `     TargetPurpose ${e.purpose}\n` : "";
+        const items = e.items.map((r) => `"${r}"`).join(" ");
+        return `    ItemsInitConfigurationItem "{${id(`entry-${n}`)}}" {\n     TargetStorage "${e.target}"\n${purpose}     PrefabsToSpawn {\n      ${items}\n     }\n    }\n`;
+      })
+      .join("");
+    const content = `SCR_ChimeraCharacter : "${kit.base}" {
+ ID "${id("entity")}"
+ components {
+  SCR_InventoryStorageManagerComponent "${K.CMP_CHAR_INVENTORY}" {
+   InitialInventoryItems {
+${blanks}${entries}   }
+  }
+ }
+}
+`;
+    const guid = id("prefab");
+    out.push({ base: kit.base, ref: `{${guid}}${path}`, path, guid, content, items: (kit.entries ?? []).flatMap((e) => e.items ?? []) });
+  }
+  return out;
+}
+
 // Mission start time + date: SCR_TimeAndWeatherHandlerComponent is in neither
 // the vanilla nor the toolkit GameModeSF chain, so it is a NEW component on
 // the instance (fresh GUID — the production ops' default.layer pattern,
@@ -295,6 +344,15 @@ export function buildMissionFiles(mission, options = {}) {
   const arsenalRefSet = new Set(
     (Array.isArray(mission.arsenal) ? mission.arsenal : []).map((e) => (e && typeof e === "object" ? e.ref : e))
   );
+  // Edited kits: only the ones a seat or the crate actually uses are written;
+  // the items they carry establish mod dependencies exactly like arsenal items.
+  const usedKitRefs = new Set([
+    ...(mission.loadouts ?? []).map((l) => l.prefab),
+    ...(mission.groups ?? []).flatMap((g) => (Array.isArray(g.slots) ? g.slots : []).map((s) => s?.loadout)),
+  ]);
+  const editedKits = editedKitPrefabs((mission.kits ?? []).filter((k) => usedKitRefs.has(k?.base)), guids.addon);
+  const editedKitRef = (ref) => editedKits.find((k) => k.base === ref)?.ref ?? ref;
+  for (const k of editedKits) for (const r of k.items) arsenalRefSet.add(r);
   // Mod pools list shared VANILLA prefabs alongside their own (RHS lists the
   // vanilla PM, UK the ALICE packs…) — only refs the vanilla pool does NOT
   // own establish a real dependency on the mod.
@@ -416,6 +474,8 @@ ${taskTypes}
     selectedLoadouts = F.loadoutSets[mission.playableSubfaction]?.slice(0, 1);
     if (!selectedLoadouts?.length) throw new Error(`No loadouts for ${mission.playableFaction}/${mission.playableSubfaction}`);
   }
+  // an edited kit replaces its base everywhere players get it: crate list, seats, lobby versions
+  selectedLoadouts = selectedLoadouts.map((l) => ({ ...l, prefab: editedKitRef(l.prefab) }));
   const loadoutConfigs = selectedLoadouts
     .map((l) => `  TS_LoadoutConfig "{${mintGuid()}}" {\n   m_sName "${l.name}"\n   m_CharacterPrefab "${l.prefab}"\n  }`)
     .join("\n");
@@ -569,7 +629,7 @@ ${briefEntries}
             .map((s) => {
               const name = String(s?.name ?? "").trim().replace(/"/g, "'") || "Rifleman";
               let body = `       m_sName "${name}"`;
-              if (s?.loadout) body += `\n       m_sLoadoutPrefab "${s.loadout}"`;
+              if (s?.loadout) body += `\n       m_sLoadoutPrefab "${editedKitRef(s.loadout)}"`;
               if (s?.leader) body += `\n       m_bLeader 1`;
               const team = String(s?.team ?? "").trim().toUpperCase();
               if (SLOT_TEAMS.has(team)) body += `\n       m_eTeam ${team}`;
@@ -1936,6 +1996,11 @@ ${objectiveBlocks}
     [`${layersDir}/Objectives.layer`]: objectivesLayer,
     [`${layersDir}/Props.layer`]: propsLayer,
   };
+
+  for (const k of editedKits) {
+    files[k.path] = k.content;
+    files[`${k.path}.meta`] = meta("EntityTemplateResourceClass", k.guid, k.path);
+  }
 
   for (const l of lobbyKits) {
     files[l.path] = l.content;
