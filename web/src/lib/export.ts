@@ -216,6 +216,8 @@ export async function toGeneratorMission(m: Mission) {
     arsenal: m.arsenal,
     groups,
     kits,
+    // Always explicit: on = the lobby block with a lobby version of every kit, off = m_bEnabled 0
+    preGame: m.preGame.enabled ? { autoStartSeconds: m.preGame.autoStartMin * 60 } : { enabled: false },
     guids: m.guids,
     // Flag only — the generator emits the ref + .edds.meta, the binaries are
     // added in exportMission (canvas isn't available to the Node CLI).

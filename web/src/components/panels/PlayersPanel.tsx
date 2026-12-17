@@ -14,14 +14,16 @@ import {
   SLOT_TEAM_COLORS,
   slotsFromPreset,
   type ArtySupport,
+  PRE_GAME_AUTO_START_MAX,
   type KitEdit,
+  type PreGameLobby,
   type Mission,
   type MissionGroup,
   type SlotTeam,
   type SquadSlot,
 } from "@/lib/mission";
 import { useLang, useT } from "@/lib/i18n";
-import { CheckRow, Divider, Field, GhostButton, PlusIcon, SelectInput, TextInput, Toggle, XButton } from "../ui";
+import { CheckRow, Divider, Field, GhostButton, Hint, IntInput, PlusIcon, SelectInput, TextInput, Toggle, XButton } from "../ui";
 import KitViewModal from "../KitViewModal";
 
 const MAX_GROUPS = 8;
@@ -512,6 +514,8 @@ export default function PlayersPanel({
   const loadoutSet: Roster = playable?.loadoutSets[subfaction] ?? [];
   const arty = mission.arty;
   const setArty = (patch: Partial<ArtySupport>) => update({ arty: { ...arty, ...patch } });
+  const lobby = mission.preGame;
+  const setLobby = (patch: Partial<PreGameLobby>) => update({ preGame: { ...lobby, ...patch } });
   const setGroups = (groups: MissionGroup[]) => update({ groups });
   const [picker, setPicker] = useState(false);
   const [kit, setKit] = useState<{ prefab: string; name: string } | null>(null);
@@ -629,6 +633,24 @@ export default function PlayersPanel({
           onEdit={(edit) => setKitEdit(kit.prefab, edit)}
           onClose={() => setKit(null)}
         />
+      )}
+
+      <Divider />
+
+      {/* Pre-game lobby → TS_PreGameComponent on GameModeSF + a lobby version of every kit */}
+      <div className="flex items-center justify-between">
+        <span className="text-[12px] text-white">{t("Pre-game lobby")}</span>
+        <Toggle checked={lobby.enabled} onChange={(enabled) => setLobby({ enabled })} ariaLabel={t("Pre-game lobby")} />
+      </div>
+      <Hint>{t("Players pick seats, talk and kit out on the deploy screen until an admin starts the mission.")}</Hint>
+      {lobby.enabled && (
+        <div className="flex flex-col gap-2 animate-[mbFadeSlide_0.2s_ease]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] text-white">{t("Auto-start after (minutes)")}</span>
+            <IntInput value={lobby.autoStartMin} min={0} max={PRE_GAME_AUTO_START_MAX} onCommit={(autoStartMin) => setLobby({ autoStartMin })} />
+          </div>
+          <Hint>{t("0 = only an admin starts the mission.")}</Hint>
+        </div>
       )}
 
       <Divider />

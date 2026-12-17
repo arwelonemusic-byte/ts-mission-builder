@@ -137,10 +137,16 @@ function loadoutLockBlock(groups) {
 // talk in the deploy screens until an admin types /startgame (or the optional
 // auto-start fires), then the server deploys everyone at once.
 // mission.preGame = { autoStartSeconds? } or absent = no block (byte-identical).
+// { enabled: false } writes an explicit m_bEnabled 0 and nothing else, so a web
+// export says what it wants whatever the toolkit's own default is.
 // lobbyKits (from lobbyKitPrefabs) fill m_aLobbyKits: seated players wait on
 // the lobby version of their seat kit and kit out from the sky crates.
 function preGameBlock(preGame, lobbyKits = []) {
   if (!preGame) return "";
+  if (preGame.enabled === false) return `
+  TS_PreGameComponent "${K.CMP_PRE_GAME}" {
+   m_bEnabled 0
+  }`;
   const auto = Math.max(0, Math.round(Number(preGame.autoStartSeconds) || 0));
   const kits = lobbyKits.length
     ? `
@@ -490,7 +496,7 @@ ${taskTypes}
     .join("\n");
   const loadoutConfOverride = `TS_LoadoutListConfig {\n m_aLoadoutConfigs {\n${loadoutConfigs}\n }\n}\n`;
   // Lobby kit-out: lobby versions of the conf's kits, only with the pre-game lobby on.
-  const lobbyKits = mission.preGame ? lobbyKitPrefabs(selectedLoadouts.map((l) => l.prefab)) : [];
+  const lobbyKits = mission.preGame && mission.preGame.enabled !== false ? lobbyKitPrefabs(selectedLoadouts.map((l) => l.prefab)) : [];
 
   // --- Override 2: LoadoutCrates_Conf.et (faction affiliation only) ---
   // Loadouts live in the conf now; the crate override just brands the crate with
