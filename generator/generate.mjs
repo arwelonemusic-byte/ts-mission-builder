@@ -347,7 +347,8 @@ const RHS_MISSION = {
     {
       ...MISSION.zones[1],
       plugins: [
-        { type: "TS_ScenarioFrameworkPluginMountedPatrol", attrs: { m_iBudget: 1 }, vehicles: ["UAZ469_PKM"] },
+        // RHS 0.17.5320 (2026-12-19): K-16 APC + T-90M join the AFRF patrol candidates
+        { type: "TS_ScenarioFrameworkPluginMountedPatrol", attrs: { m_iBudget: 1 }, vehicles: ["UAZ469_PKM", "APC_K16", "T90M"] },
       ],
     },
   ],
@@ -707,6 +708,9 @@ const AFRF_MEI_MISSION = {
       { type: "UAZ469_Camo_uncovered" },
       { type: "UAZ469_Camo_uncovered" },
       { type: "Ural4320_transport_covered" },
+      // RHS 0.17.5320 (2026-12-19): the two new AFRF vehicles on heavy slots
+      { type: "APC_K16" },
+      { type: "T90M" },
     ],
   },
   zones: [

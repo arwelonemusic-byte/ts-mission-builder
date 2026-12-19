@@ -473,6 +473,8 @@ export const RHS = {
         Ural4320_command: "{1BABF6B33DA0AEB6}Prefabs/Vehicles/Wheeled/Ural4320/Ural4320_command.et",
         Ural4320_engineer: "{6E9142CD2471741C}Prefabs/Vehicles/Wheeled/Ural4320/Ural4320_engineer.et",
         BTR70_AFRF: "{447CFE8D73F95C3E}Prefabs/Vehicles/Wheeled/BTR70/BTR70_AFRF.et",
+        // RHS 0.17.5320 (2026-12-19): in the GM vehicle list (RHS_Vehicles.conf), not yet in MSV_Vehicles.conf
+        APC_K16: "{6E8BECA35F367660}Prefabs/Vehicles/Wheeled/K17/APC_K16.et",
         APC_K17_Berezok: "{31F0866273C46D76}Prefabs/Vehicles/Wheeled/K17/APC_K17_Berezok.et",
         APC_K17_Berezok_camo1: "{DD0CB0331A3D8CA7}Prefabs/Vehicles/Wheeled/K17/APC_K17_Berezok_camo1.et",
         APC_K17_Epoch: "{F86AB1BD36B33407}Prefabs/Vehicles/Wheeled/K17/APC_K17_Epoch.et",
@@ -481,6 +483,8 @@ export const RHS = {
         K4386_Camo: "{9BF596A3464B6DB8}Prefabs/Vehicles/Wheeled/K4386/K4386_Camo.et",
         K4386_Armed: "{AB5DE68E3E654FCA}Prefabs/Vehicles/Wheeled/K4386/K4386_Armed.et",
         K4386_Armed_Camo: "{1DF4C30C130D8FAD}Prefabs/Vehicles/Wheeled/K4386/K4386_Armed_Camo.et",
+        // RHS 0.17.5320: T-90M with Arena-M APS; its prefab's faction affiliation is vanilla "USSR"
+        T90M: "{91078D8B1B44156C}Prefabs/Vehicles/Tracked/T90M2/T90M.et",
         Mi8MT_unarmed_transport: "{DF5CCB7C0FF049F4}Prefabs/Vehicles/Helicopters/Mi8MT/Mi8MT_unarmed_transport.et",
         Mi8MT_armed_black: "{80C975F8482DEE97}Prefabs/Vehicles/Helicopters/Mi8MT/Mi8MT_armed_black.et",
       },
@@ -497,6 +501,7 @@ export const RHS = {
         Ural4320_command: "Ural-4320 Command",
         Ural4320_engineer: "Ural-4320 Engineer",
         BTR70_AFRF: "BTR-70",
+        APC_K16: "K-16 Bumerang (APC)",
         APC_K17_Berezok: "K-17 Bumerang (Berezok)",
         APC_K17_Berezok_camo1: "K-17 Bumerang (Berezok, camo)",
         APC_K17_Epoch: "K-17 Bumerang (Epoch)",
@@ -505,10 +510,11 @@ export const RHS = {
         K4386_Camo: "K-4386 Typhoon-VDV (camo)",
         K4386_Armed: "K-4386 Typhoon-VDV (armed)",
         K4386_Armed_Camo: "K-4386 Typhoon-VDV (armed, camo)",
+        T90M: "T-90M Proryv-3 (Arena-M)",
         Mi8MT_unarmed_transport: "Mi-8MT (transport)",
         Mi8MT_armed_black: "Mi-8MT (armed)",
       },
-      patrolVehicleKeys: ["UAZ469_PKM", "BTR70_AFRF", "K4386_Armed", "APC_K17_Berezok"],
+      patrolVehicleKeys: ["UAZ469_PKM", "BTR70_AFRF", "K4386_Armed", "APC_K16", "APC_K17_Berezok", "T90M"],
       transportVehicleKeys: ["UAZ469_Camo", "Ural4320_transport", "Ural4320_transport_covered"],
       // Mounted-patrol / vehicle-QRF crew — always emitted (m_aCrewPrefabPool)
       // so captured/borrowed vehicles (vanilla UAZ469_PKM here) never spawn

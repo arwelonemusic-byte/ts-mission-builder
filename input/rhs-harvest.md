@@ -284,7 +284,21 @@ pointing mode lookups at `data/rhs/items.json` — not done yet).
     now carry the new PCGen III dump pouch, one SFS_USSR kit's measurements moved, every other
     kit is identical. Verify, 0 differences: rhs 3600, arma2 1261, sfs 396, sfsrf 403, sfsfia 390
     and vanilla `--with rhs` 3958 edited prefabs (10,008 in all).
-  - OPEN — new content (user decision): `RHS_Vehicles.conf` adds the T-90M
-    `{91078D8B1B44156C}Prefabs/Vehicles/Tracked/T90M2/T90M.et` and the K-16 APC
-    `{6E8BECA35F367660}Prefabs/Vehicles/Wheeled/K17/APC_K16.et` (Kurganets-25 was rebuilt as
-    `K25_57.et` / `K25_kord.et`, `APC_K17_Kord.et` removed; none of them in the registry).
+  - New vehicles ADDED to RHS_AFRF (user decision, same day): `RHS_Vehicles.conf` (the GM list;
+    neither is in `MSV_Vehicles.conf` yet) adds the T-90M
+    `{91078D8B1B44156C}Prefabs/Vehicles/Tracked/T90M2/T90M.et` (key `T90M`, "T-90M Proryv-3
+    (Arena-M)", 125 mm turret + Arena-M APS; its prefab's faction affiliation is the vanilla "USSR"
+    key and its default occupant a vanilla USSR rifleman, so patrols rely on `patrolCrew` as usual)
+    and the K-16 APC `{6E8BECA35F367660}Prefabs/Vehicles/Wheeled/K17/APC_K16.et` (key `APC_K16`,
+    "K-16 Bumerang (APC)", Kord RWS, affiliation RHS_AFRF). Both are armed and join
+    `patrolVehicleKeys` (UAZ PKM, BTR-70, Typhoon, K-16, K-17 Berezok, T-90M; the default pick stays
+    the UAZ). Labels from RHS's EN string table (its RU table is misaligned for these keys). Size
+    class: `APC_K1[67]` and `T90M` → heavy (K17_base.xob 3.8 × 9.1 m, T90M_Base.xob 4.1 × 7.5 m);
+    the K-17 entries had been on the 4 × 6 m light slot until now. Thumbnails from RHS's own
+    previews (`EditorPreviews/Vehicles/K16/Vehicle_K16.edds`, and `Tracked/T90M/T90M2.edds` saved as
+    `T90M.png`). Spikes: `--afrf-mei` spawns both on heavy slots, `--rhs` adds both to the AFRF
+    mounted patrol. Workbench (RHS junctioned, removed after): the spike world loads, play mode shows no
+    error on our resources, and both prefabs instantiate with their turret children in the editor. The
+    deploy screen pauses play time, so the slot spawn itself was not observed. Kurganets-25 was rebuilt
+    as `K25_57.et` / `K25_kord.et` (not cataloged), `APC_K17_Kord.et` removed; neither was ever in the
+    registry.
