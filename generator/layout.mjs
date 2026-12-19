@@ -15,7 +15,8 @@ export function vehicleSizeClass(key) {
   // Marder Bundeswehr (2026-09-16): 3.9 x 7.1 m IFV hull -> heavy; the Fennek (2.8 x 5.7 m) stays light.
   // WCS T-72 (2026-09-22): 3.6 x 6.8 m MBT hull -> heavy.
   // Bundeswehr GTK Boxer (2026-12-17, mod 0.3.0): 3.0 x 7.9 m hull -> heavy; the armed Dingos ride the BWAR_Dingo2 prefix.
-  if (/^(M923A1|Ural4320|BTR70|BRDM2|LAV25|M998_covered_long|WCS_M1A[12]_|WCS_BMP[13]P?_|WCS_Stryker_|WCS_M108[0-9]_|WCS_M109[0-9]_|BWAR_Dingo2|BWAR_Boxer_|MARDER_|WCS_T72[AB]_)/.test(key)) return "heavy";
+  // RHS K-16/K-17 Bumerang (2026-12-19): 3.8 x 9.1 m hull (K17_base.xob) -> heavy; T-90M: 4.1 x 7.5 m -> heavy.
+  if (/^(M923A1|Ural4320|BTR70|BRDM2|LAV25|M998_covered_long|WCS_M1A[12]_|WCS_BMP[13]P?_|WCS_Stryker_|WCS_M108[0-9]_|WCS_M109[0-9]_|BWAR_Dingo2|BWAR_Boxer_|MARDER_|WCS_T72[AB]_|APC_K1[67]|T90M)/.test(key)) return "heavy";
   return "light";
 }
 
