@@ -1,6 +1,6 @@
 # Individual character prefabs — every enemy-capable faction
 
-Harvested 2026-12-17 by `node generator/tools/harvest-characters.mjs` (regenerate, don't hand-edit). Machine-readable twin: `input/characters-harvest.json`.
+Harvested 2026-12-19 by `node generator/tools/harvest-characters.mjs` (regenerate, don't hand-edit). Machine-readable twin: `input/characters-harvest.json`.
 
 **Scope**: every registry faction that can be the enemy side (US_DESERT is `playableOnly` → excluded). Aliases (SFS packs) list their OWN character prefabs, not the base faction's.
 
@@ -1200,8 +1200,8 @@ Sources: `MiddleEastInsurgents/Configs/EntityCatalog/MEI/Characters_EntityCatalo
 | Automatic Rifleman | Стрелок-пулеметчик | `Character_MEI_AR.et` | `{18A9F48EBB87D2F0}` | OK | MG_RPK74 |  |
 | Automatic Rifleman | Стрелок-пулеметчик | `Character_MEI_AR2.et` | `{EADA2C708DB52BC8}` | OK | MG_RPK74 | cosmetic variant of Character_MEI_AR |
 | Automatic Rifleman | Стрелок-пулеметчик | `Character_MEI_AR3.et` | `{0F4660898150BCA3}` | OK | MG_RPK74 | cosmetic variant of Character_MEI_AR |
-| Anti-Tank Specialist | Бронебойщик | `Character_MEI_AT.et` | `{46CBE7ED7435A25C}` | OK | Rifle_AK74, Launcher_RPG7_PGO7 | stale parent path relinked: IND/MEI/Character_MEI_Rifle1.et → IND/MEI/Character_MEI_Rifleman1.et |
-| Anti-Tank Specialist | Бронебойщик | `Character_MEI_AT2.et` | `{6A455C4D045B7B4F}` | OK | Rifle_AK74, Launcher_RPG7_PGO7 | cosmetic variant of Character_MEI_AT; stale parent path relinked: IND/MEI/Character_MEI_Rifle1.et → IND/MEI/Character_MEI_Rifleman1.et |
+| Anti-Tank Specialist | Бронебойщик | `Character_MEI_AT.et` | `{46CBE7ED7435A25C}` | OK | Rifle_AK74, Launcher_RPG7_PGO7 |  |
+| Anti-Tank Specialist | Бронебойщик | `Character_MEI_AT2.et` | `{6A455C4D045B7B4F}` | OK | Rifle_AK74, Launcher_RPG7_PGO7 | cosmetic variant of Character_MEI_AT |
 | Vest Man | Человек в жилете | `Character_MEI_Bomber.et` | `{958C0AB8ECDA03F9}` | OK | Rifle_AKS74U |  |
 | Crew Commander | Командир экипажа | `Character_MEI_CC.et` | `{1451CFEED16DB58C}` | OK | Rifle_AKS74U |  |
 | Crewman | Член экипажа | `Character_MEI_Crew.et` | `{8B556AC161BE7405}` | OK | Rifle_AKS74U |  |
@@ -1217,7 +1217,7 @@ Sources: `MiddleEastInsurgents/Configs/EntityCatalog/MEI/Characters_EntityCatalo
 | Rifleman | Стрелок | `Character_MEI_Rifleman3.et` | `{7092923FC4BA0AA9}` | OK | Rifle_VZ58V |  |
 | Rifleman | Стрелок | `Character_MEI_Rifleman4.et` | `{4DA6B707B1D6839E}` | OK | Rifle_AK74 |  |
 | Rifleman | Стрелок | `Character_MEI_Rifleman5.et` | `{A83AFBFEBD3314F5}` | OK | Rifle_AK74 |  |
-| Sapper | Сапер | `Character_MEI_Sapper.et` | `{0482D36FE842BB41}` | OK | Rifle_AKS74U | stale parent path relinked: IND/MEI/Character_MEI_Rifle1.et → IND/MEI/Character_MEI_Rifleman1.et |
+| Sapper | Сапер | `Character_MEI_Sapper.et` | `{0482D36FE842BB41}` | OK | Rifle_AKS74U |  |
 | Scout | Разведчик | `Character_MEI_Scout.et` | `{A8DCD6A481346FB4}` | OK | Rifle_VZ58V |  |
 | Sharpshooter | Пехотный снайпер | `Character_MEI_Sharpshooter.et` | `{16269A5F2CD693E4}` | OK | Rifle_SVD_PSO, Handgun_PM |  |
 | Sharpshooter | Пехотный снайпер | `Character_MEI_Sniper.et` | `{95F67CCC15CAB4CE}` | OK | Rifle_SVD_PSO |  |

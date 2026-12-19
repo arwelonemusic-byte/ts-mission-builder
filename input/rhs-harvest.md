@@ -257,3 +257,33 @@ pointing mode lookups at `data/rhs/items.json` — not done yet).
     `--thumbs-rhs-ion`. `rdb_check.py` over every generated `.layer/.conf/.et`: 0 WRONG_GUID / MOVED
     (1789 OK). No Workbench run: no faction GUID or registry change needed one, and Workbench
     was busy with another session.
+- **2026-12-19 — 0.17.5281 → 0.17.5320** (scheduled Workflow C run; installed copy from 2026-12-18,
+  not re-downloaded; `_prev` = the 2026-11-20 extractions). Verdict: **NO BREAKS**; pools
+  re-harvested; kit-data refresh and two content decisions left OPEN, so the main-mod baseline
+  stays at 0.17.5281 (Content Packs 01/02: NO CHANGE, baselines advanced to 0.17.5320).
+  - Main mod: 136 added / 16 removed / 245 changed files, no FactionManager or faction-conf
+    changes, gproj deps unchanged. `check rhs` = OK 1306 / OK_CATALOG 669, bare OK 9 / VANILLA 4,
+    0 breaks. `rdb_check.py` against the 0.17.5320 rdb (then the CP, SFS, Arma II and dep-mod rdbs
+    and the vanilla index for the rest) over the RHS/SFS registry refs, the three pools and the
+    RHS/SFS/Arma II roster rows: every ref resolves. One regenerated GUID
+    (`Ammo_125mm_APFSDST_3BM60.et`) and 5 GUID-stable moves (Kurganets/T-90M parts, 30 mm casing,
+    125 mm spall) are vehicle internals the Builder never references.
+  - Pools: `harvest-arsenal-pool.mjs --only rhs-afrf,rhs-usaf,rhs-ion` → AFRF 814 → 839, USAF
+    619 → 621, ION 477 → 481. New: AKM/AKMN/AKM B10 family + SV-98 with their 7.62×39 AK55 and
+    SV-98 magazines, Kord 150-rnd BZT box, 7.62 muzzle devices + PBS-1 (MSV); Defender-2 and
+    TT Mk2 vests (MSV/ION), THOR covert vest (ION), GPNVG-18 (USMC; also in FFA). USMC's
+    `RHS_Matech` catalog entry now names the real path (the pool already had it since 2026-11-20).
+    The 30 new refs have no thumbnail yet (`missing-item-thumbs.mjs`: 36 glyph items in all).
+  - Roster chain re-run: `roster.mjs` byte-identical (no character prefab changed).
+  - Scripts: no new `modded class` targets; three new `SCR_PlayerController` mods
+    (autoloader / smoke-launcher relays, PKPAN team markers) add uniquely prefixed methods only,
+    no overlap with the toolkit's `OnControlledEntityChanged`.
+  - OPEN — kit data: 15 vest, 31 rifle, 4 attachment, 3 magazine and 4 equipment prefabs changed
+    plus `RHS_MagazineWell.c` / `RHS_Attachments.c`, so the `rhs` set (then `arma2`, `sfs`,
+    `sfsrf`, `sfsfia`, and `verify-build vanilla --with rhs`) must be re-harvested and verified
+    in Workbench. Not run: Steam was not running. The shipped kit data is still the 0.17.5281
+    harvest of 2026-12-17.
+  - OPEN — new content (user decision): `RHS_Vehicles.conf` adds the T-90M
+    `{91078D8B1B44156C}Prefabs/Vehicles/Tracked/T90M2/T90M.et` and the K-16 APC
+    `{6E8BECA35F367660}Prefabs/Vehicles/Wheeled/K17/APC_K16.et` (Kurganets-25 was rebuilt as
+    `K25_57.et` / `K25_kord.et`, `APC_K17_Kord.et` removed; none of them in the registry).

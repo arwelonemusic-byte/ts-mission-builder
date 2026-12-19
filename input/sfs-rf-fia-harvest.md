@@ -82,6 +82,20 @@ Source = the author's arsenal-box prefabs (SCR_ArsenalComponent
   arsenal rule; its PK/PKP-B ammo boxes stay).
 - FIA: `PrefabsEditable/.../E_CustomArsenalBox_FIA.et` (27 entries) — taken
   verbatim, contains no primaries.
+**Re-sync 2026-12-19 (SFS RF 1.0.17 / SFS FIA 1.0.10, baselines advanced)**: the author had
+changed both boxes since the first harvest. RF box = 45 entries: added the AK-103 57BZ231 /
+57N231 / 57N231_89 mags, the PK 7N13 / Ball / 7N13_4Ball_1Tracer belt boxes and four tape
+armbands (Red/Base, normal and large, WCS_Armbands dep; clothing, kept because this pack's rule
+is verbatim); MG_PKM_B51_SOF stays out. The box's PKP-B tracer box
+`{BEE7B74C41227E8F}Prefabs/Weapons/PKP-B/Magazines/Box_762x54_PKP_B_100rnd_Tracer_.et` is NOT
+taken: PKP-B 1.0.4 no longer ships that GUID or path (it has
+`{D1271DC031BACE9F}…/Box_762x54_PKP_B_100rnd_Tracer.et`), so the author's own box carries a dead
+ref; whether to map it to the new prefab is open. PKP-B 1.0.4 also renamed
+`Box_762x54_PKP_B_100rnd_Base_MUFFISBEST.et` → `Box_762x54_PKP_B_100rnd_Base.et` under the same
+GUID `{C42F83C4FD0A11B2}` (rdb-graded MOVED): the registry ref follows the new path (the kit data
+already reported it). FIA box: the AK-103 57BZ231 mag was replaced by the AK-12 30-rnd base mag;
+saved FIA missions drop the old mag on load (`sanitizeArsenal`). Registry: RF 33 → 43 items,
+FIA 27 → 27.
 
 The RF box also carries `SFS_LoadoutBoxComponent` / `SFS_SaveLoadoutAction` /
 `SFS_OpenLoadoutMenuAction` — script classes from the SFSLoadoutBOX dep addon
