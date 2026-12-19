@@ -20915,9 +20915,7 @@
     "cataloged": true,
     "enabled": true,
     "ships": true,
-    "notes": [
-     "stale parent path relinked: IND/MEI/Character_MEI_Rifle1.et → IND/MEI/Character_MEI_Rifleman1.et"
-    ],
+    "notes": [],
     "ref": "{46CBE7ED7435A25C}Prefabs/Characters/Factions/IND/MEI/Character_MEI_AT.et"
    },
    {
@@ -20945,8 +20943,7 @@
     "enabled": true,
     "ships": true,
     "notes": [
-     "cosmetic variant of Character_MEI_AT",
-     "stale parent path relinked: IND/MEI/Character_MEI_Rifle1.et → IND/MEI/Character_MEI_Rifleman1.et"
+     "cosmetic variant of Character_MEI_AT"
     ],
     "variantOf": "Character_MEI_AT",
     "ref": "{6A455C4D045B7B4F}Prefabs/Characters/Factions/IND/MEI/Character_MEI_AT2.et"
@@ -21322,9 +21319,7 @@
     "cataloged": true,
     "enabled": true,
     "ships": true,
-    "notes": [
-     "stale parent path relinked: IND/MEI/Character_MEI_Rifle1.et → IND/MEI/Character_MEI_Rifleman1.et"
-    ],
+    "notes": [],
     "ref": "{0482D36FE842BB41}Prefabs/Characters/Factions/IND/MEI/Character_MEI_Sapper.et"
    },
    {
