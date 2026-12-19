@@ -258,9 +258,8 @@ pointing mode lookups at `data/rhs/items.json` — not done yet).
     (1789 OK). No Workbench run: no faction GUID or registry change needed one, and Workbench
     was busy with another session.
 - **2026-12-19 — 0.17.5281 → 0.17.5320** (scheduled Workflow C run; installed copy from 2026-12-18,
-  not re-downloaded; `_prev` = the 2026-11-20 extractions). Verdict: **NO BREAKS**; pools
-  re-harvested; kit-data refresh and two content decisions left OPEN, so the main-mod baseline
-  stays at 0.17.5281 (Content Packs 01/02: NO CHANGE, baselines advanced to 0.17.5320).
+  not re-downloaded; `_prev` = the 2026-11-20 extractions). Verdict: **NO BREAKS**; pools and
+  kit data refreshed, all baselines advanced to 0.17.5320; two content decisions left OPEN.
   - Main mod: 136 added / 16 removed / 245 changed files, no FactionManager or faction-conf
     changes, gproj deps unchanged. `check rhs` = OK 1306 / OK_CATALOG 669, bare OK 9 / VANILLA 4,
     0 breaks. `rdb_check.py` against the 0.17.5320 rdb (then the CP, SFS, Arma II and dep-mod rdbs
@@ -278,11 +277,13 @@ pointing mode lookups at `data/rhs/items.json` — not done yet).
   - Scripts: no new `modded class` targets; three new `SCR_PlayerController` mods
     (autoloader / smoke-launcher relays, PKPAN team markers) add uniquely prefixed methods only,
     no overlap with the toolkit's `OnControlledEntityChanged`.
-  - OPEN — kit data: 15 vest, 31 rifle, 4 attachment, 3 magazine and 4 equipment prefabs changed
-    plus `RHS_MagazineWell.c` / `RHS_Attachments.c`, so the `rhs` set (then `arma2`, `sfs`,
-    `sfsrf`, `sfsfia`, and `verify-build vanilla --with rhs`) must be re-harvested and verified
-    in Workbench. Not run: Steam was not running. The shipped kit data is still the 0.17.5281
-    harvest of 2026-12-17.
+  - Kit data (15 vest, 31 rifle, 4 attachment, 3 magazine, 4 equipment prefabs and
+    `RHS_MagazineWell.c` / `RHS_Attachments.c` changed): re-harvested `rhs`, `arma2`, `sfs`, `sfsrf`,
+    `sfsfia` in Workbench the same day (the scheduled run had found Steam closed; the user started
+    it). Every kit editable, 0 spawn failures. Kit trees vs the 0.17.5281 data: 18 RHS_USAF kits
+    now carry the new PCGen III dump pouch, one SFS_USSR kit's measurements moved, every other
+    kit is identical. Verify, 0 differences: rhs 3600, arma2 1261, sfs 396, sfsrf 403, sfsfia 390
+    and vanilla `--with rhs` 3958 edited prefabs (10,008 in all).
   - OPEN — new content (user decision): `RHS_Vehicles.conf` adds the T-90M
     `{91078D8B1B44156C}Prefabs/Vehicles/Tracked/T90M2/T90M.et` and the K-16 APC
     `{6E8BECA35F367660}Prefabs/Vehicles/Wheeled/K17/APC_K16.et` (Kurganets-25 was rebuilt as

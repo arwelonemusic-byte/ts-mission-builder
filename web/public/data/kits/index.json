@@ -86,14 +86,15 @@
    "editable": 108
   },
   "rhs": {
-   "harvested": "2026-12-17",
+   "harvested": "2026-12-19",
    "factions": [
     "RHS_USAF",
     "RHS_AFRF"
    ],
    "kits": 106,
-   "items": 1938,
-   "editable": 106
+   "items": 1968,
+   "editable": 106,
+   "note": "RHS 0.17.5320"
   },
   "uk": {
    "harvested": "2026-12-17",
@@ -114,7 +115,7 @@
    "editable": 36
   },
   "arma2": {
-   "harvested": "2026-12-17",
+   "harvested": "2026-12-19",
    "factions": [
     "Ses_CDF",
     "Ses_ChDKZ",
@@ -122,34 +123,38 @@
    ],
    "kits": 48,
    "items": 415,
-   "editable": 48
+   "editable": 48,
+   "note": "RHS 0.17.5320"
   },
   "sfs": {
-   "harvested": "2026-12-17",
+   "harvested": "2026-12-19",
    "factions": [
     "SFS_US"
    ],
    "kits": 12,
    "items": 415,
-   "editable": 12
+   "editable": 12,
+   "note": "RHS 0.17.5320"
   },
   "sfsrf": {
-   "harvested": "2026-12-17",
+   "harvested": "2026-12-19",
    "factions": [
     "SFS_USSR"
    ],
    "kits": 13,
    "items": 415,
-   "editable": 13
+   "editable": 13,
+   "note": "RHS 0.17.5320, PKP-B 1.0.4"
   },
   "sfsfia": {
-   "harvested": "2026-12-17",
+   "harvested": "2026-12-19",
    "factions": [
     "SFS_FIA"
    ],
    "kits": 13,
    "items": 415,
-   "editable": 13
+   "editable": 13,
+   "note": "RHS 0.17.5320"
   },
   "tfturrets": {
    "harvested": "2026-12-17",
@@ -169,10 +174,10 @@
  "arsenals": {
   "rhs": {
    "file": "arsenal-rhs.json",
-   "harvested": "2026-12-17",
-   "items": 1523,
-   "weapons": 329,
-   "gear": 685,
+   "harvested": "2026-12-19",
+   "items": 1553,
+   "weapons": 335,
+   "gear": 695,
    "equipment": 11,
    "overrides": 44
   },
