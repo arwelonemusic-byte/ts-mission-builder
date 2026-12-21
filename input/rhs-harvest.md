@@ -302,3 +302,21 @@ pointing mode lookups at `data/rhs/items.json` — not done yet).
     deploy screen pauses play time, so the slot spawn itself was not observed. Kurganets-25 was rebuilt
     as `K25_57.et` / `K25_kord.et` (not cataloged), `APC_K17_Kord.et` removed; neither was ever in the
     registry.
+- **2026-12-21 — 0.17.5320 → 0.17.5335** (scheduled Workflow C run; main mod only, Content Packs
+  01/02 still 0.17.5320; the installed copy was already 0.17.5335, the downloader found it up to
+  date; `_prev` = the 2026-12-19 extraction). Verdict: **NO-OP for the Builder**; baseline advanced.
+  - 5 added / 0 removed / 33 changed files, all scripts and vehicle internals: missile registry
+    (`RHS_MissileRegistry.c`, `RHS_MissileRegistrationComponent` added to the fired
+    `Rocket_83mm_MK153_base.et` projectile), APS / FCS relays, APS debug flags off and the
+    Kurganets-25's old `RHS_APSComponent` dropped, door info on `Turret_K16_Kord.et`, sight and
+    autoloader script fixes; `RHS_M_VONEntryRadio` stops overriding `AdjustEntry` (vanilla radio
+    channel cycling). No GUID/path, catalog, FactionManager, faction-conf, language or gproj-dep
+    change. `check rhs` = OK 1321 / OK_CATALOG 686, bare OK 9 / VANILLA 4, 0 breaks.
+  - Scripts: new `modded class` targets `SCR_PickUpItemAction` (`Init`, calls super; registers
+    rocket projectiles) and two more `SCR_PlayerController` mods with RHS-prefixed relay methods
+    only. The toolkit mods neither `SCR_PickUpItemAction` nor any of those methods.
+  - Pools (`harvest-arsenal-pool.mjs --only rhs-afrf,rhs-usaf,rhs-ion`) and the character harvest
+    re-run: byte-identical (line endings / date line only), so the roster chain was not re-run.
+  - Kit data NOT re-harvested: no character, clothing, pouch, inventory item, catalog or storage
+    script changed (the one ammo prefab is a projectile, never carried), so the 2026-12-19 data
+    (verified at 0 differences) stands. Steam was closed, so no Workbench confirmation run.
