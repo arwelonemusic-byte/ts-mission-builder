@@ -1087,8 +1087,11 @@ ${farpBlock}`;
   // returns there, then the user's Patrol waypoints, each with the Column
   // formation setting) and a `B_SlotAI_<sfx>` whose m_WaypointSet names that
   // layer. Links are by ENTITY NAME → suffix `<zoneOrdinal>_<n>` keeps them
-  // world-unique. Mounted: crew group SlotAI + MoveAIIntoVehicle action → the
-  // `B_Vehicle_<sfx>` Slot (SF-native, no toolkit change). Statics: one
+  // world-unique. Mounted: crew group SlotAI + the toolkit's
+  // TS_ScenarioFrameworkPluginKeepAIAwake boarding the `B_Vehicle_<sfx>` Slot
+  // (2026-12-21, pak-gated; was vanilla MoveAIIntoVehicle, which skipped crews
+  // paused at AI MaxLOD and, emitted without m_bCheckSlots, never manned a gun
+  // on a child turret entity — BRDM-2, BTR-70, M1025). Statics: one
   // `LayerStatic<N>` per zone, each SlotAI rooted by the toolkit's
   // TS_ScenarioFrameworkPluginDisableMovement (attrs written explicitly) and
   // GC-protected like the HVT (a lone character far from players).
@@ -1213,7 +1216,10 @@ ${farpBlock}`;
         const size = SLOT[vehicleSizeClass(el.vehicle)];
         const [pitch, roll] = terrainTilt(spawn[0], spawn[2], yaw, Math.max(2, size.w / 2), Math.max(2, size.len / 2));
         const crewY = sampleYFn ? +(advPos([spawn[0] + 5, 0, spawn[2]])[1] - spawn[1]).toFixed(3) : 0;
-        const moveIn = `m_aActivationActions {\n SCR_ScenarioFrameworkActionAI "{${mintGuid()}}" {\n  m_aAIActions {\n   SCR_ScenarioFrameworkAIActionMoveAIIntoVehicle "{${mintGuid()}}" {\n    m_VehicleGetter SCR_ScenarioFrameworkGetSpawnedEntity "{${mintGuid()}}" {\n     m_sLayerName "B_Vehicle_${sfx}"\n    }\n   }\n  }\n }\n}`;
+        // The plugin keeps the crew out of AI MaxLOD (the zone spawns at its despawn
+        // range, hundreds of metres from players) and seats it driver → gunners →
+        // cargo, child turret seats included, before the SlotAI's actions run.
+        const moveIn = `m_aPlugins {\n TS_ScenarioFrameworkPluginKeepAIAwake "{${mintGuid()}}" {\n  m_sBoardVehicleSlot "B_Vehicle_${sfx}"\n }\n}`;
         layers.push(
           entity(2, `AI_MountedPatrol_${sfx}`, K.LAYER_PREFAB, {
             coords: relTo(spawn, zPos),

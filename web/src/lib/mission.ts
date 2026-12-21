@@ -80,7 +80,7 @@ export type FootPatrolElement = ZoneElementBase & { kind: "foot-patrol"; group: 
 export type MountedPatrolElement = ZoneElementBase & {
   kind: "mounted-patrol";
   vehicle: string;
-  /** crew group (boards the vehicle via MoveAIIntoVehicle) */
+  /** crew group (seated in the vehicle by the toolkit plugin TS_ScenarioFrameworkPluginKeepAIAwake) */
   group: string;
   waypoints: ZoneWaypoint[];
 };
