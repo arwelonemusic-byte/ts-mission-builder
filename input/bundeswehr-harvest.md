@@ -195,7 +195,7 @@ in `generator/mods/bundeswehr.mjs`; this doc keeps the superset + provenance.
 > **No registry breaks**: 0 regenerated GUIDs, FactionManager member / faction conf / spawn point /
 > groups / vehicle catalog unchanged; `check bundeswehr` = the accepted 3 MOVED Dingo paths only, and
 > the rdb holds every mod-owned registry and pool ref. gproj deps are still the base game only.
-> **The baseline stays at 0.3.0 until the kit data ships** (last point).
+> Baseline advanced to 0.4.0.
 >
 > - **Arsenal pool re-harvested, 241 → 279 items** (+38, none removed): G29 (.338 LM, plain / Camo,
 >   each also with the M5Xi scope) and its 6 magazines, G39 (7.62×35, plain / Equipped) and its 2
@@ -213,15 +213,14 @@ in `generator/mods/bundeswehr.mjs`; this doc keeps the superset + provenance.
 >   `OnControlledEntityChanged`, which calls `super` in the mod. Toolkit + ACE Medical + 0.4.0
 >   compile and run together in Workbench. `SCR_CharacterCommandHandlerComponent.HandleWeaponFire`
 >   (bolt action for the G29) does not call `super`; the toolkit does not mod that class.
-> - **Loadout kit data HELD** on the local branch `builder/hold-bundeswehr-0.4.0-kits`: harvest 36
+> - **Loadout kit data** (re-harvested in Workbench against 0.4.0, shipped 2026-12-25): 36
 >   kits, 36 editable, 668 measured items, 0 spawn failures; `verify-build vanilla --with bundeswehr`
 >   1452 of 1452; `verify-build bundeswehr --fuzz 4` 827 of 828. The one difference: a Trizip backpack
 >   (Medic 3FT, random contents) whose contents add up to exactly the 20 kg limit lost its last
 >   0.02 kg morphine syrette. `checkContainer` accepts a bag at the limit (`> weight + 1e-6`), the
 >   engine refused it there; the fullest bags that kept everything were at 19.99 kg. Whether the
->   engine compares strictly or a float sum crossed 20 is not settled. Proposed rule: refuse a bag
->   at the limit (small safety margin), then re-verify every set. Until then the Loadouts tab runs on
->   0.3.0 kit data.
+>   engine compares strictly or a float sum crossed 20 is not settled. **Accepted by the
+>   user, no rule change**: the kit data shipped with this one difference.
 
 ## Addons / bundle
 
