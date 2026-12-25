@@ -2,6 +2,7 @@
 // Audited against v0.2.1 and v0.3.0 on 2026-12-17: every ref harvested at 0.2.0 still resolves.
 // 0.3.0 content added the same day: the armed Dingos (FLW 200 with M2 or 40 mm GMW), the GTK
 // Boxer APC and the Crewman character (details in input/bundeswehr-harvest.md).
+// Audited against v0.4.0 on 2026-12-25: no registry ref changed.
 //
 // Every GUID here is ground-truthed from inline `{GUID}path` references in the
 // unpacked dump (D:\VSCode_dev\arma-reforger\reference\Bundeswehr Mod):
@@ -88,9 +89,8 @@ const CHT = {
   Sergeant: `{115C13A51F3D0ADB}${P_CT}/BWAR_Character_Sergeant_3FT.et`,
   PL: `{4DDC4AEAA9A37C9C}${P_CT}/BWAR_Character_PL_3FT.et`,
   Officer: `{625F272A77B8E841}${P_CT}/BWAR_Character_Officer_3FT.et`,
-  // 0.3.0: NOT cataloged and referenced by nothing in the extraction — the GUID
-  // comes from the pak's resourceDatabase.rdb (rdb_check.py), the engine's own
-  // table. `audit.mjs check` therefore grades this one ref PATH_ONLY (accepted).
+  // Uncataloged in 0.3.0 (the GUID came from the pak's resourceDatabase.rdb);
+  // cataloged since 0.4.0 under the same GUID.
   Crewman: `{380266752810E36F}${P_CT}/BWAR_Character_Crewman_3FT.et`,
 };
 

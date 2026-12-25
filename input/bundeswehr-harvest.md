@@ -191,6 +191,38 @@ in `generator/mods/bundeswehr.mjs`; this doc keeps the superset + provenance.
 >   and mixed crews filling Dingo and Boxer seats, Boxer on a heavy spawn slot, the jammer Dingo,
 >   a Boxer / Dingo deliver or destroy objective.
 
+> **2026-12-25 — audited 0.3.0 → 0.4.0** (scheduled run; 3 paks, extraction rotated + re-extracted).
+> **No registry breaks**: 0 regenerated GUIDs, FactionManager member / faction conf / spawn point /
+> groups / vehicle catalog unchanged; `check bundeswehr` = the accepted 3 MOVED Dingo paths only, and
+> the rdb holds every mod-owned registry and pool ref. gproj deps are still the base game only.
+> **The baseline stays at 0.3.0 until the kit data ships** (last point).
+>
+> - **Arsenal pool re-harvested, 241 → 279 items** (+38, none removed): G29 (.338 LM, plain / Camo,
+>   each also with the M5Xi scope) and its 6 magazines, G39 (7.62×35, plain / Equipped) and its 2
+>   magazines, M2 DM31 AP-T and GMW DM72 HE-DP-T belts, PMII ShortDot, M5Xi ×2, ZO 4x30i with RSAS,
+>   NSA80, RAPTAR S, suppressors for the G39 and G29 (×2), 120 mm DM61 / DM91 shells, Vector IV,
+>   Kestrel 5700X, the two crewman belts, Balaclava Brown, 6 name tags. The two existing FLW belts were
+>   renamed by the mod. The baked default set is unchanged. 36 Bundeswehr items show the glyph
+>   placeholder (`node generator/tools/missing-item-thumbs.mjs`).
+> - **Roster**: `BWAR_Character_Crewman_3FT.et` `{380266752810E36F}` is now cataloged, so the
+>   Tropentarn Crewman became a static-soldier role (BWAR roles 35 → 36).
+> - **Kits**: 32 of the 36 characters carry something different, and 12 have new inventory-entry GUIDs.
+> - Scripts: `SCR_AvailableActionContext` repeats its attributes now, the 0.3.0 control-hints bug is
+>   fixed at the source. New modded classes include `SCR_InventoryMenuUI` and two more
+>   `SCR_PlayerController`; the toolkit mods both too, but no method overlaps except
+>   `OnControlledEntityChanged`, which calls `super` in the mod. Toolkit + ACE Medical + 0.4.0
+>   compile and run together in Workbench. `SCR_CharacterCommandHandlerComponent.HandleWeaponFire`
+>   (bolt action for the G29) does not call `super`; the toolkit does not mod that class.
+> - **Loadout kit data HELD** on the local branch `builder/hold-bundeswehr-0.4.0-kits`: harvest 36
+>   kits, 36 editable, 668 measured items, 0 spawn failures; `verify-build vanilla --with bundeswehr`
+>   1452 of 1452; `verify-build bundeswehr --fuzz 4` 827 of 828. The one difference: a Trizip backpack
+>   (Medic 3FT, random contents) whose contents add up to exactly the 20 kg limit lost its last
+>   0.02 kg morphine syrette. `checkContainer` accepts a bag at the limit (`> weight + 1e-6`), the
+>   engine refused it there; the fullest bags that kept everything were at 19.99 kg. Whether the
+>   engine compares strictly or a float sum crossed 20 is not settled. Proposed rule: refuse a bag
+>   at the limit (small safety margin), then re-verify every set. Until then the Loadouts tab runs on
+>   0.3.0 kit data.
+
 ## Addons / bundle
 
 - **Bundeswehr Mod** `59673B087BFF710C` — 2.7 GB (data.pak + data001.pak), own `.gproj` deps =

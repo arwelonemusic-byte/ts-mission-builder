@@ -1,6 +1,6 @@
 # Roster labels — roles and groups per enemy-capable faction
 
-Generated 2026-12-19 by `node generator/tools/label-roster.mjs` from `input/characters-harvest.json` + the registry's `groupSets` (regenerate, don't hand-edit; tweak the label dictionaries in the script). JSON twin: `input/roster-labels.json`.
+Generated 2026-12-25 by `node generator/tools/label-roster.mjs` from `input/characters-harvest.json` + the registry's `groupSets` (regenerate, don't hand-edit; tweak the label dictionaries in the script). JSON twin: `input/roster-labels.json`.
 
 **Roles** = character prefabs collapsed per subfaction on their role STEM (basename minus the faction prefix and the `_2`/`3`/`_Variant_1` suffix); the emission script picks one variant at random. Labels come from a stem dictionary shared by all factions (so RHS "Rifleman"-named M249 gunners still read Automatic Rifleman); stems the dictionary doesn't know keep the game's own name ("game name" in the Source column). Unarmed shells, non-shipping prefabs and GUID-less prefabs are excluded (listed at the end). `Guard/` and FIA `Special Units/` prefabs fold into the parent subfaction's role of the same stem. Subfactions with no registry group set are marked — roles there are placeable, but no groups exist for them yet.
 
@@ -843,7 +843,7 @@ Generated 2026-12-19 by `node generator/tools/label-roster.mjs` from `input/char
 | **Sharpshooter** | Пехотный снайпер | `Sharpshooter` | Sharpshooter | 3: `Character_NAPA_Sharpshooter`, `Character_NAPA_Sharpshooter_2`, `Character_NAPA_Sharpshooter_3` | Rifle_SVD_PSO | stem |
 | **Squad Leader** | Командир отделения | `SL` | Squad Leader | 4: `Character_NAPA_SL`, `Character_NAPA_SL_2`, `Character_NAPA_SL_3`, `Character_NAPA_SL_4` | Rifle_AKS74U_RHSMag | stem |
 
-### BWAR — Bundeswehr (35 roles, 35 prefabs)
+### BWAR — Bundeswehr (36 roles, 36 prefabs)
 
 #### Flecktarn (registry set `Flecktarn`, 18 roles)
 
@@ -852,7 +852,7 @@ Generated 2026-12-19 by `node generator/tools/label-roster.mjs` from `input/char
 | **Ammo Bearer** | Подносчик боеприпасов | `Ammo` | Ammunition Bearer | 1: `BWAR_Character_Ammo` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
 | **Anti-Tank** | Гранатометчик (РПГ) | `AT` | AT Riflemen | 1: `BWAR_Character_AT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Launcher_PzF3 + BWAR_Handgun_P8A1 | stem |
 | **Assistant Machine Gunner** | Помощник пулеметчика | `AMG` | Machine-Gunner Assistant | 1: `BWAR_Character_AMG` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
-| **Crewman** | Член экипажа | `Crewman` | Vehicle Crewman | 1: `BWAR_Character_Crewman` | BWAR_Handgun_P8A1 + BWAR_Rifle_G36A3_ZO4x30 | stem |
+| **Crewman** | Член экипажа | `Crewman` | Vehicle Crewman | 1: `BWAR_Character_Crewman` | BWAR_SMG_MP7A1_RSAS | stem |
 | **Engineer** | Инженер | `Engineer` | Engineer | 1: `BWAR_Character_Engineer` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
 | **Grenadier** | Гранатометчик (ГП) | `Grenadier` | Grenadier | 1: `BWAR_Character_Grenadier` | BWAR_Handgun_P8A1 + BWAR_Rifle_G36A3_AG40_ZO4x30 | stem |
 | **Machine Gunner** | Пулеметчик | `MG` | Machine-Gunner | 1: `BWAR_Character_MG` | BWAR_Handgun_P8A1 + BWAR_MG_MG5A2_ZO4x30i | stem |
@@ -868,13 +868,14 @@ Generated 2026-12-19 by `node generator/tools/label-roster.mjs` from `input/char
 | **Squad Leader** | Командир отделения | `SL` | Squad Leader | 1: `BWAR_Character_SL` | BWAR_Handgun_P8A1 + BWAR_Rifle_G36A3_AG40_ZO4x30 | stem |
 | **Team Leader** | Командир группы | `TL` | Team Leader | 1: `BWAR_Character_TL` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
 
-#### Tropentarn (registry set `Tropentarn`, 17 roles)
+#### Tropentarn (registry set `Tropentarn`, 18 roles)
 
 | Label | RU | Stems | Game name(s) | Variants | Weapons (distinct kits) | Source |
 |---|---|---|---|---|---|---|
 | **Ammo Bearer** | Подносчик боеприпасов | `Ammo` | Ammunition Bearer | 1: `BWAR_Character_Ammo_3FT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
 | **Anti-Tank** | Гранатометчик (РПГ) | `AT` | AT Riflemen | 1: `BWAR_Character_AT_3FT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Launcher_PzF3 + BWAR_Handgun_P8A1 | stem |
 | **Assistant Machine Gunner** | Помощник пулеметчика | `AMG` | Machine-Gunner Assistant | 1: `BWAR_Character_AMG_3FT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
+| **Crewman** | Член экипажа | `Crewman` | Vehicle Crewman | 1: `BWAR_Character_Crewman_3FT` | BWAR_SMG_MP7A1_RSAS | stem |
 | **Engineer** | Инженер | `Engineer` | Engineer | 1: `BWAR_Character_Engineer_3FT` | BWAR_Rifle_G36A3_ZO4x30 + BWAR_Handgun_P8A1 | stem |
 | **Grenadier** | Гранатометчик (ГП) | `Grenadier` | Grenadier | 1: `BWAR_Character_Grenadier_3FT` | BWAR_Handgun_P8A1 + BWAR_Rifle_G36A3_AG40_ZO4x30 | stem |
 | **Machine Gunner** | Пулеметчик | `MG` | Machine-Gunner | 1: `BWAR_Character_MG_3FT` | BWAR_Handgun_P8A1 + BWAR_MG_MG5A2_ZO4x30i | stem |
@@ -994,7 +995,7 @@ Generated 2026-12-19 by `node generator/tools/label-roster.mjs` from `input/char
 | **UAV Operator** | Оператор БПЛА | `UAVOperator` | UAV Operator A / UAV Operator B / UAV Operator C | 3: `Character_KON_KON_UAVOperator_A`, `Character_KON_KON_UAVOperator_B`, `Character_KON_KON_UAVOperator_C` | Rifle_AKS74U + DroneController<br>Rifle_AKS74UN + DroneController<br>Rifle_AKS74UN_b18_t1 + DroneController | override |
 | **Veteran** | Ветеран | `Veteran` | Contract Rifleman A / Contract Rifleman B / Contract Rifleman C | 3: `Character_KON_KON_Veteran_A`, `Character_KON_KON_Veteran_B`, `Character_KON_KON_Veteran_C` | Rifle_AK74M_npz_rail_1p87<br>Rifle_AK74M_npz_b10m_b19n_tgpa_Thermal<br>Rifle_AK74M_npz_b10m_t1 | override |
 
-### Excluded prefabs (132)
+### Excluded prefabs (131)
 
 | Faction | Prefab | Reason |
 |---|---|---|
@@ -1039,7 +1040,6 @@ Generated 2026-12-19 by `node generator/tools/label-roster.mjs` from `input/char
 | Ses_ChDKZ | `Character_ChDKZ_Unarmed_3.et` | unarmed |
 | Ses_ChDKZ | `Character_ChDKZ_Unarmed_4.et` | unarmed |
 | Ses_ChDKZ | `Character_ChDKZ_Unarmed_5.et` | unarmed |
-| BWAR | `BWAR_Character_Crewman_3FT.et` | no GUID source |
 | KONNI | `Character_KON_BAR_AsstGunner.et` | uncataloged role base (the catalog lists the kits) |
 | KONNI | `Character_KON_BAR_BarGasMask.et` | uncataloged role base (the catalog lists the kits) |
 | KONNI | `Character_KON_BAR_Commander.et` | uncataloged role base (the catalog lists the kits) |

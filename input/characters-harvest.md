@@ -1,6 +1,6 @@
 # Individual character prefabs — every enemy-capable faction
 
-Harvested 2026-12-19 by `node generator/tools/harvest-characters.mjs` (regenerate, don't hand-edit). Machine-readable twin: `input/characters-harvest.json`.
+Harvested 2026-12-25 by `node generator/tools/harvest-characters.mjs` (regenerate, don't hand-edit). Machine-readable twin: `input/characters-harvest.json`.
 
 **Scope**: every registry faction that can be the enemy side (US_DESERT is `playableOnly` → excluded). Aliases (SFS packs) list their OWN character prefabs, not the base faction's.
 
@@ -37,7 +37,7 @@ Harvested 2026-12-19 by `node generator/tools/harvest-characters.mjs` (regenerat
 | Ses_CDF | 79 | 16 | 63 | 79 | 50 | 2 | 3 | 21 | 2 |
 | Ses_ChDKZ | 102 | 14 | 88 | 102 | 79 | 5 | 0 | 21 | 2 |
 | Ses_NAPA | 83 | 0 | 83 | 83 | 61 | 0 | 0 | 21 | 2 |
-| BWAR | 36 | 35 | 1 | 35 | 0 | 0 | 0 | 2 | 4 |
+| BWAR | 36 | 36 | 0 | 36 | 0 | 0 | 0 | 2 | 4 |
 | KONNI | 269 | 191 | 78 | 269 | 0 | 23 | 0 | 0 | 0 |
 
 ## US — US Army (vanilla)
@@ -1650,7 +1650,7 @@ Sources: `Bundeswehr Mod/Configs/EntityCatalog/BWAR/BWAR_Characters_EntityCatalo
 | Machine-Gunner Assistant |  | `BWAR_Character_AMG.et` | `{55C787F9CF964831}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 |  |
 | AT Riflemen |  | `BWAR_Character_AT.et` | `{149BDF6162AB5470}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Launcher_PzF3, BWAR_Handgun_P8A1 | carries VariantData |
 | Ammunition Bearer |  | `BWAR_Character_Ammo.et` | `{5430AA7481E96345}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 |  |
-| Vehicle Crewman |  | `BWAR_Character_Crewman.et` | `{F75723B07DC7667B}` | OK | BWAR_Handgun_P8A1, BWAR_Rifle_G36A3_ZO4x30 |  |
+| Vehicle Crewman |  | `BWAR_Character_Crewman.et` | `{F75723B07DC7667B}` | OK | BWAR_SMG_MP7A1_RSAS |  |
 | Engineer |  | `BWAR_Character_Engineer.et` | `{8F41526498108AC4}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 | carries VariantData |
 | Grenadier |  | `BWAR_Character_Grenadier.et` | `{DA758A4FD5998CF3}` | OK | BWAR_Handgun_P8A1, BWAR_Rifle_G36A3_AG40_ZO4x30 |  |
 | Machine-Gunner |  | `BWAR_Character_MG.et` | `{D4A48867674F2C88}` | OK | BWAR_Handgun_P8A1, BWAR_MG_MG5A2_ZO4x30i |  |
@@ -1673,7 +1673,7 @@ Sources: `Bundeswehr Mod/Configs/EntityCatalog/BWAR/BWAR_Characters_EntityCatalo
 | Machine-Gunner Assistant |  | `BWAR_Character_AMG_3FT.et` | `{620D6CF4D17E95C3}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 |  |
 | AT Riflemen |  | `BWAR_Character_AT_3FT.et` | `{8A0C25A7AD676BC6}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Launcher_PzF3, BWAR_Handgun_P8A1 | carries VariantData |
 | Ammunition Bearer |  | `BWAR_Character_Ammo_3FT.et` | `{F59D4DEBBB719C0E}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 |  |
-| Vehicle Crewman |  | `BWAR_Character_Crewman_3FT.et` | — | UNCATALOGED_NO_GUID | BWAR_Handgun_P8A1, BWAR_Rifle_G36A3_ZO4x30 |  |
+| Vehicle Crewman |  | `BWAR_Character_Crewman_3FT.et` | `{380266752810E36F}` | OK_CATALOG | BWAR_SMG_MP7A1_RSAS |  |
 | Engineer |  | `BWAR_Character_Engineer_3FT.et` | `{23581816093823A2}` | OK | BWAR_Rifle_G36A3_ZO4x30, BWAR_Handgun_P8A1 | carries VariantData |
 | Grenadier |  | `BWAR_Character_Grenadier_3FT.et` | `{80766458E84F87D3}` | OK | BWAR_Handgun_P8A1, BWAR_Rifle_G36A3_AG40_ZO4x30 |  |
 | Machine-Gunner |  | `BWAR_Character_MG_3FT.et` | `{28A3366D0E910E4F}` | OK | BWAR_Handgun_P8A1, BWAR_MG_MG5A2_ZO4x30i |  |

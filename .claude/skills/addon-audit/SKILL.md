@@ -323,7 +323,8 @@ them only if the evidence CHANGES:
   the same GUIDs. The registry holds the shipped paths, so the tool calls three of them MOVED.
   `Tropen/BWAR_Character_Crewman_3FT.et` `{380266752810E36F}` is referenced by nothing in the
   extraction (PATH_ONLY); its GUID comes from the rdb. All of these grade OK in `rdb_check.py`
-  against the 0.3.0 pak. Re-check with rdb_check after every Bundeswehr update.
+  against the 0.3.0 pak. Re-check with rdb_check after every Bundeswehr update. Since 0.4.0 (2026-12-25)
+  the Crewman is cataloged, so only the 3 MOVED lines remain.
 - **SFS US — 1 NOT_FOUND** (`Milsim_Radios/TUO-HH-163-HP.et`): a dependency-mod item baked
   into the SFS arsenal; the 22-addon SFS dep closure is not in the audit set (and the packs
   are blocked under Reforger 1.8 anyway — see CLAUDE.md "SFS dep-mod thumbnails PARKED").
