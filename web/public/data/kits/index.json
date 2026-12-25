@@ -106,12 +106,12 @@
    "editable": 61
   },
   "bundeswehr": {
-   "harvested": "2026-12-17",
+   "harvested": "2026-12-25",
    "factions": [
     "BWAR"
    ],
    "kits": 36,
-   "items": 630,
+   "items": 668,
    "editable": 36
   },
   "arma2": {
@@ -192,11 +192,11 @@
   },
   "bundeswehr": {
    "file": "arsenal-bundeswehr.json",
-   "harvested": "2026-12-17",
-   "items": 215,
-   "weapons": 32,
-   "gear": 65,
-   "equipment": 0,
+   "harvested": "2026-12-25",
+   "items": 253,
+   "weapons": 38,
+   "gear": 67,
+   "equipment": 1,
    "overrides": 0
   },
   "tfturrets": {
