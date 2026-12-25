@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19",
+ "generated": "2026-12-25",
  "roles": [
   {
    "faction": "US",
@@ -22679,8 +22679,7 @@
      "file": "BWAR_Character_Crewman.et",
      "ref": "{F75723B07DC7667B}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/BWAR_Character_Crewman.et",
      "weapons": [
-      "BWAR_Handgun_P8A1",
-      "BWAR_Rifle_G36A3_ZO4x30"
+      "BWAR_SMG_MP7A1_RSAS"
      ],
      "status": "OK",
      "cataloged": true
@@ -23142,6 +23141,32 @@
       "BWAR_Handgun_P8A1"
      ],
      "status": "OK",
+     "cataloged": true
+    }
+   ]
+  },
+  {
+   "faction": "BWAR",
+   "setKey": "Tropentarn",
+   "subfaction": "Tropentarn",
+   "label": "Crewman",
+   "labelRu": "Член экипажа",
+   "labelSource": "stem",
+   "stems": [
+    "Crewman"
+   ],
+   "gameNames": [
+    "Vehicle Crewman"
+   ],
+   "gameNamesRu": [],
+   "variants": [
+    {
+     "file": "BWAR_Character_Crewman_3FT.et",
+     "ref": "{380266752810E36F}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_Crewman_3FT.et",
+     "weapons": [
+      "BWAR_SMG_MP7A1_RSAS"
+     ],
+     "status": "OK_CATALOG",
      "cataloged": true
     }
    ]
@@ -34690,11 +34715,6 @@
    "faction": "Ses_ChDKZ",
    "file": "Character_ChDKZ_Unarmed_5.et",
    "reason": "unarmed"
-  },
-  {
-   "faction": "BWAR",
-   "file": "BWAR_Character_Crewman_3FT.et",
-   "reason": "no GUID source"
   },
   {
    "faction": "KONNI",

@@ -29199,8 +29199,7 @@
     "rawName": "#BWAR_Character_Crewman",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Handgun_P8A1",
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_SMG_MP7A1_RSAS"
     ],
     "invWeapons": [],
     "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/BWAR_Rifleman.edds",
@@ -29592,25 +29591,24 @@
    },
    {
     "path": "Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_Crewman_3FT.et",
-    "guid": null,
-    "status": "UNCATALOGED_NO_GUID",
-    "evidence": "none",
+    "guid": "380266752810E36F",
+    "status": "OK_CATALOG",
+    "evidence": "catalog",
     "alt": [],
     "name": "Vehicle Crewman",
     "nameRu": null,
     "rawName": "#BWAR_Character_Crewman",
     "faction": "BWAR",
     "weapons": [
-     "BWAR_Handgun_P8A1",
-     "BWAR_Rifle_G36A3_ZO4x30"
+     "BWAR_SMG_MP7A1_RSAS"
     ],
     "invWeapons": [],
-    "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/BWAR_Rifleman.edds",
-    "cataloged": false,
-    "enabled": null,
+    "image": "UI/Textures/EditorPreviews/Characters/BLUFOR/Bundeswehr/Tropentarn/BWAR_Rifleman_Trop.edds",
+    "cataloged": true,
+    "enabled": true,
     "ships": true,
     "notes": [],
-    "ref": null
+    "ref": "{380266752810E36F}Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_Crewman_3FT.et"
    },
    {
     "path": "Prefabs/Characters/Factions/BLUFOR/Bundeswehr/Tropen/BWAR_Character_Engineer_3FT.et",
